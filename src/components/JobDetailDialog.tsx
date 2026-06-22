@@ -102,6 +102,20 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
     }
   };
 
+  const saveInterview = () => {
+    try {
+      const patch = {
+        interviewMeetingUrl: validateUrl(interviewDraft.interviewMeetingUrl) || undefined,
+        interviewInviteEmail: interviewDraft.interviewInviteEmail.trim().slice(0, 10000) || undefined,
+      };
+      updateJob(job.id, patch);
+      toast.success(t("jobdetail.interviewSaved"));
+      setEditingInterview(false);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Invalid input");
+    }
+  };
+
   const profileLabel = (url?: string) => {
     if (!url) return "";
     const lower = url.toLowerCase();
