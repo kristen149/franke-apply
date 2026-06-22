@@ -17,6 +17,7 @@ export type Job = {
   interviewerProfileUrl?: string; // LinkedIn / Xing / other public profile
   interviewMeetingUrl?: string; // Teams / Zoom / Meet link for the interview
   interviewInviteEmail?: string; // pasted email content of the invitation
+  interviewAt?: string; // ISO datetime string of the scheduled interview
 };
 
 const SEED: Job[] = [
