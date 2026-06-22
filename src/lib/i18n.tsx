@@ -210,6 +210,7 @@ const dict = {
     "ws.copy": "Kopieren",
     "ws.download": "PDF herunterladen",
     "ws.downloaded": "PDF heruntergeladen",
+    "ws.editHint": "Tipp: Du kannst das Anschreiben direkt bearbeiten. Deine Änderungen werden beim PDF-Download übernommen.",
     "ws.refine": "Neu generieren / verfeinern…",
     "ws.refineBtn": "Verfeinern",
     "ws.locked": "Upgrade auf Premium für vollständiges Anschreiben & PDF-Export",
