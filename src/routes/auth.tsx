@@ -46,7 +46,7 @@ function AuthPage() {
   return (
     <div className="grid min-h-screen md:grid-cols-2">
       {/* Left brand panel */}
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-primary via-[#f08434] to-amber p-10 text-white md:flex">
+      <div className="relative flex flex-col justify-between gap-8 overflow-hidden bg-gradient-to-br from-primary via-[#f08434] to-amber p-6 text-white md:p-10">
         <div className="absolute -right-32 -top-32 h-96 w-96 rounded-full bg-white/10 blur-3xl" />
         <div className="absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-white/10 blur-3xl" />
 
@@ -74,9 +74,8 @@ function AuthPage() {
       {/* Right form panel */}
       <div className="flex flex-col bg-background">
         <div className="flex items-center justify-between p-6">
-          <div className="md:hidden">
-            <Logo className="h-7" />
-          </div>
+          <div className="md:hidden" />
+
           <div className="ml-auto">
             <LangSwitcher />
           </div>
