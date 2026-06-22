@@ -340,10 +340,12 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
                 <div className="flex justify-end gap-2">
                   <Button size="sm" variant="ghost" className="gap-1.5"
                     onClick={() => {
+                      const { date, time } = splitInterviewAt(job.interviewAt);
                       setInterviewDraft({
                         interviewMeetingUrl: job.interviewMeetingUrl ?? "",
                         interviewInviteEmail: job.interviewInviteEmail ?? "",
-                        interviewAt: toLocalInput(job.interviewAt),
+                        interviewDate: date,
+                        interviewTime: time,
                       });
                       setEditingInterview(false);
                     }}>
