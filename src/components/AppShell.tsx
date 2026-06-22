@@ -129,7 +129,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <MobileMenu>
               <SidebarContent />
             </MobileMenu>
-            <Logo className="h-6 w-auto" />
+            <Link to="/" aria-label="Dashboard"><Logo className="h-6 w-auto" /></Link>
           </div>
           <div className="ml-auto flex items-center gap-3">
             <LangSwitcher />
