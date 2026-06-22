@@ -51,13 +51,9 @@ function AuthPage() {
         <div className="absolute -bottom-40 -left-20 h-96 w-96 rounded-full bg-white/10 blur-3xl" />
 
         <div className="relative">
-          <div className="flex items-center gap-2 text-white">
-            <div className="rounded-lg bg-white/15 p-2 backdrop-blur">
-              <Sparkles className="h-5 w-5" />
-            </div>
-            <span className="text-lg font-bold">frankeApply</span>
-          </div>
+          <Logo className="h-10 w-auto brightness-0 invert" />
         </div>
+
 
         <div className="relative max-w-md">
           <h1 className="text-4xl font-bold leading-tight">{t("auth.heroTitle")}</h1>
