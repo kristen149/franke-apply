@@ -25,7 +25,7 @@ const dict = {
     "auth.or": "or continue with email",
     "auth.heroTitle": "Your AI Companion for the German job market",
     "auth.heroSub": "Generate DIN 5008 compliant cover letters, track applications, and uncover the hiring manager, all in one workspace.",
-    "auth.testimonial": "“I landed two nterviews at DAX companies in two weeks. The automation application and manager discovery mode is a game-changer” - Lena K., Berlin",
+    "auth.testimonial": "“I landed two interviews at DAX companies in two weeks. The automation application and manager discovery mode is a game-changer” - Lena K., Berlin",
     "kanban.title": "Application Tracker",
     "kanban.subtitle": "Drag jobs across columns to update their status.",
     "kanban.search": "Search job or company…",
