@@ -61,6 +61,7 @@ const dict = {
     "jobdetail.interviewSaved": "Interview details saved",
     "jobdetail.invalidDate": "Invalid date or time. Please use the format YYYY-MM-DD HH:MM.",
     "jobdetail.missingTime": "Please also enter a time (HH:MM), not just a date.",
+    "jobdetail.missingDate": "Please also enter a date, not just a time.",
     "jobdetail.noInterview": "Paste the Teams / Zoom / Meet link and the invitation email so you have everything in one place.",
     "jobdetail.fMeetingUrl": "Meeting link (Teams / Zoom / Meet)",
     "jobdetail.fInviteEmail": "Invitation email content",
