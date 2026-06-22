@@ -1,6 +1,6 @@
 import { useState, type DragEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Sparkles, Building2 } from "lucide-react";
+import { Sparkles, Building2, CalendarClock } from "lucide-react";
 import { type Job, type JobStatus, useJobs } from "@/lib/jobs";
 import { useI18n } from "@/lib/i18n";
 import { JobDetailDialog } from "./JobDetailDialog";
