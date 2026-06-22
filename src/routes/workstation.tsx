@@ -73,7 +73,7 @@ function WorkstationPage() {
     if (!jd.trim() || jd.trim().length < 30) { toast.error(t("ws.needJd")); return; }
     setAnalyzing(true);
     try {
-      const result = await runAts({ data: { resume, jobDescription: jd } });
+      const result = await runAts({ data: { resume, jobDescription: jd, lang } });
       setAts(result);
       toast.success(t("ws.atsDone"));
     } catch (e) {
