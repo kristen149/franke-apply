@@ -229,10 +229,10 @@ function WorkstationPage() {
           <div className="space-y-4">
             <Card title={t("ws.right.title")}>
               <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
-                <TabsList className="grid w-full grid-cols-3">
-                  <TabsTrigger value="din">{t("ws.mode.din")}</TabsTrigger>
-                  <TabsTrigger value="modern">{t("ws.mode.modern")}</TabsTrigger>
-                  <TabsTrigger value="match">{t("ws.mode.match")}</TabsTrigger>
+                <TabsList className="grid w-full grid-cols-3 gap-1">
+                  <TabsTrigger value="din" className="truncate px-2 text-xs sm:text-sm">{t("ws.mode.din")}</TabsTrigger>
+                  <TabsTrigger value="modern" className="truncate px-2 text-xs sm:text-sm">{t("ws.mode.modern")}</TabsTrigger>
+                  <TabsTrigger value="match" className="truncate px-2 text-xs sm:text-sm">{t("ws.mode.match")}</TabsTrigger>
                 </TabsList>
               </Tabs>
 
