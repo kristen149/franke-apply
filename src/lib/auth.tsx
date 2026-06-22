@@ -4,10 +4,11 @@ export type User = { email: string; fullName: string; plan: "free" | "premium" }
 
 const Ctx = createContext<{
   user: User | null;
+  ready: boolean;
   login: (email: string, name?: string) => void;
   logout: () => void;
   upgrade: () => void;
-}>({ user: null, login: () => {}, logout: () => {}, upgrade: () => {} });
+}>({ user: null, ready: false, login: () => {}, logout: () => {}, upgrade: () => {} });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
