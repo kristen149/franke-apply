@@ -29,9 +29,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <Ctx.Provider
       value={{
         user,
+        ready,
         login: (email, name) => persist({ email, fullName: name || email.split("@")[0], plan: "free" }),
         logout: () => persist(null),
-        upgrade: () => user && persist({ ...user, plan: "premium" }),
+        upgrade: () => { if (user) persist({ ...user, plan: "premium" }); },
       }}
     >
       {children}
