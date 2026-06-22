@@ -13,6 +13,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
+import { initializePaddle, getPaddlePriceId } from "@/lib/paddle";
 
 export const Route = createFileRoute("/settings")({
   component: SettingsPage,
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/settings")({
 
 function SettingsPage() {
   const { user, upgrade, updateProfile, deleteAccount } = useAuth();
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
   const { t } = useI18n();
   const navigate = useNavigate();
 
@@ -52,6 +54,34 @@ function SettingsPage() {
     deleteAccount();
     toast.success(t("settings.accountDeleted"));
     navigate({ to: "/auth", replace: true });
+  };
+
+  const handleUpgrade = async () => {
+    setCheckoutLoading(true);
+    try {
+      await initializePaddle((data) => {
+        if (data?.transaction_id) {
+          upgrade();
+          toast.success("Welcome to Premium ✨");
+        }
+      });
+      const paddlePriceId = await getPaddlePriceId("premium_monthly");
+      window.Paddle.Checkout.open({
+        items: [{ priceId: paddlePriceId, quantity: 1 }],
+        customer: user?.email ? { email: user.email } : undefined,
+        customData: { userEmail: user?.email ?? "" },
+        settings: {
+          displayMode: "overlay",
+          successUrl: `${window.location.origin}/settings?checkout=success`,
+          allowLogout: false,
+          variant: "one-page",
+        },
+      });
+    } catch (e: any) {
+      toast.error(e?.message ?? "Could not open checkout");
+    } finally {
+      setCheckoutLoading(false);
+    }
   };
 
   return (
@@ -101,10 +131,10 @@ function SettingsPage() {
               <Button
                 size="lg"
                 className="mt-6 w-full bg-primary text-primary-foreground hover:bg-primary-hover"
-                disabled={isPremium}
-                onClick={() => { upgrade(); toast.success("Welcome to Premium ✨"); }}
+                disabled={isPremium || checkoutLoading}
+                onClick={handleUpgrade}
               >
-                {isPremium ? t("settings.manageBilling") : t("settings.upgradeNow")}
+                {isPremium ? t("settings.manageBilling") : (checkoutLoading ? "Loading…" : t("settings.upgradeNow"))}
               </Button>
             </div>
           </div>
