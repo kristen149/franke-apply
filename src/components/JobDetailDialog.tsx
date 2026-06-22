@@ -303,11 +303,20 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
             {editingInterview ? (
               <div className="space-y-3">
                 <Field label={t("jobdetail.fInterviewAt")}>
-                  <Input
-                    type="datetime-local"
-                    value={interviewDraft.interviewAt}
-                    onChange={(e) => setInterviewDraft({ ...interviewDraft, interviewAt: e.target.value })}
-                  />
+                  <div className="flex gap-2">
+                    <Input
+                      type="date"
+                      value={interviewDraft.interviewDate}
+                      onChange={(e) => setInterviewDraft({ ...interviewDraft, interviewDate: e.target.value })}
+                      className="flex-1"
+                    />
+                    <Input
+                      type="time"
+                      value={interviewDraft.interviewTime}
+                      onChange={(e) => setInterviewDraft({ ...interviewDraft, interviewTime: e.target.value })}
+                      className="w-32"
+                    />
+                  </div>
                 </Field>
                 <Field label={t("jobdetail.fMeetingUrl")}>
                   <Input
