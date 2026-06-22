@@ -1,6 +1,6 @@
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { LayoutGrid, Sparkles, Settings, LogOut, Lock } from "lucide-react";
+import { LayoutGrid, Sparkles, Settings, LogOut, Lock, Menu } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useJobs, FREE_LIMIT } from "@/lib/jobs";
 import { useI18n } from "@/lib/i18n";
@@ -9,6 +9,8 @@ import { LangSwitcher } from "./LangSwitcher";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
+
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, ready, logout } = useAuth();
