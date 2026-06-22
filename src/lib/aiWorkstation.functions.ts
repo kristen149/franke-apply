@@ -168,20 +168,28 @@ export const generateCoverLetter = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data }): Promise<CoverLetterResult> => {
+    const isDE = data.lang === "DE";
+    const greeting = isDE ? "Sehr geehrte Damen und Herren," : "Dear Hiring Manager,";
+    const closing = isDE ? "Mit freundlichen Grüßen" : "With best regards,";
+    const subjectLabel = isDE ? "Betreff:" : "Subject:";
+
     const modeGuide: Record<"din" | "modern" | "match", string> = {
       din:
-        "STRICT German DIN 5008 layout: sender block top-left, recipient block, place + date right-aligned (today's date), 'Betreff:' line with the role, formal 'Sehr geehrte Damen und Herren,' opening and 'Mit freundlichen Grüßen' closing.",
+        `STRICT DIN 5008 layout: sender block top-left, recipient block, place + date right-aligned (today's date), '${subjectLabel}' line with the role, formal '${greeting}' opening and '${closing}' closing.`,
       modern:
-        "Modern, warm tone. Short paragraphs, bullet list of 3 strongest achievements. Friendly greeting and concise closing.",
+        `Modern, warm tone. Short paragraphs, bullet list of 3 strongest achievements. Open with '${greeting}' and close with '${closing}'.`,
       match:
-        "Pure ATS-optimization mode: mirror keywords from the job description naturally in 3 short paragraphs. No headers or addresses.",
+        `Pure ATS-optimization mode: mirror keywords from the job description naturally in 3 short paragraphs. Open with '${greeting}' and close with '${closing}'. No headers or addresses.`,
     };
 
     const system =
-      `You are a senior German-market career copywriter. Generate a cover letter that is truthful and grounded in the candidate's résumé when provided. ` +
+      `You are a senior career copywriter. Generate a cover letter that is truthful and grounded in the candidate's résumé when provided. ` +
+      `CRITICAL LANGUAGE RULE: The ENTIRE letter (greeting, body, closing, subject line, date — every single word) MUST be written in ${isDE ? "GERMAN (Deutsch)" : "ENGLISH"}. Never mix languages, regardless of the language of the job description, résumé, or existing cover letter. ` +
+      (isDE
+        ? `Use German conventions: greeting "${greeting}", closing "${closing}", date format like "15. März 2026". `
+        : `Use English conventions: greeting "${greeting}", closing "${closing}", date format like "March 15, 2026". `) +
       `Mode: ${modeGuide[data.mode]} ` +
-      `Language: ${data.lang === "DE" ? "German" : "English"}. ` +
-      (data.coverLetter ? "An existing cover letter is provided — preserve the candidate's voice and concrete achievements; optimize wording, structure and keyword alignment with the JD. " : "") +
+      (data.coverLetter ? `An existing cover letter is provided — preserve the candidate's voice and concrete achievements; optimize wording, structure and keyword alignment with the JD, and TRANSLATE it into ${isDE ? "German" : "English"} if it is currently in another language. ` : "") +
       `Do NOT invent employers, degrees, certifications or metrics that aren't in the source materials. ` +
       `Return ONLY valid JSON: {"letter": string}. The letter field contains the full plain-text letter with real line breaks.`;
 
