@@ -1,8 +1,9 @@
 import { useState, type DragEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Sparkles, Building2, MoreVertical } from "lucide-react";
+import { Sparkles, Building2 } from "lucide-react";
 import { type Job, type JobStatus, useJobs } from "@/lib/jobs";
 import { useI18n } from "@/lib/i18n";
+import { JobDetailDialog } from "./JobDetailDialog";
 
 const COLUMNS: { key: JobStatus; label: keyof typeof labelKeys }[] = [
   { key: "Wishlist", label: "kanban.col.wishlist" },
@@ -24,6 +25,8 @@ export function KanbanBoard({ search }: { search: string }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [dragOver, setDragOver] = useState<JobStatus | null>(null);
+  const [activeJobId, setActiveJobId] = useState<string | null>(null);
+  const activeJob = activeJobId ? jobs.find((j) => j.id === activeJobId) ?? null : null;
 
   const onDrop = (e: DragEvent, status: JobStatus) => {
     e.preventDefault();
@@ -40,51 +43,71 @@ export function KanbanBoard({ search }: { search: string }) {
   );
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
-      {COLUMNS.map((col) => {
-        const items = filtered.filter((j) => j.status === col.key);
-        return (
-          <div
-            key={col.key}
-            onDragOver={(e) => {
-              e.preventDefault();
-              setDragOver(col.key);
-            }}
-            onDragLeave={() => setDragOver(null)}
-            onDrop={(e) => onDrop(e, col.key)}
-            className={`rounded-2xl border bg-card p-3 transition-colors ${
-              dragOver === col.key ? "border-primary bg-primary-soft/40" : ""
-            }`}
-          >
-            <div className="mb-3 flex items-center justify-between px-1">
-              <h3 className="text-sm font-semibold text-foreground">{t(col.label as never)}</h3>
-              <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                {items.length}
-              </span>
+    <>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
+        {COLUMNS.map((col) => {
+          const items = filtered.filter((j) => j.status === col.key);
+          return (
+            <div
+              key={col.key}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragOver(col.key);
+              }}
+              onDragLeave={() => setDragOver(null)}
+              onDrop={(e) => onDrop(e, col.key)}
+              className={`rounded-2xl border bg-card p-3 transition-colors ${
+                dragOver === col.key ? "border-primary bg-primary-soft/40" : ""
+              }`}
+            >
+              <div className="mb-3 flex items-center justify-between px-1">
+                <h3 className="text-sm font-semibold text-foreground">{t(col.label as never)}</h3>
+                <span className="rounded-full bg-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">
+                  {items.length}
+                </span>
+              </div>
+              <div className="space-y-2.5 min-h-32">
+                {items.map((job) => (
+                  <JobCard
+                    key={job.id}
+                    job={job}
+                    onView={() => setActiveJobId(job.id)}
+                    onOpenWorkstation={() => navigate({ to: "/workstation", search: { jobId: job.id } as never })}
+                  />
+                ))}
+              </div>
             </div>
-            <div className="space-y-2.5 min-h-32">
-              {items.map((job) => (
-                <JobCard
-                  key={job.id}
-                  job={job}
-                  onOpen={() => navigate({ to: "/workstation", search: { jobId: job.id } as never })}
-                />
-              ))}
-            </div>
-          </div>
-        );
-      })}
-    </div>
+          );
+        })}
+      </div>
+
+      <JobDetailDialog
+        job={activeJob}
+        onOpenChange={(v) => { if (!v) setActiveJobId(null); }}
+      />
+    </>
   );
 }
 
-function JobCard({ job, onOpen }: { job: Job; onOpen: () => void }) {
+function JobCard({
+  job,
+  onView,
+  onOpenWorkstation,
+}: {
+  job: Job;
+  onView: () => void;
+  onOpenWorkstation: () => void;
+}) {
   const { t } = useI18n();
   return (
     <div
       draggable
       onDragStart={(e) => e.dataTransfer.setData("text/plain", job.id)}
-      className="group cursor-grab rounded-xl border bg-card p-3.5 shadow-soft transition-all hover:-translate-y-0.5 hover:shadow-card active:cursor-grabbing"
+      onClick={onView}
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onView(); } }}
+      className="group cursor-pointer rounded-xl border bg-card p-3.5 shadow-soft transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
@@ -93,17 +116,17 @@ function JobCard({ job, onOpen }: { job: Job; onOpen: () => void }) {
             {job.company}
           </div>
           <div className="mt-1 line-clamp-2 text-sm font-semibold text-foreground">{job.title}</div>
+          {job.description && (
+            <p className="mt-1.5 line-clamp-2 text-xs text-muted-foreground">{job.description}</p>
+          )}
         </div>
-        <button className="rounded-md p-1 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-secondary">
-          <MoreVertical className="h-4 w-4" />
-        </button>
       </div>
       <div className="mt-3 flex items-center justify-between">
         <span className="inline-flex items-center rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-primary">
           {t("kanban.ats")} · {job.atsScore}%
         </span>
         <button
-          onClick={onOpen}
+          onClick={(e) => { e.stopPropagation(); onOpenWorkstation(); }}
           title={t("kanban.openWorkstation")}
           className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary-soft hover:text-primary"
         >
@@ -113,3 +136,4 @@ function JobCard({ job, onOpen }: { job: Job; onOpen: () => void }) {
     </div>
   );
 }
+
