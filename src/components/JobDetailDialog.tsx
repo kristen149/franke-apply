@@ -36,20 +36,26 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
   const [draft, setDraft] = useState<ContactDraft>(() => (job ? emptyDraft(job) : emptyDraft({} as Job)));
 
   const [editingInterview, setEditingInterview] = useState(false);
-  const [interviewDraft, setInterviewDraft] = useState({
-    interviewMeetingUrl: job?.interviewMeetingUrl ?? "",
-    interviewInviteEmail: job?.interviewInviteEmail ?? "",
-    interviewAt: toLocalInput(job?.interviewAt),
+  const [interviewDraft, setInterviewDraft] = useState(() => {
+    const { date, time } = splitInterviewAt(job?.interviewAt);
+    return {
+      interviewMeetingUrl: job?.interviewMeetingUrl ?? "",
+      interviewInviteEmail: job?.interviewInviteEmail ?? "",
+      interviewDate: date,
+      interviewTime: time,
+    };
   });
 
   useEffect(() => {
     if (job) {
       setDraft(emptyDraft(job));
       setEditing(false);
+      const { date, time } = splitInterviewAt(job.interviewAt);
       setInterviewDraft({
         interviewMeetingUrl: job.interviewMeetingUrl ?? "",
         interviewInviteEmail: job.interviewInviteEmail ?? "",
-        interviewAt: toLocalInput(job.interviewAt),
+        interviewDate: date,
+        interviewTime: time,
       });
       setEditingInterview(false);
     }
@@ -106,18 +112,24 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
 
   const saveInterview = () => {
     try {
-      const raw = interviewDraft.interviewAt.trim();
+      const date = interviewDraft.interviewDate.trim();
+      const time = interviewDraft.interviewTime.trim();
       let interviewAt: string | undefined = undefined;
-      if (raw) {
-        // Date-only (no time component) — remind the user
-        if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+      if (date || time) {
+        if (!date) {
+          toast.error(t("jobdetail.missingDate"));
+          return;
+        }
+        if (!time) {
           toast.error(t("jobdetail.missingTime"));
           return;
         }
-        // Must be full datetime-local format: YYYY-MM-DDTHH:mm (optionally :ss)
-        const ok = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(raw);
-        const d = ok ? new Date(raw) : null;
-        if (!d || Number.isNaN(d?.getTime())) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}(:\d{2})?$/.test(time)) {
+          toast.error(t("jobdetail.invalidDate"));
+          return;
+        }
+        const d = new Date(`${date}T${time}`);
+        if (Number.isNaN(d.getTime())) {
           toast.error(t("jobdetail.invalidDate"));
           return;
         }
@@ -291,11 +303,20 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
             {editingInterview ? (
               <div className="space-y-3">
                 <Field label={t("jobdetail.fInterviewAt")}>
-                  <Input
-                    type="datetime-local"
-                    value={interviewDraft.interviewAt}
-                    onChange={(e) => setInterviewDraft({ ...interviewDraft, interviewAt: e.target.value })}
-                  />
+                  <div className="flex gap-2">
+                    <Input
+                      type="date"
+                      value={interviewDraft.interviewDate}
+                      onChange={(e) => setInterviewDraft({ ...interviewDraft, interviewDate: e.target.value })}
+                      className="flex-1"
+                    />
+                    <Input
+                      type="time"
+                      value={interviewDraft.interviewTime}
+                      onChange={(e) => setInterviewDraft({ ...interviewDraft, interviewTime: e.target.value })}
+                      className="w-32"
+                    />
+                  </div>
                 </Field>
                 <Field label={t("jobdetail.fMeetingUrl")}>
                   <Input
@@ -319,10 +340,12 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
                 <div className="flex justify-end gap-2">
                   <Button size="sm" variant="ghost" className="gap-1.5"
                     onClick={() => {
+                      const { date, time } = splitInterviewAt(job.interviewAt);
                       setInterviewDraft({
                         interviewMeetingUrl: job.interviewMeetingUrl ?? "",
                         interviewInviteEmail: job.interviewInviteEmail ?? "",
-                        interviewAt: toLocalInput(job.interviewAt),
+                        interviewDate: date,
+                        interviewTime: time,
                       });
                       setEditingInterview(false);
                     }}>
@@ -409,6 +432,17 @@ function toLocalInput(iso?: string): string {
   if (Number.isNaN(d.getTime())) return "";
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function splitInterviewAt(iso?: string): { date: string; time: string } {
+  if (!iso) return { date: "", time: "" };
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return { date: "", time: "" };
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+  };
 }
 
 function fromLocalInput(v: string): string | undefined {
