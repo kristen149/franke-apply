@@ -35,10 +35,21 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<ContactDraft>(() => (job ? emptyDraft(job) : emptyDraft({} as Job)));
 
+  const [editingInterview, setEditingInterview] = useState(false);
+  const [interviewDraft, setInterviewDraft] = useState({
+    interviewMeetingUrl: job?.interviewMeetingUrl ?? "",
+    interviewInviteEmail: job?.interviewInviteEmail ?? "",
+  });
+
   useEffect(() => {
     if (job) {
       setDraft(emptyDraft(job));
       setEditing(false);
+      setInterviewDraft({
+        interviewMeetingUrl: job.interviewMeetingUrl ?? "",
+        interviewInviteEmail: job.interviewInviteEmail ?? "",
+      });
+      setEditingInterview(false);
     }
   }, [job?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
