@@ -111,9 +111,12 @@ function AuthPage() {
                     </div>
                   </div>
                   <div className="flex items-start gap-2">
-                    <Checkbox id="terms" checked={form.terms} onCheckedChange={(v) => setForm({ ...form, terms: Boolean(v) })} />
+                    <Checkbox id="terms" checked={form.terms} onCheckedChange={(v) => setForm({ ...form, terms: Boolean(v) })} required />
                     <Label htmlFor="terms" className="text-xs leading-relaxed text-muted-foreground">
-                      {t("auth.terms")}
+                      {t("auth.terms")}{" "}
+                      <a href="/terms" target="_blank" rel="noreferrer" className="text-primary underline">Terms</a>
+                      {" / "}
+                      <a href="/privacy" target="_blank" rel="noreferrer" className="text-primary underline">Privacy</a>
                     </Label>
                   </div>
                   <Button type="submit" disabled={loading} className="w-full bg-primary text-primary-foreground hover:bg-primary-hover">
