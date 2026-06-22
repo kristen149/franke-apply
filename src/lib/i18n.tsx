@@ -290,6 +290,8 @@ const dict = {
     "common.copied": "In Zwischenablage kopiert",
     "common.generated": "Anschreiben erstellt",
     "common.added": "Job hinzugefügt",
+    "common.save": "Speichern",
+    "common.cancel": "Abbrechen",
   },
 } as const;
 
