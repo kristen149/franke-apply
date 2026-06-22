@@ -1,6 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { AppShell } from "@/components/AppShell";
@@ -12,8 +12,25 @@ import { useAuth } from "@/lib/auth";
 import { useJobs, FREE_LIMIT } from "@/lib/jobs";
 
 export const Route = createFileRoute("/")({
-  component: DashboardPage,
+  component: IndexRoute,
+  ssr: false,
 });
+
+function IndexRoute() {
+  const { user, ready } = useAuth();
+
+  if (!ready) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (!user) return <Navigate to="/auth" replace />;
+
+  return <DashboardPage />;
+}
 
 function DashboardPage() {
   const { t } = useI18n();
