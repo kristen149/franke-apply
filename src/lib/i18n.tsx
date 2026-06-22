@@ -79,6 +79,7 @@ const dict = {
     "ws.copy": "Copy",
     "ws.download": "Download PDF",
     "ws.downloaded": "PDF downloaded",
+    "ws.editHint": "Tip: you can edit the letter directly. Your changes will be used when you download the PDF.",
     "ws.refine": "Re-generate / Fine-tune…",
     "ws.refineBtn": "Refine",
     "ws.locked": "Upgrade to Premium to unlock the full letter & PDF export",
