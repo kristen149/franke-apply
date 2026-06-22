@@ -109,6 +109,7 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
       const patch = {
         interviewMeetingUrl: validateUrl(interviewDraft.interviewMeetingUrl) || undefined,
         interviewInviteEmail: interviewDraft.interviewInviteEmail.trim().slice(0, 10000) || undefined,
+        interviewAt: fromLocalInput(interviewDraft.interviewAt),
       };
       updateJob(job.id, patch);
       toast.success(t("jobdetail.interviewSaved"));
