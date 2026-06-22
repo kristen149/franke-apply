@@ -1,6 +1,6 @@
 import { useState, type DragEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Sparkles, Building2 } from "lucide-react";
+import { Sparkles, Building2, CalendarClock } from "lucide-react";
 import { type Job, type JobStatus, useJobs } from "@/lib/jobs";
 import { useI18n } from "@/lib/i18n";
 import { JobDetailDialog } from "./JobDetailDialog";
@@ -119,6 +119,11 @@ function JobCard({
           {job.description && (
             <p className="mt-1.5 line-clamp-2 text-xs text-muted-foreground">{job.description}</p>
           )}
+          {job.interviewAt && (
+            <div className="mt-2 inline-flex items-center gap-1 rounded-md bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary">
+              <CalendarClock className="h-3 w-3" /> {formatKanbanInterview(job.interviewAt)}
+            </div>
+          )}
         </div>
       </div>
       <div className="mt-3 flex items-center justify-between">
@@ -135,5 +140,16 @@ function JobCard({
       </div>
     </div>
   );
+}
+
+function formatKanbanInterview(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString(undefined, {
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
 
