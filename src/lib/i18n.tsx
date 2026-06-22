@@ -217,6 +217,7 @@ const dict = {
     "jobdetail.editInterview": "Bearbeiten",
     "jobdetail.interviewSaved": "Interview-Details gespeichert",
     "jobdetail.invalidDate": "Ungültiges Datum oder Uhrzeit. Bitte Format JJJJ-MM-TT HH:MM verwenden.",
+    "jobdetail.missingTime": "Bitte auch eine Uhrzeit (HH:MM) eingeben, nicht nur ein Datum.",
     "jobdetail.noInterview": "Füge den Teams-/Zoom-/Meet-Link und die Einladungs-E-Mail hinzu, damit du alles an einem Ort hast.",
     "jobdetail.fMeetingUrl": "Meeting-Link (Teams / Zoom / Meet)",
     "jobdetail.fInviteEmail": "Inhalt der Einladungs-E-Mail",
