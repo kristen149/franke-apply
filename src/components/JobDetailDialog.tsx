@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Building2, ExternalLink, Sparkles, Trash2, MapPin, Mail, Phone, Linkedin, Pencil, Check, X, UserPlus } from "lucide-react";
+import { Building2, ExternalLink, Sparkles, Trash2, MapPin, Mail, Phone, Linkedin, Pencil, Check, X, UserPlus, Video, CalendarClock } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
