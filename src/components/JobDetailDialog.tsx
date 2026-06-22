@@ -36,20 +36,26 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
   const [draft, setDraft] = useState<ContactDraft>(() => (job ? emptyDraft(job) : emptyDraft({} as Job)));
 
   const [editingInterview, setEditingInterview] = useState(false);
-  const [interviewDraft, setInterviewDraft] = useState({
-    interviewMeetingUrl: job?.interviewMeetingUrl ?? "",
-    interviewInviteEmail: job?.interviewInviteEmail ?? "",
-    interviewAt: toLocalInput(job?.interviewAt),
+  const [interviewDraft, setInterviewDraft] = useState(() => {
+    const { date, time } = splitInterviewAt(job?.interviewAt);
+    return {
+      interviewMeetingUrl: job?.interviewMeetingUrl ?? "",
+      interviewInviteEmail: job?.interviewInviteEmail ?? "",
+      interviewDate: date,
+      interviewTime: time,
+    };
   });
 
   useEffect(() => {
     if (job) {
       setDraft(emptyDraft(job));
       setEditing(false);
+      const { date, time } = splitInterviewAt(job.interviewAt);
       setInterviewDraft({
         interviewMeetingUrl: job.interviewMeetingUrl ?? "",
         interviewInviteEmail: job.interviewInviteEmail ?? "",
-        interviewAt: toLocalInput(job.interviewAt),
+        interviewDate: date,
+        interviewTime: time,
       });
       setEditingInterview(false);
     }
