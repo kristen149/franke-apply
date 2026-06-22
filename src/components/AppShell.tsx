@@ -43,7 +43,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const SidebarContent = ({ onNavigate }: { onNavigate?: () => void }) => (
     <>
       <div className="flex h-16 items-center px-5">
-        <Logo className="h-7 w-auto" />
+        <Link to="/" onClick={onNavigate} aria-label="Dashboard">
+          <Logo className="h-7 w-auto" />
+        </Link>
       </div>
       <nav className="flex-1 space-y-1 px-3 py-2">
         {nav.map(({ to, icon: Icon, label }) => {
@@ -127,7 +129,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <MobileMenu>
               <SidebarContent />
             </MobileMenu>
-            <Logo className="h-6 w-auto" />
+            <Link to="/" aria-label="Dashboard"><Logo className="h-6 w-auto" /></Link>
           </div>
           <div className="ml-auto flex items-center gap-3">
             <LangSwitcher />
