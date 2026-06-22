@@ -6,7 +6,7 @@ export const Route = createFileRoute("/terms")({
   head: () => ({
     meta: [
       { title: "Terms of Service — frankeApply" },
-      { name: "description", content: "The terms governing your use of frankeApply." },
+      { name: "description", content: "The terms governing your use of frankeApply, operated by Franke Personal." },
     ],
   }),
 });
@@ -17,9 +17,11 @@ function TermsPage() {
       <header className="border-b bg-card">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-6">
           <Link to="/"><Logo className="h-7 w-auto" /></Link>
-          <Link to="/privacy" className="text-sm text-muted-foreground hover:text-foreground">
-            Privacy
-          </Link>
+          <div className="flex gap-4 text-sm text-muted-foreground">
+            <Link to="/pricing" className="hover:text-foreground">Pricing</Link>
+            <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
+            <Link to="/refunds" className="hover:text-foreground">Refunds</Link>
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-6 py-12">
@@ -30,42 +32,107 @@ function TermsPage() {
 
         <div className="mt-8 space-y-6 text-sm leading-relaxed text-foreground/85">
           <section>
-            <h2 className="text-lg font-semibold text-foreground">1. Acceptance</h2>
-            <p>By creating an account you agree to these Terms and to our{" "}
-              <Link to="/privacy" className="text-primary underline">Privacy Policy</Link>.</p>
+            <h2 className="text-lg font-semibold text-foreground">1. Who you are contracting with</h2>
+            <p>
+              frankeApply is operated by <strong>Franke Personal</strong> ("we", "us"). By
+              creating an account or using the service you enter a contract with Franke Personal
+              and agree to these Terms and to our{" "}
+              <Link to="/privacy" className="text-primary underline">Privacy Policy</Link>. You
+              confirm you are of legal age and, if acting for an organisation, that you have
+              authority to bind it.
+            </p>
           </section>
+
           <section>
             <h2 className="text-lg font-semibold text-foreground">2. The service</h2>
-            <p>frankeApply provides tools to track job applications and generate cover letters. We do not guarantee employment outcomes.</p>
+            <p>
+              frankeApply provides tools to track job applications and generate cover letters with
+              AI assistance. We do not guarantee uninterrupted or error-free operation and we do
+              not guarantee any employment outcome. Outputs from AI features may be inaccurate;
+              you are responsible for reviewing them before use.
+            </p>
           </section>
+
           <section>
             <h2 className="text-lg font-semibold text-foreground">3. Acceptable use</h2>
             <ul className="list-disc space-y-1 pl-6">
+              <li>No unlawful use, fraud, spam, or infringement of others' intellectual property.</li>
               <li>No bulk or unsolicited commercial messaging through the platform (see § 7 UWG).</li>
-              <li>You are responsible for the accuracy of the personal data and résumés you upload.</li>
+              <li>No probing, scanning, scraping, reverse-engineering, or interference with the security or integrity of the service.</li>
+              <li>You are responsible for the accuracy of the personal data and résumés you upload, and for keeping your account credentials confidential.</li>
               <li>Outreach emails are only sent after your explicit, manual confirmation.</li>
             </ul>
           </section>
+
           <section>
-            <h2 className="text-lg font-semibold text-foreground">4. Subscription &amp; billing</h2>
-            <p>Premium plans renew monthly until cancelled. You can cancel any time from Settings.</p>
+            <h2 className="text-lg font-semibold text-foreground">4. Intellectual property</h2>
+            <p>
+              Franke Personal retains all rights, title and interest in the frankeApply service,
+              including its software, design, documentation, and branding. We grant you a
+              limited, non-exclusive, non-transferable right to use the service for your personal
+              job-search purposes under your active plan. You retain ownership of the content you
+              upload (résumés, cover-letter drafts, application data) and grant us a limited
+              licence to host and process it solely to provide the service. You must have the
+              rights to any content you upload.
+            </p>
           </section>
+
           <section>
-            <h2 className="text-lg font-semibold text-foreground">5. Termination</h2>
-            <p>You may delete your account at any time. Upon deletion all your data is purged irreversibly.</p>
+            <h2 className="text-lg font-semibold text-foreground">5. Payments &amp; Merchant of Record</h2>
+            <p>
+              Our order process is conducted by our online reseller{" "}
+              <strong>Paddle.com</strong>. <strong>Paddle.com is the Merchant of Record</strong>{" "}
+              for all our orders. Paddle provides all customer service inquiries and handles
+              returns. For payment, billing, tax, cancellation and refund mechanics, the{" "}
+              <a href="https://www.paddle.com/legal/checkout-buyer-terms" target="_blank" rel="noopener noreferrer" className="text-primary underline">Paddle Checkout Buyer Terms</a>{" "}
+              apply in addition to these Terms.
+            </p>
+            <p>
+              Premium subscriptions renew automatically each billing period until cancelled. You
+              can cancel any time from Settings or via the Paddle customer portal (paddle.net);
+              cancellation stops future renewals and your access continues until the end of the
+              current paid period.
+            </p>
           </section>
+
           <section>
-            <h2 className="text-lg font-semibold text-foreground">6. Liability</h2>
-            <p>To the extent permitted by law, our liability for indirect damages is excluded. Statutory consumer rights remain unaffected.</p>
+            <h2 className="text-lg font-semibold text-foreground">6. Refunds</h2>
+            <p>
+              We offer a 14-day money-back guarantee on subscription purchases — see our{" "}
+              <Link to="/refunds" className="text-primary underline">Refund Policy</Link>. Refund
+              requests are handled by Paddle at{" "}
+              <a href="https://paddle.net" target="_blank" rel="noopener noreferrer" className="text-primary underline">paddle.net</a>.
+            </p>
           </section>
+
           <section>
-            <h2 className="text-lg font-semibold text-foreground">7. Governing law</h2>
+            <h2 className="text-lg font-semibold text-foreground">7. Suspension &amp; termination</h2>
+            <p>
+              We may suspend or terminate access in case of material breach of these Terms,
+              non-payment, security or fraud risk, or repeated or serious policy violations. You
+              may delete your account at any time; upon deletion all your data is purged
+              irreversibly, subject to retention periods required by law (see Privacy Policy § 7).
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-lg font-semibold text-foreground">8. Warranties &amp; liability</h2>
+            <p>
+              The service is provided on an "as is" and "as available" basis. To the fullest
+              extent permitted by law, we disclaim all implied warranties (merchantability,
+              fitness for a particular purpose, non-infringement) and our aggregate liability is
+              limited to the fees you paid to us in the 12 months preceding the event giving rise
+              to the claim. We are not liable for indirect, consequential, special or incidental
+              damages (including loss of profits, data, or goodwill). Nothing in these Terms
+              limits liability that cannot be limited by law (e.g. for fraud, death, or personal
+              injury). Statutory consumer rights remain unaffected.
+            </p>
+          </section>
+
+          <section>
+            <h2 className="text-lg font-semibold text-foreground">9. Governing law</h2>
             <p>These Terms are governed by the laws of the Federal Republic of Germany.</p>
           </section>
-        </div>
-
-        <div className="mt-12 border-t pt-6 text-xs text-muted-foreground">
-          Template document — replace with your legal counsel's wording before launch.
         </div>
       </main>
     </div>
