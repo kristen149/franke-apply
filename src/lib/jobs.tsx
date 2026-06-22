@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-export type JobStatus = "Wishlist" | "Applied" | "Interviewing" | "Offers";
+export type JobStatus = "Wishlist" | "Applied" | "Interviewing" | "Offers" | "Rejected";
 
 export type Job = {
   id: string;

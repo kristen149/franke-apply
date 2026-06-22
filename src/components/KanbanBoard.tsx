@@ -9,12 +9,14 @@ const COLUMNS: { key: JobStatus; label: keyof typeof labelKeys }[] = [
   { key: "Applied", label: "kanban.col.applied" },
   { key: "Interviewing", label: "kanban.col.interviewing" },
   { key: "Offers", label: "kanban.col.offers" },
+  { key: "Rejected", label: "kanban.col.rejected" },
 ];
 const labelKeys = {
   "kanban.col.wishlist": 1,
   "kanban.col.applied": 1,
   "kanban.col.interviewing": 1,
   "kanban.col.offers": 1,
+  "kanban.col.rejected": 1,
 };
 
 export function KanbanBoard({ search }: { search: string }) {
@@ -38,7 +40,7 @@ export function KanbanBoard({ search }: { search: string }) {
   );
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
       {COLUMNS.map((col) => {
         const items = filtered.filter((j) => j.status === col.key);
         return (
