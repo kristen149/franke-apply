@@ -51,6 +51,18 @@ const SEED: Job[] = [
   },
 ];
 
+function readStoredJobs(): Job[] {
+  if (typeof window === "undefined") return SEED;
+  const raw = localStorage.getItem("fa.jobs");
+  if (!raw) return SEED;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : SEED;
+  } catch {
+    return SEED;
+  }
+}
+
 const Ctx = createContext<{
   jobs: Job[];
   addJob: (j: Omit<Job, "id" | "atsScore" | "status"> & { status?: JobStatus }) => Job;
@@ -59,15 +71,7 @@ const Ctx = createContext<{
 }>({ jobs: [], addJob: () => ({} as Job), updateJob: () => {}, removeJob: () => {} });
 
 export function JobsProvider({ children }: { children: ReactNode }) {
-  const [jobs, setJobs] = useState<Job[]>(SEED);
-  useEffect(() => {
-    const raw = typeof window !== "undefined" ? localStorage.getItem("fa.jobs") : null;
-    if (raw) {
-      try {
-        setJobs(JSON.parse(raw));
-      } catch {}
-    }
-  }, []);
+  const [jobs, setJobs] = useState<Job[]>(readStoredJobs);
   useEffect(() => {
     if (typeof window !== "undefined") localStorage.setItem("fa.jobs", JSON.stringify(jobs));
   }, [jobs]);
