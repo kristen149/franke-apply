@@ -39,6 +39,7 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
   const [interviewDraft, setInterviewDraft] = useState({
     interviewMeetingUrl: job?.interviewMeetingUrl ?? "",
     interviewInviteEmail: job?.interviewInviteEmail ?? "",
+    interviewAt: toLocalInput(job?.interviewAt),
   });
 
   useEffect(() => {
@@ -48,6 +49,7 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
       setInterviewDraft({
         interviewMeetingUrl: job.interviewMeetingUrl ?? "",
         interviewInviteEmail: job.interviewInviteEmail ?? "",
+        interviewAt: toLocalInput(job.interviewAt),
       });
       setEditingInterview(false);
     }
@@ -107,6 +109,7 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
       const patch = {
         interviewMeetingUrl: validateUrl(interviewDraft.interviewMeetingUrl) || undefined,
         interviewInviteEmail: interviewDraft.interviewInviteEmail.trim().slice(0, 10000) || undefined,
+        interviewAt: fromLocalInput(interviewDraft.interviewAt),
       };
       updateJob(job.id, patch);
       toast.success(t("jobdetail.interviewSaved"));
@@ -270,6 +273,13 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
 
             {editingInterview ? (
               <div className="space-y-3">
+                <Field label={t("jobdetail.fInterviewAt")}>
+                  <Input
+                    type="datetime-local"
+                    value={interviewDraft.interviewAt}
+                    onChange={(e) => setInterviewDraft({ ...interviewDraft, interviewAt: e.target.value })}
+                  />
+                </Field>
                 <Field label={t("jobdetail.fMeetingUrl")}>
                   <Input
                     type="url"
@@ -295,6 +305,7 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
                       setInterviewDraft({
                         interviewMeetingUrl: job.interviewMeetingUrl ?? "",
                         interviewInviteEmail: job.interviewInviteEmail ?? "",
+                        interviewAt: toLocalInput(job.interviewAt),
                       });
                       setEditingInterview(false);
                     }}>
@@ -306,8 +317,13 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
                   </Button>
                 </div>
               </div>
-            ) : (job.interviewMeetingUrl || job.interviewInviteEmail) ? (
+            ) : (job.interviewMeetingUrl || job.interviewInviteEmail || job.interviewAt) ? (
               <div className="space-y-3 text-sm">
+                {job.interviewAt && (
+                  <div className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1.5 text-xs font-medium text-foreground">
+                    <CalendarClock className="h-3.5 w-3.5" /> {formatInterviewAt(job.interviewAt)}
+                  </div>
+                )}
                 {job.interviewMeetingUrl && (
                   <a
                     href={job.interviewMeetingUrl}
@@ -367,4 +383,34 @@ function Field({ label, children, className }: { label: string; children: React.
       <div className="mt-1">{children}</div>
     </div>
   );
+}
+
+// "YYYY-MM-DDTHH:mm" in local time for <input type="datetime-local">
+function toLocalInput(iso?: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function fromLocalInput(v: string): string | undefined {
+  const s = v.trim();
+  if (!s) return undefined;
+  const d = new Date(s);
+  if (Number.isNaN(d.getTime())) return undefined;
+  return d.toISOString();
+}
+
+function formatInterviewAt(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString(undefined, {
+    weekday: "short",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }

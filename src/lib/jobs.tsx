@@ -17,6 +17,7 @@ export type Job = {
   interviewerProfileUrl?: string; // LinkedIn / Xing / other public profile
   interviewMeetingUrl?: string; // Teams / Zoom / Meet link for the interview
   interviewInviteEmail?: string; // pasted email content of the invitation
+  interviewAt?: string; // ISO datetime string of the scheduled interview
 };
 
 const SEED: Job[] = [
@@ -91,6 +92,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
             interviewerProfileUrl: j.interviewerProfileUrl,
             interviewMeetingUrl: j.interviewMeetingUrl,
             interviewInviteEmail: j.interviewInviteEmail,
+            interviewAt: j.interviewAt,
           };
           setJobs((prev) => [newJob, ...prev]);
           return newJob;
