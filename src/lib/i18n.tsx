@@ -64,6 +64,7 @@ const dict = {
     "jobdetail.fInviteEmail": "Invitation email content",
     "jobdetail.openMeeting": "Join meeting",
     "jobdetail.invitePlaceholder": "Paste the full email: subject, sender, date, agenda, attendees…",
+    "jobdetail.fInterviewAt": "Date & time",
     "addjob.title": "Add a new job",
     "addjob.company": "Company name",
     "addjob.jobTitle": "Job title",
