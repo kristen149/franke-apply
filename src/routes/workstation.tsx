@@ -237,9 +237,20 @@ function WorkstationPage() {
               </Tabs>
 
               <div className="relative mt-4">
-                <div className="max-h-[480px] min-h-[420px] overflow-y-auto rounded-xl border bg-surface p-6 font-mono text-[13px] leading-relaxed whitespace-pre-wrap text-foreground">
-                  {letter || <span className="text-muted-foreground font-sans">{t("ws.letterEmpty")}</span>}
-                </div>
+                {letter ? (
+                  <Textarea
+                    value={letter}
+                    onChange={(e) => setLetter(e.target.value)}
+                    spellCheck
+                    className="min-h-[420px] max-h-[480px] resize-y rounded-xl border bg-surface p-6 font-mono text-[13px] leading-relaxed text-foreground focus-visible:ring-1 focus-visible:ring-primary"
+                    placeholder={t("ws.letterEmpty")}
+                    readOnly={isFree}
+                  />
+                ) : (
+                  <div className="max-h-[480px] min-h-[420px] overflow-y-auto rounded-xl border bg-surface p-6 font-mono text-[13px] leading-relaxed whitespace-pre-wrap text-foreground">
+                    <span className="text-muted-foreground font-sans">{t("ws.letterEmpty")}</span>
+                  </div>
+                )}
                 {isFree && letter && (
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 rounded-b-xl bg-gradient-to-t from-card via-card/95 to-transparent">
                     <div className="pointer-events-auto absolute inset-x-0 bottom-4 flex flex-col items-center gap-2 px-4">
@@ -253,6 +264,9 @@ function WorkstationPage() {
                   </div>
                 )}
               </div>
+              {letter && !isFree && (
+                <p className="mt-2 text-[11px] text-muted-foreground">{t("ws.editHint")}</p>
+              )}
 
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <Button
