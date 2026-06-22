@@ -11,9 +11,11 @@ const Ctx = createContext<{
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     const raw = typeof window !== "undefined" ? localStorage.getItem("fa.user") : null;
     if (raw) setUser(JSON.parse(raw));
+    setReady(true);
   }, []);
   const persist = (u: User | null) => {
     setUser(u);
