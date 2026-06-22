@@ -219,6 +219,7 @@ const dict = {
     "jobdetail.fInviteEmail": "Inhalt der Einladungs-E-Mail",
     "jobdetail.openMeeting": "Meeting öffnen",
     "jobdetail.invitePlaceholder": "Vollständige E-Mail einfügen: Betreff, Absender, Datum, Agenda, Teilnehmer…",
+    "jobdetail.fInterviewAt": "Datum & Uhrzeit",
     "addjob.title": "Neuen Job hinzufügen",
     "addjob.company": "Unternehmen",
     "addjob.jobTitle": "Stellenbezeichnung",
