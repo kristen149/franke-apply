@@ -324,7 +324,6 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
                     <CalendarClock className="h-3.5 w-3.5" /> {formatInterviewAt(job.interviewAt)}
                   </div>
                 )}
-              <div className="space-y-3 text-sm">
                 {job.interviewMeetingUrl && (
                   <a
                     href={job.interviewMeetingUrl}
