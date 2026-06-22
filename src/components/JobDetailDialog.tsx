@@ -273,6 +273,13 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
 
             {editingInterview ? (
               <div className="space-y-3">
+                <Field label={t("jobdetail.fInterviewAt")}>
+                  <Input
+                    type="datetime-local"
+                    value={interviewDraft.interviewAt}
+                    onChange={(e) => setInterviewDraft({ ...interviewDraft, interviewAt: e.target.value })}
+                  />
+                </Field>
                 <Field label={t("jobdetail.fMeetingUrl")}>
                   <Input
                     type="url"
@@ -298,6 +305,7 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
                       setInterviewDraft({
                         interviewMeetingUrl: job.interviewMeetingUrl ?? "",
                         interviewInviteEmail: job.interviewInviteEmail ?? "",
+                        interviewAt: toLocalInput(job.interviewAt),
                       });
                       setEditingInterview(false);
                     }}>
@@ -309,7 +317,13 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
                   </Button>
                 </div>
               </div>
-            ) : (job.interviewMeetingUrl || job.interviewInviteEmail) ? (
+            ) : (job.interviewMeetingUrl || job.interviewInviteEmail || job.interviewAt) ? (
+              <div className="space-y-3 text-sm">
+                {job.interviewAt && (
+                  <div className="inline-flex items-center gap-1.5 rounded-md bg-secondary px-2.5 py-1.5 text-xs font-medium text-foreground">
+                    <CalendarClock className="h-3.5 w-3.5" /> {formatInterviewAt(job.interviewAt)}
+                  </div>
+                )}
               <div className="space-y-3 text-sm">
                 {job.interviewMeetingUrl && (
                   <a
