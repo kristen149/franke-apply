@@ -1,25 +1,101 @@
-import { Building2, ExternalLink, Sparkles, Trash2, MapPin } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Building2, ExternalLink, Sparkles, Trash2, MapPin, Mail, Phone, Linkedin, Pencil, Check, X, UserPlus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { type Job, useJobs } from "@/lib/jobs";
 import { useI18n } from "@/lib/i18n";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 
+type ContactDraft = {
+  interviewerName: string;
+  interviewerRole: string;
+  interviewerEmail: string;
+  interviewerPhone: string;
+  interviewerProfileUrl: string;
+};
+
+const emptyDraft = (j: Job): ContactDraft => ({
+  interviewerName: j.interviewerName ?? "",
+  interviewerRole: j.interviewerRole ?? "",
+  interviewerEmail: j.interviewerEmail ?? "",
+  interviewerPhone: j.interviewerPhone ?? "",
+  interviewerProfileUrl: j.interviewerProfileUrl ?? "",
+});
+
 export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpenChange: (v: boolean) => void }) {
   const { t } = useI18n();
-  const { removeJob } = useJobs();
+  const { removeJob, updateJob } = useJobs();
   const navigate = useNavigate();
   const open = !!job;
+
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<ContactDraft>(() => (job ? emptyDraft(job) : emptyDraft({} as Job)));
+
+  useEffect(() => {
+    if (job) {
+      setDraft(emptyDraft(job));
+      setEditing(false);
+    }
+  }, [job?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!job) {
     return <Dialog open={false} onOpenChange={onOpenChange}><DialogContent /></Dialog>;
   }
 
+  const hasContact =
+    !!(job.interviewerName || job.interviewerRole || job.interviewerEmail || job.interviewerPhone || job.interviewerProfileUrl);
+
   const handleDelete = () => {
     removeJob(job.id);
     toast.success(t("jobdetail.deleted"));
     onOpenChange(false);
+  };
+
+  const validateUrl = (raw: string): string => {
+    const v = raw.trim();
+    if (!v) return "";
+    try {
+      // Allow domain-only input by prepending https://
+      const url = new URL(/^https?:\/\//i.test(v) ? v : `https://${v}`);
+      return url.toString();
+    } catch {
+      throw new Error(t("jobdetail.invalidUrl"));
+    }
+  };
+
+  const validateEmail = (raw: string): string => {
+    const v = raw.trim();
+    if (!v) return "";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) throw new Error(t("jobdetail.invalidEmail"));
+    return v;
+  };
+
+  const saveContact = () => {
+    try {
+      const patch = {
+        interviewerName: draft.interviewerName.trim().slice(0, 120) || undefined,
+        interviewerRole: draft.interviewerRole.trim().slice(0, 120) || undefined,
+        interviewerEmail: validateEmail(draft.interviewerEmail) || undefined,
+        interviewerPhone: draft.interviewerPhone.trim().slice(0, 40) || undefined,
+        interviewerProfileUrl: validateUrl(draft.interviewerProfileUrl) || undefined,
+      };
+      updateJob(job.id, patch);
+      toast.success(t("jobdetail.contactSaved"));
+      setEditing(false);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Invalid input");
+    }
+  };
+
+  const profileLabel = (url?: string) => {
+    if (!url) return "";
+    const lower = url.toLowerCase();
+    if (lower.includes("linkedin.")) return "LinkedIn";
+    if (lower.includes("xing.")) return "Xing";
+    return t("jobdetail.profile");
   };
 
   return (
@@ -53,21 +129,98 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
         </DialogHeader>
 
         <div className="space-y-5">
-          {(job.interviewerName || job.interviewerRole) && (
-            <section className="rounded-xl border bg-surface p-4">
+          {/* Hiring manager / contact */}
+          <section className="rounded-xl border bg-surface p-4">
+            <div className="mb-2 flex items-center justify-between gap-2">
               <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {t("jobdetail.contact")}
               </div>
-              <div className="mt-2 text-sm">
-                <div className="font-medium">{job.interviewerName}</div>
+              {!editing && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-7 gap-1.5 text-xs"
+                  onClick={() => setEditing(true)}
+                >
+                  {hasContact ? <Pencil className="h-3 w-3" /> : <UserPlus className="h-3 w-3" />}
+                  {hasContact ? t("jobdetail.editContact") : t("jobdetail.addContact")}
+                </Button>
+              )}
+            </div>
+
+            {editing ? (
+              <div className="space-y-3">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Field label={t("jobdetail.fName")}>
+                    <Input value={draft.interviewerName} maxLength={120}
+                      onChange={(e) => setDraft({ ...draft, interviewerName: e.target.value })}
+                      placeholder="Dr. Martin Schmidt" />
+                  </Field>
+                  <Field label={t("jobdetail.fRole")}>
+                    <Input value={draft.interviewerRole} maxLength={120}
+                      onChange={(e) => setDraft({ ...draft, interviewerRole: e.target.value })}
+                      placeholder="Hiring Manager" />
+                  </Field>
+                  <Field label={t("jobdetail.fEmail")}>
+                    <Input type="email" inputMode="email" value={draft.interviewerEmail} maxLength={200}
+                      onChange={(e) => setDraft({ ...draft, interviewerEmail: e.target.value })}
+                      placeholder="m.schmidt@company.com" />
+                  </Field>
+                  <Field label={t("jobdetail.fPhone")}>
+                    <Input type="tel" inputMode="tel" value={draft.interviewerPhone} maxLength={40}
+                      onChange={(e) => setDraft({ ...draft, interviewerPhone: e.target.value })}
+                      placeholder="+49 89 1234 5678" />
+                  </Field>
+                  <Field label={t("jobdetail.fProfile")} className="sm:col-span-2">
+                    <Input type="url" inputMode="url" value={draft.interviewerProfileUrl} maxLength={300}
+                      onChange={(e) => setDraft({ ...draft, interviewerProfileUrl: e.target.value })}
+                      placeholder="linkedin.com/in/… or xing.com/profile/…" />
+                  </Field>
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button size="sm" variant="ghost" className="gap-1.5"
+                    onClick={() => { setDraft(emptyDraft(job)); setEditing(false); }}>
+                    <X className="h-3.5 w-3.5" /> {t("common.cancel")}
+                  </Button>
+                  <Button size="sm" className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
+                    onClick={saveContact}>
+                    <Check className="h-3.5 w-3.5" /> {t("common.save")}
+                  </Button>
+                </div>
+              </div>
+            ) : hasContact ? (
+              <div className="space-y-2 text-sm">
+                {job.interviewerName && <div className="font-medium">{job.interviewerName}</div>}
                 {job.interviewerRole && (
-                  <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <MapPin className="h-3 w-3" /> {job.interviewerRole}
                   </div>
                 )}
+                <div className="flex flex-wrap gap-x-4 gap-y-1.5 pt-1 text-xs">
+                  {job.interviewerEmail && (
+                    <a href={`mailto:${job.interviewerEmail}`}
+                      className="inline-flex items-center gap-1.5 text-primary hover:underline">
+                      <Mail className="h-3.5 w-3.5" /> {job.interviewerEmail}
+                    </a>
+                  )}
+                  {job.interviewerPhone && (
+                    <a href={`tel:${job.interviewerPhone.replace(/\s+/g, "")}`}
+                      className="inline-flex items-center gap-1.5 text-primary hover:underline">
+                      <Phone className="h-3.5 w-3.5" /> {job.interviewerPhone}
+                    </a>
+                  )}
+                  {job.interviewerProfileUrl && (
+                    <a href={job.interviewerProfileUrl} target="_blank" rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 text-primary hover:underline">
+                      <Linkedin className="h-3.5 w-3.5" /> {profileLabel(job.interviewerProfileUrl)}
+                    </a>
+                  )}
+                </div>
               </div>
-            </section>
-          )}
+            ) : (
+              <p className="text-xs text-muted-foreground">{t("jobdetail.noContact")}</p>
+            )}
+          </section>
 
           <section>
             <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -95,5 +248,14 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+}
+
+function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+  return (
+    <div className={className}>
+      <Label className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{label}</Label>
+      <div className="mt-1">{children}</div>
+    </div>
   );
 }
