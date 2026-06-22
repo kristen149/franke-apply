@@ -214,5 +214,10 @@ export const generateCoverLetter = createServerFn({ method: "POST" })
       { role: "user", content: userParts },
     ]);
     const parsed = safeParse<CoverLetterResult>(raw);
-    return { letter: String(parsed.letter ?? "").slice(0, 8000) };
+    // Safety net: strip em-dashes / en-dashes that the model may still emit despite the system rule.
+    const cleaned = String(parsed.letter ?? "")
+      .replace(/\s*[—–]\s*/g, ", ")  // " — " → ", "
+      .replace(/,\s*,/g, ",")         // collapse accidental double commas
+      .slice(0, 8000);
+    return { letter: cleaned };
   });
