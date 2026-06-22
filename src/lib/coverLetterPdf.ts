@@ -1,0 +1,182 @@
+import { jsPDF } from "jspdf";
+
+export type CoverLetterPdfOpts = {
+  letter: string;
+  applicantName?: string;
+  applicantEmail?: string;
+  applicantPhone?: string;
+  applicantAddress?: string;
+  company?: string;
+  role?: string;
+  lang?: "EN" | "DE";
+};
+
+/**
+ * Generate a professional, DIN-5008-inspired cover letter PDF on A4.
+ * - Helvetica (built-in, Unicode-safe for Latin-1 incl. German umlauts)
+ * - Sender block top-right
+ * - Recipient block left, place + date right-aligned
+ * - Subject line bold, body justified-feel via wrapping
+ */
+export function downloadCoverLetterPdf(opts: CoverLetterPdfOpts) {
+  const {
+    letter,
+    applicantName = "",
+    applicantEmail = "",
+    applicantPhone = "",
+    applicantAddress = "",
+    company = "",
+    role = "",
+    lang = "EN",
+  } = opts;
+
+  const doc = new jsPDF({ unit: "mm", format: "a4" });
+  const pageW = 210;
+  const pageH = 297;
+  const marginL = 25;
+  const marginR = 20;
+  const marginT = 25;
+  const marginB = 25;
+  const contentW = pageW - marginL - marginR;
+
+  // Header rule
+  doc.setDrawColor(40, 40, 40);
+  doc.setLineWidth(0.2);
+
+  // Sender block (top-right, small)
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor(90, 90, 90);
+  const senderLines = [
+    applicantName,
+    applicantAddress,
+    applicantPhone,
+    applicantEmail,
+  ].filter(Boolean) as string[];
+  let y = marginT;
+  senderLines.forEach((line, i) => {
+    doc.text(line, pageW - marginR, marginT + i * 4.2, { align: "right" });
+  });
+
+  // Applicant name as title (top-left)
+  if (applicantName) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.setTextColor(20, 20, 20);
+    doc.text(applicantName, marginL, marginT + 4);
+    doc.setLineWidth(0.4);
+    doc.setDrawColor(236, 112, 24); // primary
+    doc.line(marginL, marginT + 7, marginL + 30, marginT + 7);
+  }
+
+  y = marginT + Math.max(senderLines.length * 4.2, 14) + 14;
+
+  // Recipient
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(10.5);
+  doc.setTextColor(20, 20, 20);
+  if (company) {
+    doc.text(company, marginL, y);
+    y += 5;
+    doc.setTextColor(110, 110, 110);
+    doc.text(lang === "DE" ? "Personalabteilung" : "Hiring Team", marginL, y);
+    doc.setTextColor(20, 20, 20);
+    y += 10;
+  } else {
+    y += 6;
+  }
+
+  // Date right-aligned
+  const today = new Date();
+  const dateStr =
+    lang === "DE"
+      ? today.toLocaleDateString("de-DE", { day: "2-digit", month: "long", year: "numeric" })
+      : today.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  doc.setFontSize(10);
+  doc.setTextColor(80, 80, 80);
+  doc.text(dateStr, pageW - marginR, y - 10, { align: "right" });
+
+  // Parse incoming letter: strip a duplicated header/date/greeting block if the AI
+  // already wrote them, by detecting common patterns. We keep it simple: render
+  // the AI letter verbatim as the body, but skip leading lines that just repeat
+  // sender/recipient/date metadata (common when mode="din").
+  const rawLines = letter.replace(/\r\n/g, "\n").split("\n");
+  // Drop any leading lines that exactly match applicant/company/date/email/phone/address
+  const skipSet = new Set(
+    [applicantName, company, applicantEmail, applicantPhone, applicantAddress, dateStr]
+      .map((s) => (s || "").trim().toLowerCase())
+      .filter(Boolean),
+  );
+  let start = 0;
+  while (start < rawLines.length) {
+    const ln = rawLines[start].trim().toLowerCase();
+    if (!ln) { start++; continue; }
+    if (skipSet.has(ln)) { start++; continue; }
+    // Strip a leading "Betreff:" / "Subject:" line — we render it ourselves below
+    if (/^(betreff|subject)\s*:/i.test(ln) && role) { start++; continue; }
+    break;
+  }
+  const body = rawLines.slice(start).join("\n").trim();
+
+  // Subject line
+  if (role) {
+    y += 4;
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(11);
+    doc.setTextColor(20, 20, 20);
+    const label = lang === "DE" ? "Betreff: " : "Subject: ";
+    const subj = label + (lang === "DE" ? `Bewerbung als ${role}` : `Application for ${role}`);
+    const subjLines = doc.splitTextToSize(subj, contentW);
+    doc.text(subjLines, marginL, y);
+    y += subjLines.length * 5 + 6;
+  }
+
+  // Body
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(11);
+  doc.setTextColor(30, 30, 30);
+  const lineH = 5.2;
+
+  const paragraphs = body.split(/\n\s*\n/);
+  for (const para of paragraphs) {
+    // Collapse single newlines inside a paragraph to spaces so the wrapper handles flow
+    const flat = para.replace(/\n+/g, " ").replace(/\s+/g, " ").trim();
+    if (!flat) continue;
+    const wrapped = doc.splitTextToSize(flat, contentW);
+    for (const line of wrapped) {
+      if (y > pageH - marginB) {
+        doc.addPage();
+        y = marginT;
+      }
+      doc.text(line, marginL, y);
+      y += lineH;
+    }
+    y += 3.5; // paragraph spacing
+  }
+
+  // Signature line if applicant name and not already present at bottom
+  if (applicantName && !body.toLowerCase().includes(applicantName.toLowerCase().split(" ")[0])) {
+    if (y > pageH - marginB - 20) { doc.addPage(); y = marginT; }
+    y += 6;
+    doc.setTextColor(20, 20, 20);
+    doc.text(applicantName, marginL, y);
+  }
+
+  // Footer
+  const pageCount = doc.getNumberOfPages();
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+    doc.setFontSize(8);
+    doc.setTextColor(150, 150, 150);
+    doc.text(
+      `${i} / ${pageCount}`,
+      pageW - marginR,
+      pageH - 10,
+      { align: "right" },
+    );
+  }
+
+  const safeCompany = (company || "company").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+  const safeRole = (role || "cover-letter").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+  doc.save(`cover-letter_${safeCompany}_${safeRole}.pdf`);
+}
