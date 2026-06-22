@@ -119,6 +119,11 @@ function JobCard({
           {job.description && (
             <p className="mt-1.5 line-clamp-2 text-xs text-muted-foreground">{job.description}</p>
           )}
+          {job.interviewAt && (
+            <div className="mt-2 inline-flex items-center gap-1 rounded-md bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary">
+              <CalendarClock className="h-3 w-3" /> {formatKanbanInterview(job.interviewAt)}
+            </div>
+          )}
         </div>
       </div>
       <div className="mt-3 flex items-center justify-between">
