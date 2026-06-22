@@ -112,18 +112,24 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
 
   const saveInterview = () => {
     try {
-      const raw = interviewDraft.interviewAt.trim();
+      const date = interviewDraft.interviewDate.trim();
+      const time = interviewDraft.interviewTime.trim();
       let interviewAt: string | undefined = undefined;
-      if (raw) {
-        // Date-only (no time component) — remind the user
-        if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+      if (date || time) {
+        if (!date) {
+          toast.error(t("jobdetail.missingDate"));
+          return;
+        }
+        if (!time) {
           toast.error(t("jobdetail.missingTime"));
           return;
         }
-        // Must be full datetime-local format: YYYY-MM-DDTHH:mm (optionally :ss)
-        const ok = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(raw);
-        const d = ok ? new Date(raw) : null;
-        if (!d || Number.isNaN(d?.getTime())) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}(:\d{2})?$/.test(time)) {
+          toast.error(t("jobdetail.invalidDate"));
+          return;
+        }
+        const d = new Date(`${date}T${time}`);
+        if (Number.isNaN(d.getTime())) {
           toast.error(t("jobdetail.invalidDate"));
           return;
         }
