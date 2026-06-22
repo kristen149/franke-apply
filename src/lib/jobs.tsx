@@ -1,0 +1,99 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+
+export type JobStatus = "Wishlist" | "Applied" | "Interviewing" | "Offers";
+
+export type Job = {
+  id: string;
+  company: string;
+  title: string;
+  url?: string;
+  description?: string;
+  status: JobStatus;
+  atsScore: number;
+  interviewerName?: string;
+  interviewerRole?: string;
+};
+
+const SEED: Job[] = [
+  {
+    id: "1",
+    company: "Siemens",
+    title: "Senior Data Engineer (m/w/d)",
+    status: "Interviewing",
+    atsScore: 87,
+    interviewerName: "Dr. Martin Schmidt",
+    interviewerRole: "Lead Data Engineer",
+    description: "We are looking for a Senior Data Engineer with strong experience in Python, Spark, Azure and dbt to join our Munich team.",
+  },
+  {
+    id: "2",
+    company: "N26",
+    title: "Product Designer",
+    status: "Applied",
+    atsScore: 72,
+    interviewerName: "Anna Becker",
+    interviewerRole: "Design Manager",
+    description: "Join our Berlin design team to craft the next generation of mobile banking. Figma, design systems, qualitative research.",
+  },
+  {
+    id: "3",
+    company: "Zalando",
+    title: "Backend Software Engineer",
+    status: "Wishlist",
+    atsScore: 64,
+    description: "Kotlin, AWS, microservices. Build the platform powering Europe's largest fashion marketplace.",
+  },
+];
+
+const Ctx = createContext<{
+  jobs: Job[];
+  addJob: (j: Omit<Job, "id" | "atsScore" | "status"> & { status?: JobStatus }) => Job;
+  updateJob: (id: string, patch: Partial<Job>) => void;
+  removeJob: (id: string) => void;
+}>({ jobs: [], addJob: () => ({} as Job), updateJob: () => {}, removeJob: () => {} });
+
+export function JobsProvider({ children }: { children: ReactNode }) {
+  const [jobs, setJobs] = useState<Job[]>(SEED);
+  useEffect(() => {
+    const raw = typeof window !== "undefined" ? localStorage.getItem("fa.jobs") : null;
+    if (raw) {
+      try {
+        setJobs(JSON.parse(raw));
+      } catch {}
+    }
+  }, []);
+  useEffect(() => {
+    if (typeof window !== "undefined") localStorage.setItem("fa.jobs", JSON.stringify(jobs));
+  }, [jobs]);
+
+  return (
+    <Ctx.Provider
+      value={{
+        jobs,
+        addJob: (j) => {
+          const newJob: Job = {
+            id: crypto.randomUUID(),
+            atsScore: Math.floor(50 + Math.random() * 45),
+            status: j.status || "Wishlist",
+            company: j.company,
+            title: j.title,
+            url: j.url,
+            description: j.description,
+            interviewerName: j.interviewerName,
+            interviewerRole: j.interviewerRole,
+          };
+          setJobs((prev) => [newJob, ...prev]);
+          return newJob;
+        },
+        updateJob: (id, patch) => setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, ...patch } : j))),
+        removeJob: (id) => setJobs((prev) => prev.filter((j) => j.id !== id)),
+      }}
+    >
+      {children}
+    </Ctx.Provider>
+  );
+}
+
+export const useJobs = () => useContext(Ctx);
+
+export const FREE_LIMIT = 3;
