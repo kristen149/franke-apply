@@ -12,6 +12,9 @@ export type Job = {
   atsScore: number;
   interviewerName?: string;
   interviewerRole?: string;
+  interviewerEmail?: string;
+  interviewerPhone?: string;
+  interviewerProfileUrl?: string; // LinkedIn / Xing / other public profile
 };
 
 const SEED: Job[] = [
