@@ -74,9 +74,8 @@ function AuthPage() {
       {/* Right form panel */}
       <div className="flex flex-col bg-background">
         <div className="flex items-center justify-between p-6">
-          <div className="md:hidden">
-            <Logo className="h-7" />
-          </div>
+          <div className="md:hidden" />
+
           <div className="ml-auto">
             <LangSwitcher />
           </div>
