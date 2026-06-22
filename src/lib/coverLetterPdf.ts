@@ -131,38 +131,72 @@ export function downloadCoverLetterPdf(opts: CoverLetterPdfOpts) {
     y += subjLines.length * 5 + 6;
   }
 
-  // Body
-  doc.setFont("helvetica", "normal");
-  doc.setFontSize(11);
-  doc.setTextColor(30, 30, 30);
-  const lineH = 5.2;
+  // Body — fit to one page by auto-shrinking font size / line height / paragraph gap
+  const bodyTop = y;
+  const signatureReserve = 14; // mm reserved for blank line + signature name
+  const bodyMaxH = pageH - marginB - bodyTop - signatureReserve;
 
-  const paragraphs = body.split(/\n\s*\n/);
-  for (const para of paragraphs) {
-    // Collapse single newlines inside a paragraph to spaces so the wrapper handles flow
-    const flat = para.replace(/\n+/g, " ").replace(/\s+/g, " ").trim();
-    if (!flat) continue;
-    const wrapped = doc.splitTextToSize(flat, contentW);
-    for (const line of wrapped) {
-      if (y > pageH - marginB) {
-        doc.addPage();
-        y = marginT;
-      }
-      doc.text(line, marginL, y);
-      y += lineH;
-    }
-    y += 3.5; // paragraph spacing
+  const paragraphs = body
+    .split(/\n\s*\n/)
+    .map((p) => p.replace(/\n+/g, " ").replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+
+  // Candidate type scales, from comfortable → tight. Pick the largest that fits.
+  const scales = [
+    { fs: 11, lh: 5.2, pg: 3.5 },
+    { fs: 10.5, lh: 5.0, pg: 3.2 },
+    { fs: 10, lh: 4.7, pg: 3.0 },
+    { fs: 9.5, lh: 4.4, pg: 2.6 },
+    { fs: 9, lh: 4.2, pg: 2.2 },
+    { fs: 8.5, lh: 3.9, pg: 2.0 },
+    { fs: 8, lh: 3.7, pg: 1.8 },
+  ];
+
+  const measure = (fs: number, lh: number, pg: number) => {
+    doc.setFontSize(fs);
+    let h = 0;
+    paragraphs.forEach((p, i) => {
+      const wrapped = doc.splitTextToSize(p, contentW) as string[];
+      h += wrapped.length * lh;
+      if (i < paragraphs.length - 1) h += pg;
+    });
+    return h;
+  };
+
+  doc.setFont("helvetica", "normal");
+  let chosen = scales[scales.length - 1];
+  for (const s of scales) {
+    if (measure(s.fs, s.lh, s.pg) <= bodyMaxH) { chosen = s; break; }
   }
 
-  // Signature line if applicant name and not already present at bottom
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(chosen.fs);
+  doc.setTextColor(30, 30, 30);
+
+  paragraphs.forEach((flat, idx) => {
+    const wrapped = doc.splitTextToSize(flat, contentW) as string[];
+    wrapped.forEach((line, i) => {
+      const isLast = i === wrapped.length - 1;
+      // Justify all lines except the last line of a paragraph (typographic norm)
+      if (!isLast && line.trim().split(/\s+/).length > 1) {
+        doc.text(line, marginL, y, { align: "justify", maxWidth: contentW });
+      } else {
+        doc.text(line, marginL, y);
+      }
+      y += chosen.lh;
+    });
+    if (idx < paragraphs.length - 1) y += chosen.pg;
+  });
+
+  // Signature
   if (applicantName && !body.toLowerCase().includes(applicantName.toLowerCase().split(" ")[0])) {
-    if (y > pageH - marginB - 20) { doc.addPage(); y = marginT; }
     y += 6;
+    doc.setFontSize(chosen.fs);
     doc.setTextColor(20, 20, 20);
     doc.text(applicantName, marginL, y);
   }
 
-  // Footer
+  // Footer page number (will normally just be "1 / 1")
   const pageCount = doc.getNumberOfPages();
   for (let i = 1; i <= pageCount; i++) {
     doc.setPage(i);
