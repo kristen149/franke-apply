@@ -9,7 +9,7 @@ export const Route = createFileRoute("/privacy")({
       {
         name: "description",
         content:
-          "How frankeApply collects, uses, stores, and deletes your personal data in compliance with the EU GDPR.",
+          "How Franke Personal (frankeApply) collects, uses, stores, and deletes your personal data in compliance with the EU GDPR.",
       },
     ],
   }),
@@ -21,9 +21,11 @@ function PrivacyPage() {
       <header className="border-b bg-card">
         <div className="mx-auto flex h-16 max-w-3xl items-center justify-between px-6">
           <Link to="/"><Logo className="h-7 w-auto" /></Link>
-          <Link to="/terms" className="text-sm text-muted-foreground hover:text-foreground">
-            Terms
-          </Link>
+          <div className="flex gap-4 text-sm text-muted-foreground">
+            <Link to="/pricing" className="hover:text-foreground">Pricing</Link>
+            <Link to="/terms" className="hover:text-foreground">Terms</Link>
+            <Link to="/refunds" className="hover:text-foreground">Refunds</Link>
+          </div>
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-6 py-12">
@@ -34,15 +36,17 @@ function PrivacyPage() {
 
         <div className="prose prose-slate mt-8 max-w-none space-y-6 text-sm leading-relaxed text-foreground/85">
           <section>
-            <h2 className="text-lg font-semibold text-foreground">1. Who we are</h2>
+            <h2 className="text-lg font-semibold text-foreground">1. Who we are (Controller)</h2>
             <p>
-              frankeApply ("we", "us") provides a job-application tracking and AI cover-letter
-              workspace tailored to the German market. This policy explains how we process
-              your personal data in accordance with the EU General Data Protection Regulation
-              (GDPR) and the German Federal Data Protection Act (BDSG).
+              <strong>Franke Personal</strong> ("we", "us") operates frankeApply, a job-application
+              tracking and AI cover-letter workspace tailored to the German market. Franke Personal
+              is the data controller for personal data processed through this service under the EU
+              General Data Protection Regulation (GDPR) and the German Federal Data Protection Act
+              (BDSG).
             </p>
-            <p className="text-muted-foreground">
-              Controller contact: <em>[your company name, address, email — to be filled in]</em>.
+            <p>
+              Privacy contact: <a href="mailto:privacy@frankeapply.com" className="text-primary underline">privacy@frankeapply.com</a>.
+              We respond to privacy requests within 30 days as required by Art. 12(3) GDPR.
             </p>
           </section>
 
@@ -52,7 +56,8 @@ function PrivacyPage() {
               <li><strong>Account data</strong>: email address, full name.</li>
               <li><strong>Profile data</strong>: phone number, postal address (used solely to generate your applications).</li>
               <li><strong>Application data</strong>: jobs you add, uploaded résumés and cover letters, ATS scores.</li>
-              <li><strong>Technical data</strong>: minimal session storage required to keep you signed in.</li>
+              <li><strong>Technical data</strong>: minimal session storage required to keep you signed in; IP address and device/browser metadata for security.</li>
+              <li><strong>Billing data</strong>: for paid subscriptions, billing details (name, email, country, VAT/tax IDs where applicable) are collected and processed by our payment provider, Paddle (see Section 8).</li>
             </ul>
           </section>
 
@@ -60,9 +65,11 @@ function PrivacyPage() {
             <h2 className="text-lg font-semibold text-foreground">3. Legal basis &amp; purpose</h2>
             <p>
               We process your data on the basis of <strong>Art. 6(1)(b) GDPR</strong> (performance
-              of contract — providing the service you signed up for) and <strong>Art. 6(1)(a)
-              GDPR</strong> (your explicit consent during signup) for optional features such as AI
-              optimization.
+              of contract — providing the service you signed up for), <strong>Art. 6(1)(a) GDPR</strong>{" "}
+              (your explicit consent during signup) for optional features such as AI optimization,
+              <strong> Art. 6(1)(c) GDPR</strong> (legal obligation — e.g. tax and invoicing
+              requirements relating to subscription purchases) and <strong>Art. 6(1)(f) GDPR</strong>{" "}
+              (legitimate interest in service security and fraud prevention).
             </p>
           </section>
 
@@ -105,30 +112,46 @@ function PrivacyPage() {
             <h2 className="text-lg font-semibold text-foreground">7. Retention</h2>
             <p>
               We retain your data only as long as your account exists. Deleting your account
-              purges your profile, jobs and uploaded files immediately and irreversibly.
+              purges your profile, jobs and uploaded files immediately and irreversibly. Billing
+              records may be retained by Paddle and by us for the period required by applicable
+              tax and commercial law (typically up to 10 years under German HGB / AO).
             </p>
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-foreground">8. Subprocessors</h2>
+            <h2 className="text-lg font-semibold text-foreground">8. Subprocessors &amp; data sharing</h2>
+            <p>We share personal data only with the following categories of recipients:</p>
+            <ul className="list-disc space-y-1 pl-6">
+              <li>
+                <strong>Paddle</strong> (Paddle.com Market Ltd., UK) — our Merchant of Record and
+                payment processor. When you purchase a subscription, Paddle acts as the seller of
+                record, collects payment, handles tax compliance and invoicing, and processes the
+                billing personal data described in Section 2. See Paddle's privacy notice at{" "}
+                <a href="https://www.paddle.com/legal/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline">paddle.com/legal/privacy</a>.
+              </li>
+              <li><strong>Hosting &amp; database</strong> infrastructure providers (EU region).</li>
+              <li><strong>AI inference</strong> providers used to generate cover letters and ATS analyses.</li>
+              <li><strong>Authorities</strong> where required by law.</li>
+            </ul>
+            <p>An up-to-date list of subprocessors is available on request.</p>
+          </section>
+
+          <section>
+            <h2 className="text-lg font-semibold text-foreground">9. Cookies</h2>
             <p>
-              We rely on a small set of EU-compliant infrastructure providers (database,
-              storage, AI inference). A current list is available on request.
+              We use only strictly necessary cookies / local storage required to keep you signed
+              in and to remember your preferences. We do not use third-party advertising or
+              cross-site tracking cookies.
             </p>
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-foreground">9. Contact</h2>
+            <h2 className="text-lg font-semibold text-foreground">10. Contact</h2>
             <p>
-              For any privacy request, write to <em>[privacy@yourdomain.example]</em>. We
-              respond within 30 days as required by Art. 12(3) GDPR.
+              For any privacy request, write to{" "}
+              <a href="mailto:privacy@frankeapply.com" className="text-primary underline">privacy@frankeapply.com</a>.
             </p>
           </section>
-        </div>
-
-        <div className="mt-12 border-t pt-6 text-xs text-muted-foreground">
-          This document is a template. Replace bracketed placeholders with your legal entity's
-          details before launching publicly.
         </div>
       </main>
     </div>
