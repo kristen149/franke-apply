@@ -193,6 +193,8 @@ export const generateCoverLetter = createServerFn({ method: "POST" })
       `Mode: ${modeGuide[data.mode]} ` +
       (data.coverLetter ? `An existing cover letter is provided — preserve the candidate's voice and concrete achievements; optimize wording, structure and keyword alignment with the JD, and TRANSLATE it into ${isDE ? "German" : "English"} if it is currently in another language. ` : "") +
       `Do NOT invent employers, degrees, certifications or metrics that aren't in the source materials. ` +
+      `CONTENT FOCUS: This is a COVER LETTER, not a résumé. Do NOT list every job, education entry, or skill from the CV. Use the CV only as evidence to support 2–3 strong claims that match THIS job's requirements. Center the letter on motivation, fit, and the value the candidate brings — not a career history recap. ` +
+      `LENGTH: Strictly fit on ONE A4 page. Aim for 220–320 words total (3–4 short paragraphs). Be concrete and concise. No bullet lists unless mode="modern" explicitly calls for them, and even then keep to 3 short bullets max. ` +
       `Return ONLY valid JSON: {"letter": string}. The letter field contains the full plain-text letter with real line breaks.`;
 
     const userParts: ContentPart[] = [];
