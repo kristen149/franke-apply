@@ -10,6 +10,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
+import { PaymentTestModeBanner } from "./PaymentTestModeBanner";
 
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -118,7 +119,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="flex min-h-screen w-full bg-surface">
+    <div className="flex min-h-screen w-full flex-col bg-surface">
+      <PaymentTestModeBanner />
+      <div className="flex min-h-0 w-full flex-1">
       <aside className="hidden w-64 shrink-0 flex-col border-r border-border bg-card md:flex">
         <SidebarContent />
       </aside>
