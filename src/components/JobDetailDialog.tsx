@@ -106,10 +106,22 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
 
   const saveInterview = () => {
     try {
+      const raw = interviewDraft.interviewAt.trim();
+      let interviewAt: string | undefined = undefined;
+      if (raw) {
+        // datetime-local format: YYYY-MM-DDTHH:mm (optionally :ss)
+        const ok = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(raw);
+        const d = ok ? new Date(raw) : null;
+        if (!d || Number.isNaN(d?.getTime())) {
+          toast.error(t("jobdetail.invalidDate"));
+          return;
+        }
+        interviewAt = d.toISOString();
+      }
       const patch = {
         interviewMeetingUrl: validateUrl(interviewDraft.interviewMeetingUrl) || undefined,
         interviewInviteEmail: interviewDraft.interviewInviteEmail.trim().slice(0, 10000) || undefined,
-        interviewAt: fromLocalInput(interviewDraft.interviewAt),
+        interviewAt,
       };
       updateJob(job.id, patch);
       toast.success(t("jobdetail.interviewSaved"));
