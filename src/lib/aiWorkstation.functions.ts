@@ -177,11 +177,11 @@ export const generateCoverLetter = createServerFn({ method: "POST" })
 
     const modeGuide: Record<"din" | "modern" | "match", string> = {
       din:
-        `STRICT DIN 5008 layout: sender block top-left, recipient block, place + date right-aligned (today's date), '${subjectLabel}' line with the role, formal '${greeting}' opening and '${closing}' closing.`,
+        `Formal DIN 5008-style tone. Start directly with the '${subjectLabel}' line, then '${greeting}', then 3-4 body paragraphs, then '${closing}' and the candidate's name on a new line.`,
       modern:
-        `Modern, warm tone. Short paragraphs, bullet list of 3 strongest achievements. Open with '${greeting}' and close with '${closing}'.`,
+        `Modern, warm tone. Start directly with '${greeting}', then short paragraphs and a bullet list of 3 strongest achievements, then '${closing}'.`,
       match:
-        `Pure ATS-optimization mode: mirror keywords from the job description naturally in 3 short paragraphs. Open with '${greeting}' and close with '${closing}'. No headers or addresses.`,
+        `Pure ATS-optimization mode: mirror keywords from the job description naturally in 3 short paragraphs. Open with '${greeting}' and close with '${closing}'.`,
     };
 
     const system =
@@ -198,6 +198,7 @@ export const generateCoverLetter = createServerFn({ method: "POST" })
       `CONTENT FOCUS: This is a COVER LETTER, not a résumé. Do NOT list every job, education entry, or skill from the CV. Use the CV only as evidence to support 2-3 strong claims that match THIS job's requirements. Center the letter on motivation, fit, and the value the candidate brings, not a career history recap. ` +
       `LENGTH: Strictly fit on ONE A4 page. Aim for 220-320 words total (3-4 short paragraphs). Be concrete and concise. No bullet lists unless mode="modern" explicitly calls for them, and even then keep to 3 short bullets max. ` +
       `STYLE RULES (HARD): Never use the em-dash character "—" (U+2014) or the en-dash "–" (U+2013) anywhere in the letter. Use a comma, period, colon, semicolon, or parentheses instead. Avoid clichéd AI phrasing such as "in today's fast-paced world", "I am thrilled", "leverage synergies", "passionate about". Write like a thoughtful human professional, not a chatbot. ` +
+      `OUTPUT STRUCTURE (HARD): Do NOT include any of the following in the letter — they are rendered separately by the PDF template: sender name, sender address, sender phone/email, recipient company name, recipient address, "Personalabteilung"/"Hiring Team" line, place-and-date line (e.g. "Nürnberg, 22. Mai 2024" or "Munich, March 15, 2026"), or any standalone date. Begin the output directly with the subject line (Betreff/Subject), then the greeting, body, closing, and the candidate's name. Nothing else above or below. ` +
       `Return ONLY valid JSON: {"letter": string}. The letter field contains the full plain-text letter with real line breaks.`;
 
     const userParts: ContentPart[] = [];

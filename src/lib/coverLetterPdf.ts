@@ -92,22 +92,41 @@ export function downloadCoverLetterPdf(opts: CoverLetterPdfOpts) {
   // the AI letter verbatim as the body, but skip leading lines that just repeat
   // sender/recipient/date metadata (common when mode="din").
   const rawLines = letter.replace(/\r\n/g, "\n").split("\n");
-  // Drop any leading lines that exactly match applicant/company/date/email/phone/address
-  const skipSet = new Set(
+  // Filter out lines that duplicate the template header/footer metadata,
+  // wherever they appear (top of letter, between greeting/body, etc.).
+  const skipExact = new Set(
     [applicantName, company, applicantEmail, applicantPhone, applicantAddress, dateStr]
       .map((s) => (s || "").trim().toLowerCase())
       .filter(Boolean),
   );
+  // Match a German or English "Place, 22. Mai 2024" / "Munich, March 15, 2026" line.
+  const placeDateRe =
+    /^[A-Za-zÄÖÜäöüß.\- ]{2,40},\s*(\d{1,2}\.\s*[A-Za-zÄÖÜäöüß]+\s*\d{4}|[A-Za-zÄÖÜäöüß]+\s+\d{1,2},?\s*\d{4})\.?$/;
+  // Match a bare date line.
+  const bareDateRe =
+    /^(\d{1,2}\.\s*[A-Za-zÄÖÜäöüß]+\s*\d{4}|[A-Za-zÄÖÜäöüß]+\s+\d{1,2},?\s*\d{4})\.?$/;
+  const personalRoleRe = /^(personalabteilung|hr department|hiring team|recruiting team|recruitment team)$/i;
+  const subjectRe = /^(betreff|subject)\s*:/i;
+
+  const filtered = rawLines.filter((raw) => {
+    const ln = raw.trim();
+    if (!ln) return true; // keep blank lines for paragraph spacing
+    const low = ln.toLowerCase();
+    if (skipExact.has(low)) return false;
+    if (placeDateRe.test(ln)) return false;
+    if (bareDateRe.test(ln)) return false;
+    if (personalRoleRe.test(ln)) return false;
+    // Strip subject line — we render it ourselves
+    if (subjectRe.test(ln) && role) return false;
+    return true;
+  });
+
+  // Trim leading/trailing blank lines
   let start = 0;
-  while (start < rawLines.length) {
-    const ln = rawLines[start].trim().toLowerCase();
-    if (!ln) { start++; continue; }
-    if (skipSet.has(ln)) { start++; continue; }
-    // Strip a leading "Betreff:" / "Subject:" line — we render it ourselves below
-    if (/^(betreff|subject)\s*:/i.test(ln) && role) { start++; continue; }
-    break;
-  }
-  const body = rawLines.slice(start).join("\n").trim();
+  while (start < filtered.length && !filtered[start].trim()) start++;
+  let end = filtered.length;
+  while (end > start && !filtered[end - 1].trim()) end--;
+  const body = filtered.slice(start, end).join("\n").trim();
 
   // Subject line
   if (role) {
