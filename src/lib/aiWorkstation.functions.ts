@@ -177,11 +177,11 @@ export const generateCoverLetter = createServerFn({ method: "POST" })
 
     const modeGuide: Record<"din" | "modern" | "match", string> = {
       din:
-        `STRICT DIN 5008 layout: sender block top-left, recipient block, place + date right-aligned (today's date), '${subjectLabel}' line with the role, formal '${greeting}' opening and '${closing}' closing.`,
+        `Formal DIN 5008-style tone. Start directly with the '${subjectLabel}' line, then '${greeting}', then 3-4 body paragraphs, then '${closing}' and the candidate's name on a new line.`,
       modern:
-        `Modern, warm tone. Short paragraphs, bullet list of 3 strongest achievements. Open with '${greeting}' and close with '${closing}'.`,
+        `Modern, warm tone. Start directly with '${greeting}', then short paragraphs and a bullet list of 3 strongest achievements, then '${closing}'.`,
       match:
-        `Pure ATS-optimization mode: mirror keywords from the job description naturally in 3 short paragraphs. Open with '${greeting}' and close with '${closing}'. No headers or addresses.`,
+        `Pure ATS-optimization mode: mirror keywords from the job description naturally in 3 short paragraphs. Open with '${greeting}' and close with '${closing}'.`,
     };
 
     const system =
