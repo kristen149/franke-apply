@@ -186,24 +186,27 @@ export const generateCoverLetter = createServerFn({ method: "POST" })
 
     const system =
       `You are a senior career copywriter. Generate a cover letter that is truthful and grounded in the candidate's résumé when provided. ` +
-      `CRITICAL LANGUAGE RULE: The ENTIRE letter (greeting, body, closing, subject line, date — every single word) MUST be written in ${isDE ? "GERMAN (Deutsch)" : "ENGLISH"}. Never mix languages, regardless of the language of the job description, résumé, or existing cover letter. ` +
+      `CRITICAL LANGUAGE RULE: The ENTIRE letter (greeting, body, closing, subject line, date, every single word) MUST be written in ${isDE ? "GERMAN (Deutsch)" : "ENGLISH"}. Never mix languages, regardless of the language of the job description, résumé, or existing cover letter. ` +
       (isDE
         ? `Use German conventions: greeting "${greeting}", closing "${closing}", date format like "15. März 2026". `
         : `Use English conventions: greeting "${greeting}", closing "${closing}", date format like "March 15, 2026". `) +
       `Mode: ${modeGuide[data.mode]} ` +
-      (data.coverLetter ? `An existing cover letter is provided — preserve the candidate's voice and concrete achievements; optimize wording, structure and keyword alignment with the JD, and TRANSLATE it into ${isDE ? "German" : "English"} if it is currently in another language. ` : "") +
+      (data.coverLetter
+        ? `EXISTING COVER LETTER PROVIDED: You MUST read the attached existing cover letter carefully and use it as the PRIMARY source for tone, voice, sentence rhythm, and the candidate's own phrasing. Preserve specific anecdotes, achievements, numbers, and personal motivation already written there. Rewrite ONLY to (a) sharpen alignment with this job's requirements, (b) tighten wordy passages, (c) fix grammar, and (d) translate into ${isDE ? "German" : "English"} if it is in another language. Do not throw the existing letter away and write a generic one; if a section is already strong, keep its substance. `
+        : "") +
       `Do NOT invent employers, degrees, certifications or metrics that aren't in the source materials. ` +
-      `CONTENT FOCUS: This is a COVER LETTER, not a résumé. Do NOT list every job, education entry, or skill from the CV. Use the CV only as evidence to support 2–3 strong claims that match THIS job's requirements. Center the letter on motivation, fit, and the value the candidate brings — not a career history recap. ` +
-      `LENGTH: Strictly fit on ONE A4 page. Aim for 220–320 words total (3–4 short paragraphs). Be concrete and concise. No bullet lists unless mode="modern" explicitly calls for them, and even then keep to 3 short bullets max. ` +
+      `CONTENT FOCUS: This is a COVER LETTER, not a résumé. Do NOT list every job, education entry, or skill from the CV. Use the CV only as evidence to support 2-3 strong claims that match THIS job's requirements. Center the letter on motivation, fit, and the value the candidate brings, not a career history recap. ` +
+      `LENGTH: Strictly fit on ONE A4 page. Aim for 220-320 words total (3-4 short paragraphs). Be concrete and concise. No bullet lists unless mode="modern" explicitly calls for them, and even then keep to 3 short bullets max. ` +
+      `STYLE RULES (HARD): Never use the em-dash character "—" (U+2014) or the en-dash "–" (U+2013) anywhere in the letter. Use a comma, period, colon, semicolon, or parentheses instead. Avoid clichéd AI phrasing such as "in today's fast-paced world", "I am thrilled", "leverage synergies", "passionate about". Write like a thoughtful human professional, not a chatbot. ` +
       `Return ONLY valid JSON: {"letter": string}. The letter field contains the full plain-text letter with real line breaks.`;
 
     const userParts: ContentPart[] = [];
     userParts.push({
       type: "text",
-      text: `JOB DESCRIPTION (Company: ${data.company || "Unknown"} — Role: ${data.role || "Unknown"}):\n${data.jobDescription}`,
+      text: `JOB DESCRIPTION (Company: ${data.company || "Unknown"}, Role: ${data.role || "Unknown"}):\n${data.jobDescription}`,
     });
-    if (data.resume) userParts.push(...buildFilePart(data.resume, "\n\nCANDIDATE RÉSUMÉ"));
-    if (data.coverLetter) userParts.push(...buildFilePart(data.coverLetter, "\n\nEXISTING COVER LETTER (optimize this)"));
+    if (data.resume) userParts.push(...buildFilePart(data.resume, "\n\nCANDIDATE RÉSUMÉ (background evidence only)"));
+    if (data.coverLetter) userParts.push(...buildFilePart(data.coverLetter, "\n\nEXISTING COVER LETTER — READ THIS CAREFULLY AND PRESERVE ITS VOICE & SPECIFIC CONTENT"));
     if (data.refine) userParts.push({ type: "text", text: `\n\nADDITIONAL REFINEMENT INSTRUCTIONS:\n${data.refine}` });
 
     const raw = await callGateway([
@@ -211,5 +214,10 @@ export const generateCoverLetter = createServerFn({ method: "POST" })
       { role: "user", content: userParts },
     ]);
     const parsed = safeParse<CoverLetterResult>(raw);
-    return { letter: String(parsed.letter ?? "").slice(0, 8000) };
+    // Safety net: strip em-dashes / en-dashes that the model may still emit despite the system rule.
+    const cleaned = String(parsed.letter ?? "")
+      .replace(/\s*[—–]\s*/g, ", ")  // " — " → ", "
+      .replace(/,\s*,/g, ",")         // collapse accidental double commas
+      .slice(0, 8000);
+    return { letter: cleaned };
   });
