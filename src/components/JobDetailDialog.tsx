@@ -39,6 +39,7 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
   const [interviewDraft, setInterviewDraft] = useState({
     interviewMeetingUrl: job?.interviewMeetingUrl ?? "",
     interviewInviteEmail: job?.interviewInviteEmail ?? "",
+    interviewAt: toLocalInput(job?.interviewAt),
   });
 
   useEffect(() => {
@@ -48,6 +49,7 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
       setInterviewDraft({
         interviewMeetingUrl: job.interviewMeetingUrl ?? "",
         interviewInviteEmail: job.interviewInviteEmail ?? "",
+        interviewAt: toLocalInput(job.interviewAt),
       });
       setEditingInterview(false);
     }
