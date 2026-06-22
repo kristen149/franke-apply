@@ -269,7 +269,24 @@ function WorkstationPage() {
                   size="sm"
                   className="gap-1.5"
                   disabled={!letter}
-                  onClick={() => { if (isFree) setPaywall(true); else toast.success("Downloading PDF…"); }}
+                  onClick={() => {
+                    if (isFree) { setPaywall(true); return; }
+                    try {
+                      downloadCoverLetterPdf({
+                        letter,
+                        applicantName: user?.fullName,
+                        applicantEmail: user?.email,
+                        applicantPhone: user?.profile?.phone,
+                        applicantAddress: user?.profile?.addressLine,
+                        company: job?.company,
+                        role: job?.title,
+                        lang,
+                      });
+                      toast.success(t("ws.downloaded"));
+                    } catch (e) {
+                      toast.error(e instanceof Error ? e.message : "PDF export failed");
+                    }
+                  }}
                 >
                   {isFree ? <Lock className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
                   {t("ws.download")}
