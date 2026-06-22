@@ -58,16 +58,7 @@ export function downloadCoverLetterPdf(opts: CoverLetterPdfOpts) {
     doc.text(line, pageW - marginR, marginT + i * 4.2, { align: "right" });
   });
 
-  // Applicant name as title (top-left)
-  if (applicantName) {
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(16);
-    doc.setTextColor(20, 20, 20);
-    doc.text(applicantName, marginL, marginT + 4);
-    doc.setLineWidth(0.4);
-    doc.setDrawColor(236, 112, 24); // primary
-    doc.line(marginL, marginT + 7, marginL + 30, marginT + 7);
-  }
+  // (Applicant name title removed — sender block top-right already carries the name)
 
   y = marginT + Math.max(senderLines.length * 4.2, 14) + 14;
 
