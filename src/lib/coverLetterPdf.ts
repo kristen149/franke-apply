@@ -175,10 +175,12 @@ export function downloadCoverLetterPdf(opts: CoverLetterPdfOpts) {
 
   paragraphs.forEach((flat, idx) => {
     const wrapped = doc.splitTextToSize(flat, contentW) as string[];
+    // Justify every line except the last one of the paragraph
     wrapped.forEach((line, i) => {
       const isLast = i === wrapped.length - 1;
-      // Justify all lines except the last line of a paragraph (typographic norm)
-      if (!isLast && line.trim().split(/\s+/).length > 1) {
+      const wordCount = line.trim().split(/\s+/).length;
+      if (!isLast && wordCount > 1) {
+        // jsPDF justify: stretches word spacing across maxWidth
         doc.text(line, marginL, y, { align: "justify", maxWidth: contentW });
       } else {
         doc.text(line, marginL, y);
