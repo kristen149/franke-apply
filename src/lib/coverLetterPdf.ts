@@ -173,15 +173,38 @@ export function downloadCoverLetterPdf(opts: CoverLetterPdfOpts) {
   doc.setFontSize(chosen.fs);
   doc.setTextColor(30, 30, 30);
 
+  // Manual justification — stretch inter-word spacing so each non-final line
+  // exactly fills contentW. jsPDF's built-in align:"justify" is unreliable when
+  // pre-wrapping, so we draw word-by-word with a computed gap.
+  const drawJustifiedLine = (line: string, yPos: number) => {
+    const words = line.trim().split(/\s+/);
+    if (words.length === 1) {
+      doc.text(words[0], marginL, yPos);
+      return;
+    }
+    const wordsWidth = words.reduce((sum, w) => sum + doc.getTextWidth(w), 0);
+    const gap = (contentW - wordsWidth) / (words.length - 1);
+    let x = marginL;
+    words.forEach((w, i) => {
+      doc.text(w, x, yPos);
+      x += doc.getTextWidth(w) + gap;
+      void i;
+    });
+  };
+
   paragraphs.forEach((flat, idx) => {
     const wrapped = doc.splitTextToSize(flat, contentW) as string[];
     wrapped.forEach((line, i) => {
       const isLast = i === wrapped.length - 1;
-      // Justify all lines except the last line of a paragraph (typographic norm)
-      if (!isLast && line.trim().split(/\s+/).length > 1) {
-        doc.text(line, marginL, y, { align: "justify", maxWidth: contentW });
-      } else {
+      const wordCount = line.trim().split(/\s+/).length;
+      // Don't justify the last line of a paragraph, single-word lines,
+      // or lines that already nearly fill the width (avoid awkward gaps).
+      const lineWidth = doc.getTextWidth(line);
+      const tooShort = lineWidth < contentW * 0.55;
+      if (isLast || wordCount < 2 || tooShort) {
         doc.text(line, marginL, y);
+      } else {
+        drawJustifiedLine(line, y);
       }
       y += chosen.lh;
     });
