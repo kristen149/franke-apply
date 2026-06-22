@@ -78,6 +78,7 @@ const dict = {
     "ws.mode.match": "Match Job Description Only",
     "ws.copy": "Copy",
     "ws.download": "Download PDF",
+    "ws.downloaded": "PDF downloaded",
     "ws.refine": "Re-generate / Fine-tune…",
     "ws.refineBtn": "Refine",
     "ws.locked": "Upgrade to Premium to unlock the full letter & PDF export",
