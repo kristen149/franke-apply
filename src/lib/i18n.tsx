@@ -145,6 +145,8 @@ const dict = {
     "common.copied": "Copied to clipboard",
     "common.generated": "Cover letter generated",
     "common.added": "Job added",
+    "common.save": "Save",
+    "common.cancel": "Cancel",
   },
   DE: {
     "app.tagline": "Landen Sie Ihren nächsten Job in Deutschland",
