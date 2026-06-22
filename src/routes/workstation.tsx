@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import {
   ArrowLeft, Upload, FileText, Sparkles, Copy, Download, Loader2,
-  UserSearch, CheckCircle2, AlertCircle, Wand2, Lock,
+  UserSearch, CheckCircle2, AlertCircle, Wand2, Lock, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,6 +16,7 @@ import { PaywallModal } from "@/components/PaywallModal";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { useJobs } from "@/lib/jobs";
+import { analyzeAts, generateCoverLetter, type UploadedFile, type AtsResult } from "@/lib/aiWorkstation.functions";
 import { toast } from "sonner";
 
 const searchSchema = z.object({ jobId: z.string().optional() });
@@ -26,8 +28,17 @@ export const Route = createFileRoute("/workstation")({
 
 type Mode = "din" | "modern" | "match";
 
-const MATCHED = ["Python", "Spark", "Azure", "dbt", "Stakeholder", "Agile"];
-const MISSING = ["Kafka", "Terraform", "GDPR"];
+const ACCEPT = ".pdf,.txt,.md";
+const MAX_BYTES = 6 * 1024 * 1024;
+
+async function fileToUpload(f: File): Promise<UploadedFile> {
+  if (f.size > MAX_BYTES) throw new Error("File is larger than 6 MB.");
+  const buf = await f.arrayBuffer();
+  let bin = "";
+  const bytes = new Uint8Array(buf);
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return { name: f.name, mimeType: f.type || "application/octet-stream", data: btoa(bin) };
+}
 
 function WorkstationPage() {
   const { t, lang } = useI18n();
@@ -35,27 +46,66 @@ function WorkstationPage() {
   const { jobs } = useJobs();
   const { jobId } = Route.useSearch();
   const job = useMemo(() => jobs.find((j) => j.id === jobId) ?? jobs[0], [jobs, jobId]);
+
   const [jd, setJd] = useState(job?.description ?? "");
-  const [resumeFile, setResumeFile] = useState<string | null>(null);
-  const [clFile, setClFile] = useState<string | null>(null);
+  const [resume, setResume] = useState<UploadedFile | null>(null);
+  const [coverLetter, setCoverLetter] = useState<UploadedFile | null>(null);
   const [mode, setMode] = useState<Mode>("din");
   const [letter, setLetter] = useState("");
   const [generating, setGenerating] = useState(false);
+  const [analyzing, setAnalyzing] = useState(false);
   const [refine, setRefine] = useState("");
   const [paywall, setPaywall] = useState(false);
+  const [ats, setAts] = useState<AtsResult | null>(null);
   const isFree = user?.plan === "free";
 
-  useEffect(() => { setJd(job?.description ?? ""); }, [job]);
+  const runAts = useServerFn(analyzeAts);
+  const runGenerate = useServerFn(generateCoverLetter);
 
-  const ats = job?.atsScore ?? 75;
+  useEffect(() => {
+    setJd(job?.description ?? "");
+    setAts(null);
+    setLetter("");
+  }, [job?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const generate = () => {
+  const analyze = async () => {
+    if (!resume) { toast.error(t("ws.needResume")); return; }
+    if (!jd.trim() || jd.trim().length < 30) { toast.error(t("ws.needJd")); return; }
+    setAnalyzing(true);
+    try {
+      const result = await runAts({ data: { resume, jobDescription: jd } });
+      setAts(result);
+      toast.success(t("ws.atsDone"));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "ATS analysis failed");
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  const generate = async () => {
+    if (!jd.trim() || jd.trim().length < 30) { toast.error(t("ws.needJd")); return; }
     setGenerating(true);
-    setTimeout(() => {
-      setLetter(buildLetter(mode, job?.company ?? "the company", job?.title ?? "the role", lang));
-      setGenerating(false);
+    try {
+      const result = await runGenerate({
+        data: {
+          jobDescription: jd,
+          mode,
+          lang,
+          company: job?.company ?? "",
+          role: job?.title ?? "",
+          resume: resume ?? undefined,
+          coverLetter: coverLetter ?? undefined,
+          refine,
+        },
+      });
+      setLetter(result.letter);
       toast.success(t("common.generated"));
-    }, 1100);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Generation failed");
+    } finally {
+      setGenerating(false);
+    }
   };
 
   return (
@@ -86,9 +136,10 @@ function WorkstationPage() {
                 className="mt-1.5"
               />
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <Dropzone label={t("ws.uploadResume")} hint={t("ws.dropHint")} file={resumeFile} onFile={setResumeFile} />
-                <Dropzone label={t("ws.uploadCL")} hint={t("ws.dropHint")} file={clFile} onFile={setClFile} />
+                <Dropzone label={t("ws.uploadResume")} hint={t("ws.dropHint")} file={resume} onFile={setResume} />
+                <Dropzone label={t("ws.uploadCL")} hint={t("ws.dropHint")} file={coverLetter} onFile={setCoverLetter} />
               </div>
+              <p className="mt-2 text-[11px] text-muted-foreground">{t("ws.fileTypes")}</p>
             </Card>
 
             <Card title={t("ws.intel.title")} icon={<UserSearch className="h-4 w-4 text-primary" />}>
@@ -115,36 +166,61 @@ function WorkstationPage() {
             </Card>
 
             <Card title={t("ws.ats.title")}>
-              <div className="flex items-center gap-6">
-                <RadialScore value={ats} />
-                <div className="flex-1 space-y-3">
-                  <div>
-                    <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-amber">
-                      <CheckCircle2 className="h-3.5 w-3.5" /> {t("ws.ats.matched")}
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {MATCHED.map((k) => (
-                        <span key={k} className="rounded-full bg-amber/10 px-2 py-0.5 text-xs font-medium text-amber">{k}</span>
-                      ))}
-                    </div>
-                  </div>
-                  <div>
-                    <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-destructive">
-                      <AlertCircle className="h-3.5 w-3.5" /> {t("ws.ats.missing")}
-                    </div>
-                    <div className="flex flex-wrap gap-1.5">
-                      {MISSING.map((k) => (
-                        <span key={k} className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">{k}</span>
-                      ))}
-                    </div>
-                  </div>
+              {!ats && !analyzing ? (
+                <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-surface p-6 text-center">
+                  <p className="text-sm text-muted-foreground">{t("ws.atsEmpty")}</p>
+                  <Button size="sm" onClick={analyze} disabled={!resume || !jd.trim()} className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover">
+                    <Sparkles className="h-3.5 w-3.5" /> {t("ws.runAts")}
+                  </Button>
                 </div>
-              </div>
+              ) : analyzing ? (
+                <div className="flex items-center justify-center gap-2 rounded-xl bg-surface p-8 text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" /> {t("ws.atsAnalyzing")}
+                </div>
+              ) : ats ? (
+                <>
+                  <div className="flex items-center gap-6">
+                    <RadialScore value={ats.score} />
+                    <div className="flex-1 space-y-3">
+                      <div>
+                        <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-amber">
+                          <CheckCircle2 className="h-3.5 w-3.5" /> {t("ws.ats.matched")}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {ats.matched.length === 0 && <span className="text-xs text-muted-foreground">—</span>}
+                          {ats.matched.map((k) => (
+                            <span key={k} className="rounded-full bg-amber/10 px-2 py-0.5 text-xs font-medium text-amber">{k}</span>
+                          ))}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-destructive">
+                          <AlertCircle className="h-3.5 w-3.5" /> {t("ws.ats.missing")}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {ats.missing.length === 0 && <span className="text-xs text-muted-foreground">—</span>}
+                          {ats.missing.map((k) => (
+                            <span key={k} className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">{k}</span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  {ats.summary && (
+                    <p className="mt-4 rounded-lg bg-surface p-3 text-xs leading-relaxed text-foreground/80">{ats.summary}</p>
+                  )}
+                  <div className="mt-3 flex justify-end">
+                    <Button size="sm" variant="ghost" onClick={analyze} disabled={analyzing} className="gap-1.5 text-xs">
+                      <Wand2 className="h-3 w-3" /> {t("ws.atsRecalc")}
+                    </Button>
+                  </div>
+                </>
+              ) : null}
             </Card>
 
             <Button onClick={generate} disabled={generating} size="lg" className="w-full gap-2 bg-primary text-primary-foreground hover:bg-primary-hover">
               {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-              {t("ws.generate")}
+              {coverLetter ? t("ws.optimize") : t("ws.generate")}
             </Button>
           </div>
 
@@ -161,7 +237,7 @@ function WorkstationPage() {
 
               <div className="relative mt-4">
                 <div className="max-h-[480px] min-h-[420px] overflow-y-auto rounded-xl border bg-surface p-6 font-mono text-[13px] leading-relaxed whitespace-pre-wrap text-foreground">
-                  {letter || <span className="text-muted-foreground font-sans">Click "Generate" to draft a cover letter using the selected mode.</span>}
+                  {letter || <span className="text-muted-foreground font-sans">{t("ws.letterEmpty")}</span>}
                 </div>
                 {isFree && letter && (
                   <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 rounded-b-xl bg-gradient-to-t from-card via-card/95 to-transparent">
@@ -199,7 +275,7 @@ function WorkstationPage() {
                 </Button>
                 <div className="ml-auto flex flex-1 gap-2 min-w-[240px]">
                   <Input placeholder={t("ws.refine")} value={refine} onChange={(e) => setRefine(e.target.value)} className="h-9" />
-                  <Button size="sm" className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover" onClick={generate}>
+                  <Button size="sm" className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover" onClick={generate} disabled={generating}>
                     <Wand2 className="h-3.5 w-3.5" /> {t("ws.refineBtn")}
                   </Button>
                 </div>
@@ -226,16 +302,50 @@ function Card({ title, children, icon }: { title: string; children: React.ReactN
   );
 }
 
-function Dropzone({ label, hint, file, onFile }: { label: string; hint: string; file: string | null; onFile: (n: string) => void }) {
+function Dropzone({
+  label, hint, file, onFile,
+}: { label: string; hint: string; file: UploadedFile | null; onFile: (f: UploadedFile | null) => void }) {
+  const [busy, setBusy] = useState(false);
+  const handle = async (f: File | undefined) => {
+    if (!f) return;
+    setBusy(true);
+    try {
+      const u = await fileToUpload(f);
+      onFile(u);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Upload failed");
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
-    <label className="group flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-border bg-surface px-4 py-6 text-center transition-colors hover:border-primary hover:bg-primary-soft/40">
-      <input type="file" className="hidden" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0].name)} />
-      <div className="rounded-full bg-card p-2 shadow-soft group-hover:bg-primary-soft">
-        {file ? <FileText className="h-4 w-4 text-primary" /> : <Upload className="h-4 w-4 text-muted-foreground group-hover:text-primary" />}
-      </div>
-      <div className="text-xs font-semibold text-foreground">{label}</div>
-      <div className="text-[11px] text-muted-foreground line-clamp-1">{file ?? hint}</div>
-    </label>
+    <div className="relative">
+      <label className="group flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-border bg-surface px-4 py-6 text-center transition-colors hover:border-primary hover:bg-primary-soft/40">
+        <input
+          type="file"
+          accept={ACCEPT}
+          className="hidden"
+          onChange={(e) => handle(e.target.files?.[0] ?? undefined)}
+        />
+        <div className="rounded-full bg-card p-2 shadow-soft group-hover:bg-primary-soft">
+          {busy ? <Loader2 className="h-4 w-4 animate-spin text-primary" />
+            : file ? <FileText className="h-4 w-4 text-primary" />
+            : <Upload className="h-4 w-4 text-muted-foreground group-hover:text-primary" />}
+        </div>
+        <div className="text-xs font-semibold text-foreground">{label}</div>
+        <div className="text-[11px] text-muted-foreground line-clamp-1 max-w-[180px]">{file?.name ?? hint}</div>
+      </label>
+      {file && (
+        <button
+          type="button"
+          onClick={(e) => { e.preventDefault(); onFile(null); }}
+          aria-label="Remove file"
+          className="absolute right-1.5 top-1.5 rounded-full bg-card p-1 text-muted-foreground shadow-soft hover:bg-destructive hover:text-destructive-foreground"
+        >
+          <X className="h-3 w-3" />
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -270,128 +380,4 @@ function RadialScore({ value }: { value: number }) {
       </div>
     </div>
   );
-}
-
-function buildLetter(mode: Mode, company: string, role: string, lang: "EN" | "DE") {
-  const de = lang === "DE";
-  if (mode === "din") {
-    return de
-? `Anna Müller
-Musterstraße 12
-10115 Berlin
-anna.mueller@example.de · +49 170 1234567
-
-${company}
-Personalabteilung
-Musterplatz 1
-80331 München                                                            Berlin, 22.06.2026
-
-
-Bewerbung als ${role}
-Referenz: Stellenanzeige auf StepStone
-
-Sehr geehrte Damen und Herren,
-
-mit großem Interesse habe ich Ihre Ausschreibung gelesen. Mit über fünf Jahren
-Erfahrung in der Konzeption und Implementierung skalierbarer Datenpipelines auf
-Azure, Spark und dbt bringe ich genau die Kompetenzen mit, die Sie suchen.
-
-In meiner aktuellen Position verantworte ich die End-to-End-Datenplattform eines
-DAX-Unternehmens und konnte Verarbeitungszeiten um 60 % senken. Besonders reizt
-mich an ${company} die Verbindung aus Ingenieurskunst und gesellschaftlicher
-Verantwortung.
-
-Über die Gelegenheit zu einem persönlichen Gespräch würde ich mich sehr freuen.
-
-Mit freundlichen Grüßen
-
-Anna Müller`
-: `Anna Müller
-Musterstraße 12
-10115 Berlin
-anna.mueller@example.de · +49 170 1234567
-
-${company}
-Human Resources
-Musterplatz 1
-80331 Munich                                                              Berlin, 22.06.2026
-
-
-Application for the position of ${role}
-Reference: Job posting on StepStone
-
-Dear Hiring Team,
-
-I read your job posting with great interest. With more than five years of
-experience designing and operating scalable data pipelines on Azure, Spark and
-dbt, I bring exactly the skill set you are looking for.
-
-In my current role I own the end-to-end data platform of a DAX-listed company
-and reduced processing times by 60%. What draws me to ${company} is the
-combination of engineering excellence and societal responsibility.
-
-I would welcome the opportunity to discuss my application in a personal
-interview.
-
-Kind regards,
-
-Anna Müller`;
-  }
-  if (mode === "modern") {
-    return de
-? `Hallo ${company}-Team,
-
-als Data Engineer mit Leidenschaft für saubere Pipelines und messbare
-Business-Wirkung möchte ich Teil Ihrer Mission werden — ${role}.
-
-Was ich mitbringe
-• 5+ Jahre Python, Spark, Azure & dbt
-• End-to-End Ownership einer Plattform mit > 200 Mio. Events/Tag
-• Mentoring & cross-funktionale Zusammenarbeit
-
-Warum ${company}? Ihre offene Engineering-Kultur und Ihr Fokus auf Datenethik
-passen perfekt zu meiner Arbeitsweise.
-
-Lassen Sie uns sprechen.
-
-Anna Müller`
-: `Hi ${company} team,
-
-As a data engineer passionate about clean pipelines and measurable business
-impact, I would love to join your mission as ${role}.
-
-What I bring
-• 5+ years of Python, Spark, Azure & dbt
-• End-to-end ownership of a platform processing 200M+ events/day
-• Mentoring & cross-functional collaboration
-
-Why ${company}? Your open engineering culture and focus on data ethics match
-exactly how I like to work.
-
-Looking forward to talking.
-
-Anna Müller`;
-  }
-  return de
-? `Sehr geehrtes ${company}-Team,
-
-Ihre Anforderungen an Python, Spark, Azure, dbt sowie an die Zusammenarbeit
-mit Fachbereichen decken sich exakt mit meinem aktuellen Tätigkeitsprofil. In
-den letzten 5 Jahren habe ich Datenplattformen entworfen, die genau die in
-Ihrer Stellenausschreibung beschriebenen Probleme lösen — von Stream-Ingest
-bis Self-Service-Analytics.
-
-Ich freue mich auf Ihr Feedback.
-
-Anna Müller`
-: `Dear ${company} team,
-
-Your requirements around Python, Spark, Azure, dbt and partnering with business
-stakeholders match my current scope exactly. Over the past 5 years I have
-designed data platforms solving the very problems described in your posting —
-from stream ingest to self-service analytics.
-
-Looking forward to your feedback.
-
-Anna Müller`;
 }

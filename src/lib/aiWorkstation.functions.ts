@@ -1,0 +1,203 @@
+import { createServerFn } from "@tanstack/react-start";
+
+const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
+const MODEL = "google/gemini-3-flash-preview";
+
+type ContentPart =
+  | { type: "text"; text: string }
+  | { type: "file"; file: { filename: string; file_data: string } };
+
+export type UploadedFile = {
+  name: string;
+  mimeType: string;
+  /** base64-encoded contents WITHOUT the data: prefix */
+  data: string;
+};
+
+function buildFilePart(file: UploadedFile, label: string): ContentPart[] {
+  // PDF → use file part. Text-like → decode as plain text.
+  if (file.mimeType === "application/pdf" || /\.pdf$/i.test(file.name)) {
+    return [
+      { type: "text", text: `${label} (PDF, filename: ${file.name}):` },
+      {
+        type: "file",
+        file: {
+          filename: file.name,
+          file_data: `data:application/pdf;base64,${file.data}`,
+        },
+      },
+    ];
+  }
+  const text = (() => {
+    try {
+      // atob in Node 20+ / workerd
+      return atob(file.data);
+    } catch {
+      return Buffer.from(file.data, "base64").toString("utf8");
+    }
+  })().slice(0, 25000);
+  return [{ type: "text", text: `${label} (${file.name}):\n\n${text}` }];
+}
+
+async function callGateway(messages: { role: string; content: ContentPart[] | string }[]): Promise<string> {
+  const apiKey = process.env.LOVABLE_API_KEY;
+  if (!apiKey) throw new Error("LOVABLE_API_KEY is not configured");
+
+  const res = await fetch(GATEWAY_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Lovable-API-Key": apiKey,
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      messages,
+      response_format: { type: "json_object" },
+    }),
+  });
+
+  if (res.status === 429) throw new Error("Lovable AI rate limit reached. Try again in a minute.");
+  if (res.status === 402) throw new Error("Lovable AI credits exhausted. Add credits in Settings → Plans & credits.");
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(`Lovable AI ${res.status}: ${text.slice(0, 250)}`);
+  }
+  const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  const content = json.choices?.[0]?.message?.content;
+  if (!content) throw new Error("Empty AI response");
+  return content;
+}
+
+function safeParse<T>(raw: string): T {
+  // Strip optional markdown fences
+  const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
+  return JSON.parse(cleaned) as T;
+}
+
+const fileValidator = (f: unknown): UploadedFile => {
+  if (!f || typeof f !== "object") throw new Error("File required");
+  const v = f as Record<string, unknown>;
+  if (typeof v.name !== "string" || typeof v.mimeType !== "string" || typeof v.data !== "string") {
+    throw new Error("Invalid file payload");
+  }
+  if (v.data.length > 8_000_000) throw new Error("File too large (max ~6MB).");
+  return { name: v.name.slice(0, 200), mimeType: v.mimeType.slice(0, 100), data: v.data };
+};
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 1) ATS analysis: resume vs job description
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type AtsResult = {
+  score: number;            // 0–100
+  matched: string[];
+  missing: string[];
+  summary: string;          // short, 2-3 sentence advisory
+};
+
+export const analyzeAts = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => {
+    const v = (input ?? {}) as { resume?: unknown; jobDescription?: unknown };
+    if (typeof v.jobDescription !== "string" || v.jobDescription.trim().length < 30) {
+      throw new Error("A job description (min 30 characters) is required.");
+    }
+    return {
+      resume: fileValidator(v.resume),
+      jobDescription: v.jobDescription.trim().slice(0, 12000),
+    };
+  })
+  .handler(async ({ data }): Promise<AtsResult> => {
+    const system =
+      "You are an ATS (Applicant Tracking System) analyzer for the German job market. " +
+      "Compare a candidate's résumé against a job description and produce a strict, evidence-based match score. " +
+      'Return ONLY valid JSON of the shape: {"score": number 0-100, "matched": string[], "missing": string[], "summary": string}. ' +
+      'matched = key skills/keywords found in BOTH résumé and JD (max 12, deduplicated). ' +
+      'missing = important skills/keywords required by the JD but absent from the résumé (max 10). ' +
+      'summary = 2-3 concise sentences of advice in the same language as the job description. No prose outside JSON.';
+
+    const userParts: ContentPart[] = [
+      ...buildFilePart(data.resume, "RÉSUMÉ"),
+      { type: "text", text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` },
+    ];
+
+    const raw = await callGateway([
+      { role: "system", content: system },
+      { role: "user", content: userParts },
+    ]);
+    const parsed = safeParse<AtsResult>(raw);
+    return {
+      score: Math.max(0, Math.min(100, Math.round(parsed.score ?? 0))),
+      matched: (parsed.matched ?? []).slice(0, 12).map((s) => String(s).slice(0, 60)),
+      missing: (parsed.missing ?? []).slice(0, 10).map((s) => String(s).slice(0, 60)),
+      summary: String(parsed.summary ?? "").slice(0, 800),
+    };
+  });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 2) Cover-letter optimization
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type CoverLetterResult = { letter: string };
+
+export const generateCoverLetter = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => {
+    const v = (input ?? {}) as {
+      jobDescription?: unknown;
+      mode?: unknown;
+      lang?: unknown;
+      company?: unknown;
+      role?: unknown;
+      resume?: unknown;
+      coverLetter?: unknown;
+      refine?: unknown;
+    };
+    if (typeof v.jobDescription !== "string" || v.jobDescription.trim().length < 30) {
+      throw new Error("A job description (min 30 characters) is required.");
+    }
+    const mode = v.mode === "modern" || v.mode === "match" ? v.mode : "din";
+    const lang = v.lang === "DE" ? "DE" : "EN";
+    return {
+      jobDescription: v.jobDescription.trim().slice(0, 12000),
+      mode: mode as "din" | "modern" | "match",
+      lang: lang as "EN" | "DE",
+      company: typeof v.company === "string" ? v.company.slice(0, 120) : "",
+      role: typeof v.role === "string" ? v.role.slice(0, 200) : "",
+      refine: typeof v.refine === "string" ? v.refine.slice(0, 500) : "",
+      resume: v.resume ? fileValidator(v.resume) : null,
+      coverLetter: v.coverLetter ? fileValidator(v.coverLetter) : null,
+    };
+  })
+  .handler(async ({ data }): Promise<CoverLetterResult> => {
+    const modeGuide: Record<"din" | "modern" | "match", string> = {
+      din:
+        "STRICT German DIN 5008 layout: sender block top-left, recipient block, place + date right-aligned (today's date), 'Betreff:' line with the role, formal 'Sehr geehrte Damen und Herren,' opening and 'Mit freundlichen Grüßen' closing.",
+      modern:
+        "Modern, warm tone. Short paragraphs, bullet list of 3 strongest achievements. Friendly greeting and concise closing.",
+      match:
+        "Pure ATS-optimization mode: mirror keywords from the job description naturally in 3 short paragraphs. No headers or addresses.",
+    };
+
+    const system =
+      `You are a senior German-market career copywriter. Generate a cover letter that is truthful and grounded in the candidate's résumé when provided. ` +
+      `Mode: ${modeGuide[data.mode]} ` +
+      `Language: ${data.lang === "DE" ? "German" : "English"}. ` +
+      (data.coverLetter ? "An existing cover letter is provided — preserve the candidate's voice and concrete achievements; optimize wording, structure and keyword alignment with the JD. " : "") +
+      `Do NOT invent employers, degrees, certifications or metrics that aren't in the source materials. ` +
+      `Return ONLY valid JSON: {"letter": string}. The letter field contains the full plain-text letter with real line breaks.`;
+
+    const userParts: ContentPart[] = [];
+    userParts.push({
+      type: "text",
+      text: `JOB DESCRIPTION (Company: ${data.company || "Unknown"} — Role: ${data.role || "Unknown"}):\n${data.jobDescription}`,
+    });
+    if (data.resume) userParts.push(...buildFilePart(data.resume, "\n\nCANDIDATE RÉSUMÉ"));
+    if (data.coverLetter) userParts.push(...buildFilePart(data.coverLetter, "\n\nEXISTING COVER LETTER (optimize this)"));
+    if (data.refine) userParts.push({ type: "text", text: `\n\nADDITIONAL REFINEMENT INSTRUCTIONS:\n${data.refine}` });
+
+    const raw = await callGateway([
+      { role: "system", content: system },
+      { role: "user", content: userParts },
+    ]);
+    const parsed = safeParse<CoverLetterResult>(raw);
+    return { letter: String(parsed.letter ?? "").slice(0, 8000) };
+  });
