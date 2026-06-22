@@ -248,6 +248,89 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
             )}
           </section>
 
+          {/* Interview details */}
+          <section className="rounded-xl border bg-surface p-4">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <CalendarClock className="h-3.5 w-3.5" /> {t("jobdetail.interview")}
+              </div>
+              {!editingInterview && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-7 gap-1.5 text-xs"
+                  onClick={() => setEditingInterview(true)}
+                >
+                  {(job.interviewMeetingUrl || job.interviewInviteEmail)
+                    ? <><Pencil className="h-3 w-3" /> {t("jobdetail.editInterview")}</>
+                    : <><UserPlus className="h-3 w-3" /> {t("jobdetail.addInterview")}</>}
+                </Button>
+              )}
+            </div>
+
+            {editingInterview ? (
+              <div className="space-y-3">
+                <Field label={t("jobdetail.fMeetingUrl")}>
+                  <Input
+                    type="url"
+                    inputMode="url"
+                    value={interviewDraft.interviewMeetingUrl}
+                    maxLength={500}
+                    onChange={(e) => setInterviewDraft({ ...interviewDraft, interviewMeetingUrl: e.target.value })}
+                    placeholder="teams.microsoft.com/l/meetup-join/…"
+                  />
+                </Field>
+                <Field label={t("jobdetail.fInviteEmail")}>
+                  <Textarea
+                    value={interviewDraft.interviewInviteEmail}
+                    maxLength={10000}
+                    rows={8}
+                    onChange={(e) => setInterviewDraft({ ...interviewDraft, interviewInviteEmail: e.target.value })}
+                    placeholder={t("jobdetail.invitePlaceholder")}
+                  />
+                </Field>
+                <div className="flex justify-end gap-2">
+                  <Button size="sm" variant="ghost" className="gap-1.5"
+                    onClick={() => {
+                      setInterviewDraft({
+                        interviewMeetingUrl: job.interviewMeetingUrl ?? "",
+                        interviewInviteEmail: job.interviewInviteEmail ?? "",
+                      });
+                      setEditingInterview(false);
+                    }}>
+                    <X className="h-3.5 w-3.5" /> {t("common.cancel")}
+                  </Button>
+                  <Button size="sm" className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
+                    onClick={saveInterview}>
+                    <Check className="h-3.5 w-3.5" /> {t("common.save")}
+                  </Button>
+                </div>
+              </div>
+            ) : (job.interviewMeetingUrl || job.interviewInviteEmail) ? (
+              <div className="space-y-3 text-sm">
+                {job.interviewMeetingUrl && (
+                  <a
+                    href={job.interviewMeetingUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-primary-soft px-2.5 py-1.5 text-xs font-medium text-primary hover:underline"
+                  >
+                    <Video className="h-3.5 w-3.5" /> {t("jobdetail.openMeeting")}
+                  </a>
+                )}
+                {job.interviewInviteEmail && (
+                  <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md border bg-background p-3 font-sans text-xs leading-relaxed text-foreground/85">
+                    {job.interviewInviteEmail}
+                  </pre>
+                )}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground">{t("jobdetail.noInterview")}</p>
+            )}
+          </section>
+
+
+
           <section>
             <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               {t("jobdetail.description")}
