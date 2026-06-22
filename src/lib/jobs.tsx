@@ -89,6 +89,8 @@ export function JobsProvider({ children }: { children: ReactNode }) {
             interviewerEmail: j.interviewerEmail,
             interviewerPhone: j.interviewerPhone,
             interviewerProfileUrl: j.interviewerProfileUrl,
+            interviewMeetingUrl: j.interviewMeetingUrl,
+            interviewInviteEmail: j.interviewInviteEmail,
           };
           setJobs((prev) => [newJob, ...prev]);
           return newJob;
