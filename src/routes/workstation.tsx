@@ -17,6 +17,7 @@ import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { useJobs } from "@/lib/jobs";
 import { analyzeAts, generateCoverLetter, type UploadedFile, type AtsResult } from "@/lib/aiWorkstation.functions";
+import { downloadCoverLetterPdf } from "@/lib/coverLetterPdf";
 import { toast } from "sonner";
 
 const searchSchema = z.object({ jobId: z.string().optional() });
