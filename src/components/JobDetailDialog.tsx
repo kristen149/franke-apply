@@ -109,7 +109,12 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
       const raw = interviewDraft.interviewAt.trim();
       let interviewAt: string | undefined = undefined;
       if (raw) {
-        // datetime-local format: YYYY-MM-DDTHH:mm (optionally :ss)
+        // Date-only (no time component) — remind the user
+        if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+          toast.error(t("jobdetail.missingTime"));
+          return;
+        }
+        // Must be full datetime-local format: YYYY-MM-DDTHH:mm (optionally :ss)
         const ok = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(raw);
         const d = ok ? new Date(raw) : null;
         if (!d || Number.isNaN(d?.getTime())) {
