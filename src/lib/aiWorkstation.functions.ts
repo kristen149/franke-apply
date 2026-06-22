@@ -97,23 +97,25 @@ export type AtsResult = {
 
 export const analyzeAts = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => {
-    const v = (input ?? {}) as { resume?: unknown; jobDescription?: unknown };
+    const v = (input ?? {}) as { resume?: unknown; jobDescription?: unknown; lang?: unknown };
     if (typeof v.jobDescription !== "string" || v.jobDescription.trim().length < 30) {
       throw new Error("A job description (min 30 characters) is required.");
     }
     return {
       resume: fileValidator(v.resume),
       jobDescription: v.jobDescription.trim().slice(0, 12000),
+      lang: (v.lang === "DE" ? "DE" : "EN") as "EN" | "DE",
     };
   })
   .handler(async ({ data }): Promise<AtsResult> => {
+    const isDE = data.lang === "DE";
     const system =
-      "You are an ATS (Applicant Tracking System) analyzer for the German job market. " +
+      "You are an ATS (Applicant Tracking System) analyzer. " +
       "Compare a candidate's résumé against a job description and produce a strict, evidence-based match score. " +
       'Return ONLY valid JSON of the shape: {"score": number 0-100, "matched": string[], "missing": string[], "summary": string}. ' +
       'matched = key skills/keywords found in BOTH résumé and JD (max 12, deduplicated). ' +
       'missing = important skills/keywords required by the JD but absent from the résumé (max 10). ' +
-      'summary = 2-3 concise sentences of advice in the same language as the job description. No prose outside JSON.';
+      `summary = 2-3 concise sentences of advice written in ${isDE ? "GERMAN (Deutsch)" : "ENGLISH"}. No prose outside JSON.`;
 
     const userParts: ContentPart[] = [
       ...buildFilePart(data.resume, "RÉSUMÉ"),
