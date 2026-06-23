@@ -68,6 +68,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/9fc89d49-e832-460d-be43-6afc88b05162" },
       { name: "twitter:card", content: "summary_large_image" },
       { property: "og:type", content: "website" },
+      { name: "google-site-verification", content: "J5akqDSp_7JK4dP3MtXBEqkemPv16kG0IApmPKfCLP8" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
