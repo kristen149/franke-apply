@@ -1,45 +1,17 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Check, Sparkles, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { Check, Sparkles } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
-import { useAuth } from "@/lib/auth";
-import { toast } from "sonner";
-import { initializePaddle, getPaddlePriceId } from "@/lib/paddle";
+import { useNavigate } from "@tanstack/react-router";
 
 export function PaywallModal({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const { t } = useI18n();
-  const { user, upgrade } = useAuth();
-  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
   const features = ["feature.unlimited", "feature.din", "feature.intel", "feature.pdf"] as const;
 
-  const handleUpgrade = async () => {
-    setLoading(true);
-    try {
-      await initializePaddle((data) => {
-        if (data?.transaction_id) {
-          upgrade();
-          toast.success("Welcome to Premium ✨");
-          onOpenChange(false);
-        }
-      });
-      const paddlePriceId = await getPaddlePriceId("premium_monthly");
-      window.Paddle.Checkout.open({
-        items: [{ priceId: paddlePriceId, quantity: 1 }],
-        customer: user?.email ? { email: user.email } : undefined,
-        customData: { userEmail: user?.email ?? "" },
-        settings: {
-          displayMode: "overlay",
-          successUrl: `${window.location.origin}/settings?checkout=success`,
-          allowLogout: false,
-          variant: "one-page",
-        },
-      });
-    } catch (e: any) {
-      toast.error(e?.message ?? "Could not open checkout");
-    } finally {
-      setLoading(false);
-    }
+  const handleUpgrade = () => {
+    onOpenChange(false);
+    navigate({ to: "/settings" });
   };
 
   return (
@@ -70,11 +42,10 @@ export function PaywallModal({ open, onOpenChange }: { open: boolean; onOpenChan
           <Button
             className="w-full bg-primary text-primary-foreground hover:bg-primary-hover"
             onClick={handleUpgrade}
-            disabled={loading}
           >
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t("paywall.cta")}
+            {t("paywall.cta")}
           </Button>
-          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={loading}>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
             {t("paywall.later")}
           </Button>
         </div>

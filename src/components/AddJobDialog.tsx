@@ -14,18 +14,22 @@ import { toast } from "sonner";
 export function AddJobDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const { t } = useI18n();
   const { addJob } = useJobs();
-  const fetchFromUrl = useServerFn(extractJobFromUrl);
+  const runExtract = useServerFn(extractJobFromUrl);
   const [form, setForm] = useState({ company: "", title: "", url: "", description: "" });
   const [fetching, setFetching] = useState(false);
 
   const reset = () => setForm({ company: "", title: "", url: "", description: "" });
 
   const submit = () => {
-    if (!form.company || !form.title) return;
-    addJob({ ...form, status: "Wishlist" });
-    toast.success(t("common.added"));
-    reset();
-    onOpenChange(false);
+    if (!form.title.trim()) return;
+    try {
+      addJob({ ...form, status: "Wishlist" });
+      toast.success(t("common.added"));
+      reset();
+      onOpenChange(false);
+    } catch (err) {
+      toast.error("Could not add job: " + (err instanceof Error ? err.message : String(err)));
+    }
   };
 
   const handleFetch = async () => {
@@ -36,7 +40,7 @@ export function AddJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
     }
     setFetching(true);
     try {
-      const result = await fetchFromUrl({ data: { url } });
+      const result = await runExtract({ data: { url } });
       setForm((f) => ({
         url,
         company: result.company || f.company,
@@ -46,7 +50,7 @@ export function AddJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
       toast.success(t("addjob.fetched"));
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      toast.error(msg.includes("402") ? "Firecrawl credits exhausted." : t("addjob.fetchFailed"));
+      toast.error(t("addjob.fetchFailed") + (msg ? ` (${msg.slice(0, 80)})` : ""));
     } finally {
       setFetching(false);
     }
@@ -104,8 +108,8 @@ export function AddJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           </div>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>{t("addjob.cancel")}</Button>
-          <Button className="bg-primary text-primary-foreground hover:bg-primary-hover" onClick={submit} disabled={!form.company || !form.title}>
+          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>{t("addjob.cancel")}</Button>
+          <Button type="button" className="bg-primary text-primary-foreground hover:bg-primary-hover" onClick={submit} disabled={!form.title.trim()}>
             {t("addjob.save")}
           </Button>
         </DialogFooter>

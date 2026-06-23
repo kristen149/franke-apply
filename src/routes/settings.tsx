@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { Check, Sparkles, Trash2, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,8 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import { initializePaddle, getPaddlePriceId } from "@/lib/paddle";
+import { loadPayPalSdk } from "@/lib/paypal";
+import { createPayPalOrder, capturePayPalOrder } from "@/utils/payments.functions";
 
 export const Route = createFileRoute("/settings")({
   component: SettingsPage,
@@ -22,11 +23,81 @@ export const Route = createFileRoute("/settings")({
 function SettingsPage() {
   const { user, upgrade, updateProfile, deleteAccount } = useAuth();
   const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [paypalButtonsRendered, setPaypalButtonsRendered] = useState(false);
+  const paypalContainerRef = useRef<HTMLDivElement>(null);
   const { t } = useI18n();
   const navigate = useNavigate();
 
   const features = ["feature.unlimited", "feature.din", "feature.intel", "feature.pdf"] as const;
   const isPremium = user?.plan === "premium";
+
+  useEffect(() => {
+    if (isPremium) return;
+    
+    let isMounted = true;
+    const clientId = import.meta.env.VITE_PAYPAL_CLIENT_ID || "sb";
+
+    loadPayPalSdk(clientId)
+      .then(() => {
+        if (!isMounted || !window.paypal || paypalButtonsRendered) return;
+
+        // Clear container to avoid double-rendering in React dev mode
+        if (paypalContainerRef.current) {
+          paypalContainerRef.current.innerHTML = "";
+        }
+
+        window.paypal.Buttons({
+          style: {
+            layout: "vertical",
+            color: "blue",
+            shape: "rect",
+            label: "pay",
+          },
+          createOrder: async () => {
+            try {
+              setCheckoutLoading(true);
+              const orderId = await createPayPalOrder();
+              return orderId;
+            } catch (error: any) {
+              toast.error(error.message || "Failed to initiate payment");
+              throw error;
+            } finally {
+              setCheckoutLoading(false);
+            }
+          },
+          onApprove: async (data: any) => {
+            try {
+              setCheckoutLoading(true);
+              const success = await capturePayPalOrder({ data: { orderId: data.orderID } });
+              if (success) {
+                upgrade();
+                toast.success("Welcome to Premium ✨");
+              } else {
+                toast.error("Payment could not be captured.");
+              }
+            } catch (error: any) {
+              toast.error(error.message || "Failed to verify payment");
+            } finally {
+              setCheckoutLoading(false);
+            }
+          },
+          onError: (err: any) => {
+            console.error("PayPal Error:", err);
+            toast.error("PayPal checkout encountered an error.");
+          },
+        }).render("#paypal-button-container");
+
+        setPaypalButtonsRendered(true);
+      })
+      .catch((err) => {
+        console.error("Failed to load PayPal SDK:", err);
+        toast.error("Could not load PayPal system");
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isPremium, paypalButtonsRendered]);
 
   const [fullName, setFullName] = useState(user?.fullName ?? "");
   const [phone, setPhone] = useState(user?.profile?.phone ?? "");
@@ -56,33 +127,7 @@ function SettingsPage() {
     navigate({ to: "/auth", replace: true });
   };
 
-  const handleUpgrade = async () => {
-    setCheckoutLoading(true);
-    try {
-      await initializePaddle((data) => {
-        if (data?.transaction_id) {
-          upgrade();
-          toast.success("Welcome to Premium ✨");
-        }
-      });
-      const paddlePriceId = await getPaddlePriceId("premium_monthly");
-      window.Paddle.Checkout.open({
-        items: [{ priceId: paddlePriceId, quantity: 1 }],
-        customer: user?.email ? { email: user.email } : undefined,
-        customData: { userEmail: user?.email ?? "" },
-        settings: {
-          displayMode: "overlay",
-          successUrl: `${window.location.origin}/settings?checkout=success`,
-          allowLogout: false,
-          variant: "one-page",
-        },
-      });
-    } catch (e: any) {
-      toast.error(e?.message ?? "Could not open checkout");
-    } finally {
-      setCheckoutLoading(false);
-    }
-  };
+
 
   return (
     <AppShell>
@@ -128,14 +173,24 @@ function SettingsPage() {
                   </li>
                 ))}
               </ul>
-              <Button
-                size="lg"
-                className="mt-6 w-full bg-primary text-primary-foreground hover:bg-primary-hover"
-                disabled={isPremium || checkoutLoading}
-                onClick={handleUpgrade}
-              >
-                {isPremium ? t("settings.manageBilling") : (checkoutLoading ? "Loading…" : t("settings.upgradeNow"))}
-              </Button>
+              {isPremium ? (
+                <Button
+                  size="lg"
+                  className="mt-6 w-full bg-primary text-primary-foreground hover:bg-primary-hover"
+                  onClick={() => toast.info("To manage your billing, please check your PayPal account subscriptions.")}
+                >
+                  {t("settings.manageBilling")}
+                </Button>
+              ) : (
+                <div className="mt-6">
+                  {!paypalButtonsRendered && (
+                    <div className="flex h-12 items-center justify-center rounded-lg border bg-surface text-sm text-muted-foreground animate-pulse">
+                      Loading PayPal...
+                    </div>
+                  )}
+                  <div id="paypal-button-container" ref={paypalContainerRef} className="w-full relative z-10" />
+                </div>
+              )}
             </div>
           </div>
         </div>

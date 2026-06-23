@@ -1,14 +1,25 @@
 import { createServerFn } from "@tanstack/react-start";
-import { gatewayFetch, type PaddleEnv } from "@/lib/paddle.server";
+import { createOrderOnPayPal, captureOrderOnPayPal } from "@/lib/paypal.server";
 
-export const resolvePaddlePrice = createServerFn({ method: "GET" })
-  .inputValidator((data: { priceId: string; environment: PaddleEnv }) => data)
+export const createPayPalOrder = createServerFn({ method: "POST" })
+  .handler(async () => {
+    try {
+      const orderId = await createOrderOnPayPal();
+      return orderId;
+    } catch (error: any) {
+      console.error("Error creating PayPal order:", error);
+      throw new Error(error.message || "Failed to create PayPal order");
+    }
+  });
+
+export const capturePayPalOrder = createServerFn({ method: "POST" })
+  .inputValidator((data: { orderId: string }) => data)
   .handler(async ({ data }) => {
-    const response = await gatewayFetch(
-      data.environment,
-      `/prices?external_id=${encodeURIComponent(data.priceId)}`,
-    );
-    const result = await response.json();
-    if (!result.data?.length) throw new Error(`Price not found: ${data.priceId}`);
-    return result.data[0].id as string;
+    try {
+      const success = await captureOrderOnPayPal(data.orderId);
+      return success;
+    } catch (error: any) {
+      console.error("Error capturing PayPal order:", error);
+      throw new Error(error.message || "Failed to capture PayPal order");
+    }
   });

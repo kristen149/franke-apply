@@ -51,6 +51,21 @@ const SEED: Job[] = [
   },
 ];
 
+function genId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+    const b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  }
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+}
+
 function readStoredJobs(): Job[] {
   if (typeof window === "undefined") return SEED;
   const raw = localStorage.getItem("fa.jobs");
@@ -82,7 +97,7 @@ export function JobsProvider({ children }: { children: ReactNode }) {
         jobs,
         addJob: (j) => {
           const newJob: Job = {
-            id: crypto.randomUUID(),
+            id: genId(),
             atsScore: Math.floor(50 + Math.random() * 45),
             status: j.status || "Wishlist",
             company: j.company,

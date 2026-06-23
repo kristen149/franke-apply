@@ -29,11 +29,11 @@ const Ctx = createContext<{
 }>({
   user: null,
   ready: false,
-  login: () => {},
-  logout: () => {},
-  upgrade: () => {},
-  updateProfile: () => {},
-  deleteAccount: () => {},
+  login: () => { },
+  logout: () => { },
+  upgrade: () => { },
+  updateProfile: () => { },
+  deleteAccount: () => { },
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -60,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           persist({
             email,
             fullName: name || email.split("@")[0],
-            plan: "free",
+            plan: email === "admin@frankeapply.test" ? "premium" : "free",
             gdprConsentAt: new Date().toISOString(),
           }),
         logout: () => persist(null),

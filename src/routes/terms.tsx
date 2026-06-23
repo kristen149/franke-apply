@@ -78,18 +78,16 @@ function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-foreground">5. Payments &amp; Merchant of Record</h2>
+            <h2 className="text-lg font-semibold text-foreground">5. Payments &amp; Invoicing</h2>
             <p>
-              Our order process is conducted by our online reseller{" "}
-              <strong>Paddle.com</strong>. <strong>Paddle.com is the Merchant of Record</strong>{" "}
-              for all our orders. Paddle provides all customer service inquiries and handles
-              returns. For payment, billing, tax, cancellation and refund mechanics, the{" "}
-              <a href="https://www.paddle.com/legal/checkout-buyer-terms" target="_blank" rel="noopener noreferrer" className="text-primary underline">Paddle Checkout Buyer Terms</a>{" "}
-              apply in addition to these Terms.
+              Payments for premium subscriptions are processed securely via{" "}
+              <strong>PayPal</strong>. By purchasing a subscription, you authorize PayPal to charge
+              the designated payment method for the recurring fee. PayPal handles billing, transaction
+              history, and cancellations under their billing policies.
             </p>
             <p>
               Premium subscriptions renew automatically each billing period until cancelled. You
-              can cancel any time from Settings or via the Paddle customer portal (paddle.net);
+              can cancel any time from Settings or directly in your PayPal account settings;
               cancellation stops future renewals and your access continues until the end of the
               current paid period.
             </p>
@@ -100,8 +98,8 @@ function TermsPage() {
             <p>
               We offer a 14-day money-back guarantee on subscription purchases — see our{" "}
               <Link to="/refunds" className="text-primary underline">Refund Policy</Link>. Refund
-              requests are handled by Paddle at{" "}
-              <a href="https://paddle.net" target="_blank" rel="noopener noreferrer" className="text-primary underline">paddle.net</a>.
+              requests are processed via PayPal by contacting our support team at{" "}
+              <a href="mailto:support@frankeapply.com" className="text-primary underline">support@frankeapply.com</a>.
             </p>
           </section>
 

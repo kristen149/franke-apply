@@ -5,7 +5,7 @@ export const Route = createFileRoute("/privacy")({
   component: PrivacyPage,
   head: () => ({
     meta: [
-      { title: "Privacy Policy — frankeApply" },
+      { title: "Privacy Policy - frankeApply" },
       {
         name: "description",
         content:
@@ -57,7 +57,7 @@ function PrivacyPage() {
               <li><strong>Profile data</strong>: phone number, postal address (used solely to generate your applications).</li>
               <li><strong>Application data</strong>: jobs you add, uploaded résumés and cover letters, ATS scores.</li>
               <li><strong>Technical data</strong>: minimal session storage required to keep you signed in; IP address and device/browser metadata for security.</li>
-              <li><strong>Billing data</strong>: for paid subscriptions, billing details (name, email, country, VAT/tax IDs where applicable) are collected and processed by our payment provider, Paddle (see Section 8).</li>
+              <li><strong>Billing data</strong>: for paid subscriptions, billing details (name, email, country, payment details where applicable) are collected and processed by our payment provider, PayPal (see Section 8).</li>
             </ul>
           </section>
 
@@ -113,7 +113,7 @@ function PrivacyPage() {
             <p>
               We retain your data only as long as your account exists. Deleting your account
               purges your profile, jobs and uploaded files immediately and irreversibly. Billing
-              records may be retained by Paddle and by us for the period required by applicable
+              records may be retained by PayPal and by us for the period required by applicable
               tax and commercial law (typically up to 10 years under German HGB / AO).
             </p>
           </section>
@@ -123,11 +123,11 @@ function PrivacyPage() {
             <p>We share personal data only with the following categories of recipients:</p>
             <ul className="list-disc space-y-1 pl-6">
               <li>
-                <strong>Paddle</strong> (Paddle.com Market Ltd., UK) — our Merchant of Record and
-                payment processor. When you purchase a subscription, Paddle acts as the seller of
-                record, collects payment, handles tax compliance and invoicing, and processes the
-                billing personal data described in Section 2. See Paddle's privacy notice at{" "}
-                <a href="https://www.paddle.com/legal/privacy" target="_blank" rel="noopener noreferrer" className="text-primary underline">paddle.com/legal/privacy</a>.
+                <strong>PayPal</strong> (PayPal (Europe) S.à r.l. et Cie, S.C.A., Luxembourg) — our
+                payment processor. When you purchase a subscription, PayPal processes the payment,
+                handles transaction details, and manages recurring billing profile data. See PayPal's
+                privacy statement at{" "}
+                <a href="https://www.paypal.com/webapps/mpp/ua/privacy-full" target="_blank" rel="noopener noreferrer" className="text-primary underline">paypal.com/webapps/mpp/ua/privacy-full</a>.
               </li>
               <li><strong>Hosting &amp; database</strong> infrastructure providers (EU region).</li>
               <li><strong>AI inference</strong> providers used to generate cover letters and ATS analyses.</li>

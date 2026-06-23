@@ -6,7 +6,7 @@ export const Route = createFileRoute("/refunds")({
   head: () => ({
     meta: [
       { title: "Refund Policy — frankeApply" },
-      { name: "description", content: "frankeApply offers a 14-day money-back guarantee on subscriptions, handled by Paddle." },
+      { name: "description", content: "frankeApply offers a 14-day money-back guarantee on subscriptions, handled by PayPal." },
     ],
   }),
 });
@@ -44,19 +44,16 @@ function RefundsPage() {
           <section>
             <h2 className="text-lg font-semibold text-foreground">How to request a refund</h2>
             <p>
-              Refunds are processed by our payment provider and Merchant of Record,{" "}
-              <strong>Paddle</strong>. To request a refund:
+              Refunds are processed via our payment processor, <strong>PayPal</strong>. To request a refund:
             </p>
             <ol className="list-decimal space-y-1 pl-6">
               <li>
-                Visit <a href="https://paddle.net" target="_blank" rel="noopener noreferrer" className="text-primary underline">paddle.net</a>{" "}
-                and look up your order using the email address you used at checkout.
-              </li>
-              <li>Open the relevant order and follow the "Request a refund" flow.</li>
-              <li>
-                Alternatively, email us at{" "}
+                Email us at{" "}
                 <a href="mailto:support@frankeapply.com" className="text-primary underline">support@frankeapply.com</a>{" "}
-                and we'll forward your request to Paddle on your behalf.
+                with your account email and transaction details.
+              </li>
+              <li>
+                We will review your request and issue the refund directly to your original payment method via PayPal.
               </li>
             </ol>
           </section>
@@ -64,12 +61,7 @@ function RefundsPage() {
           <section>
             <h2 className="text-lg font-semibold text-foreground">After the 14-day window</h2>
             <p>
-              After the 14-day period, refund requests are reviewed on a case-by-case basis under
-              Paddle's{" "}
-              <a href="https://www.paddle.com/legal/refund-policy" target="_blank" rel="noopener noreferrer" className="text-primary underline">refund policy</a>,
-              for example in case of a technical issue that prevented you from using the service.
-              Cancelling a subscription stops future renewals; you keep access until the end of
-              the current paid period.
+              After the 14-day period, refund requests are reviewed on a case-by-case basis (for example, in case of a technical issue that prevented you from using the service). Cancelling a subscription stops future renewals; you keep access until the end of the current paid period.
             </p>
           </section>
 

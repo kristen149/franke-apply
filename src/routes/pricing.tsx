@@ -118,7 +118,7 @@ function PricingPage() {
               <Button className="w-full">Start with Premium</Button>
             </Link>
             <p className="mt-3 text-center text-xs text-muted-foreground">
-              Billed monthly via Paddle, our Merchant of Record. VAT included where applicable.
+              Billed monthly via PayPal. VAT included where applicable.
             </p>
           </div>
         </div>
@@ -128,14 +128,13 @@ function PricingPage() {
             <h3 className="text-base font-semibold text-foreground">Who am I buying from?</h3>
             <p className="mt-1">
               frankeApply is operated by <strong>Franke Personal</strong>. Payments are processed
-              by Paddle.com, who acts as the Merchant of Record and handles billing, VAT, and
-              invoicing.
+              securely by PayPal, who handles all billing and invoicing.
             </p>
           </div>
           <div>
             <h3 className="text-base font-semibold text-foreground">Can I cancel anytime?</h3>
             <p className="mt-1">
-              Yes. Cancel from Settings or the Paddle customer portal at any time — you keep
+              Yes. Cancel from Settings or via your PayPal account settings at any time — you keep
               access until the end of the current paid period.
             </p>
           </div>
