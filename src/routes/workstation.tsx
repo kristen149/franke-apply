@@ -116,13 +116,16 @@ function WorkstationPage() {
           <ArrowLeft className="h-4 w-4" /> {t("ws.back")}
         </Link>
 
-        {job && (
-          <div className="mb-4 flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-bold md:text-2xl">{job.title}</h1>
-            <span className="text-muted-foreground">·</span>
-            <span className="text-muted-foreground">{job.company}</span>
-          </div>
-        )}
+        <h1 className="mb-4 text-xl font-bold md:text-2xl">
+          {job ? (
+            <>
+              {job.title}
+              <span className="ml-2 font-normal text-muted-foreground">· {job.company}</span>
+            </>
+          ) : (
+            "AI Workstation"
+          )}
+        </h1>
 
         <div className="grid gap-6 lg:grid-cols-2">
           {/* LEFT */}
