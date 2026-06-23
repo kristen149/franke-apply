@@ -223,7 +223,7 @@ async function callGateway(messages: { role: string; content: ContentPart[] | st
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Lovable-API-Key": apiKey,
+      "Lovable-API-Key": apiKey ?? "",
     },
     body: JSON.stringify({
       model: MODEL,
