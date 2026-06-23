@@ -1,3 +1,9 @@
+declare global {
+  interface Window {
+    paypal?: any;
+  }
+}
+
 let paypalPromise: Promise<void> | null = null;
 
 export async function loadPayPalSdk(clientId: string, currency: string = "EUR"): Promise<void> {
