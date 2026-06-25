@@ -7,6 +7,8 @@ export type SuggestedJob = {
   description: string;
   source: "ba" | "arbeitnow" | "company";
   location?: string;
+  baRefnr?: string;
+  postedAt?: string; // ISO date string
 };
 
 const UA =
@@ -82,6 +84,8 @@ type BAJobRaw = {
   arbeitgeber?: string;
   arbeitsort?: { ort?: string };
   externeUrl?: string | null;
+  aktuelleVeroeffentlichungsdatum?: string;
+  modifikationsTimestamp?: number;
 };
 
 async function getBAToken(): Promise<string> {
@@ -126,13 +130,20 @@ function baToSuggested(job: BAJobRaw, source: SuggestedJob["source"]): Suggested
   const url =
     job.externeUrl?.trim() ||
     `https://www.arbeitsagentur.de/jobsuche/jobdetail/${job.refnr}`;
+  const postedAt = job.aktuelleVeroeffentlichungsdatum
+    ? new Date(job.aktuelleVeroeffentlichungsdatum).toISOString()
+    : job.modifikationsTimestamp
+      ? new Date(job.modifikationsTimestamp).toISOString()
+      : undefined;
   return {
     company: job.arbeitgeber || "",
     title: job.titel || "Position",
     url,
     description: "",
     source,
+    baRefnr: job.refnr,
     ...(job.arbeitsort?.ort ? { location: job.arbeitsort.ort } : {}),
+    ...(postedAt ? { postedAt } : {}),
   };
 }
 
@@ -144,6 +155,7 @@ type ArbeitnowJob = {
   url: string;
   description?: string;
   location?: string;
+  created_at?: number; // Unix timestamp (seconds)
 };
 
 async function fetchArbeitnowJobs(role: string, location: string): Promise<SuggestedJob[]> {
@@ -164,6 +176,7 @@ async function fetchArbeitnowJobs(role: string, location: string): Promise<Sugge
       description: j.description ? stripTags(j.description).slice(0, 200) : "",
       source: "arbeitnow" as const,
       ...(j.location ? { location: j.location } : {}),
+      ...(j.created_at ? { postedAt: new Date(j.created_at * 1000).toISOString() } : {}),
     }));
   } catch {
     return [];
@@ -179,6 +192,7 @@ type RemotiveJob = {
   company_name: string;
   candidate_required_location?: string;
   description?: string;
+  publication_date?: string; // ISO date string
 };
 
 async function fetchRemotiveJobs(role: string): Promise<SuggestedJob[]> {
@@ -197,6 +211,7 @@ async function fetchRemotiveJobs(role: string): Promise<SuggestedJob[]> {
       description: j.description ? stripTags(j.description).slice(0, 200) : "",
       source: "company" as const,
       ...(j.candidate_required_location ? { location: j.candidate_required_location } : {}),
+      ...(j.publication_date ? { postedAt: new Date(j.publication_date).toISOString() } : {}),
     }));
   } catch {
     return [];
@@ -260,6 +275,27 @@ export const searchJobs = createServerFn({ method: "POST" })
       seen.add(job.url);
       suggestions.push(job);
     }
+
+    const words = role.toLowerCase().split(/\s+/).filter(Boolean);
+    const exactPhrase = role.toLowerCase();
+
+    function relevance(job: SuggestedJob): number {
+      const haystack = `${job.title} ${job.company}`.toLowerCase();
+      if (haystack.includes(exactPhrase)) return 3;
+      const matched = words.filter((w) => haystack.includes(w)).length;
+      if (matched === words.length) return 2;
+      return matched; // 0..words.length-1
+    }
+
+    suggestions.sort((a, b) => {
+      const rDiff = relevance(b) - relevance(a);
+      if (rDiff !== 0) return rDiff;
+      // Same relevance tier → newest first, undated last
+      if (!a.postedAt && !b.postedAt) return 0;
+      if (!a.postedAt) return 1;
+      if (!b.postedAt) return -1;
+      return new Date(b.postedAt).getTime() - new Date(a.postedAt).getTime();
+    });
 
     return { suggestions: suggestions.slice(0, 90) };
   });

@@ -18,6 +18,7 @@ export type Job = {
   interviewMeetingUrl?: string; // Teams / Zoom / Meet link for the interview
   interviewInviteEmail?: string; // pasted email content of the invitation
   interviewAt?: string; // ISO datetime string of the scheduled interview
+  appliedAt?: string;  // ISO date string set when the card is first moved to Applied
 };
 
 const SEED: Job[] = [

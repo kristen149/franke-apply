@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { useJobs } from "@/lib/jobs";
 import { useI18n } from "@/lib/i18n";
 import { searchJobs, type SuggestedJob } from "@/lib/jobSearch.functions";
+import { extractJobFromUrl } from "@/lib/jobExtract.functions";
 import { toast } from "sonner";
 
 type SourceKey = "ba" | "arbeitnow" | "company";
@@ -63,6 +64,17 @@ const CITY_STATE: Record<string, string> = {
 
 const REMOTE_KEYWORDS = ["remote", "anywhere", "worldwide", "überall", "europe", "europa", "germany", "deutschland", "global"];
 
+function relativeDate(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const days = Math.floor(diff / 86_400_000);
+  if (days === 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 7) return `${days}d ago`;
+  if (days < 30) return `${Math.floor(days / 7)}w ago`;
+  if (days < 365) return `${Math.floor(days / 30)}mo ago`;
+  return `${Math.floor(days / 365)}y ago`;
+}
+
 function locationMatches(jobLocation: string | undefined, searchLocation: string): boolean {
   const search = searchLocation.toLowerCase().trim();
   if (!search) return true;
@@ -79,6 +91,7 @@ function locationMatches(jobLocation: string | undefined, searchLocation: string
 
 export function JobSearchDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const runSearch = useServerFn(searchJobs);
+  const runExtract = useServerFn(extractJobFromUrl);
   const { addJob } = useJobs();
   const { t } = useI18n();
   const [role, setRole] = useState("");
@@ -88,6 +101,7 @@ export function JobSearchDialog({ open, onOpenChange }: { open: boolean; onOpenC
   const [results, setResults] = useState<SuggestedJob[] | null>(null);
   const [accepted, setAccepted] = useState<Set<string>>(new Set());
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
+  const [accepting, setAccepting] = useState<Set<string>>(new Set());
 
   const reset = () => {
     setResults(null);
@@ -119,14 +133,35 @@ export function JobSearchDialog({ open, onOpenChange }: { open: boolean; onOpenC
     }
   };
 
-  const handleAccept = (job: SuggestedJob) => {
+  const handleAccept = async (job: SuggestedJob) => {
+    if (accepting.has(job.url)) return;
+    setAccepting((prev) => new Set(prev).add(job.url));
+
+    let description = job.description;
+    let extracted: Awaited<ReturnType<typeof runExtract>> | undefined;
+    try {
+      // If this is a BA job, always extract via the BA URL (even if job.url is an
+      // externeUrl company site) — the BA detail API has the full description.
+      const extractUrl = job.baRefnr
+        ? `https://www.arbeitsagentur.de/jobsuche/jobdetail/${job.baRefnr}`
+        : job.url;
+      extracted = await runExtract({ data: { url: extractUrl } });
+      if (extracted.description) description = extracted.description;
+    } catch {
+      // fall back to the search result's snippet
+    }
+
     addJob({
       company: job.company,
       title: job.title,
       url: job.url,
-      description: job.description,
+      description,
       status: "Wishlist",
+      interviewerName: extracted?.recruiterName,
+      interviewerEmail: extracted?.recruiterEmail,
+      interviewerPhone: extracted?.recruiterPhone,
     });
+    setAccepting((prev) => { const next = new Set(prev); next.delete(job.url); return next; });
     setAccepted((prev) => new Set(prev).add(job.url));
     toast.success(t("search.addedToast", { title: job.title }));
   };
@@ -244,7 +279,7 @@ export function JobSearchDialog({ open, onOpenChange }: { open: boolean; onOpenC
             </div>
 
             {/* Job cards */}
-            <ScrollArea className="h-[300px] w-full">
+            <ScrollArea className="h-[300px] w-full [&>[data-radix-scroll-area-viewport]>div]:!block">
               <div className="space-y-2 p-4 pr-5 w-full">
                 {visibleResults!.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-16">
@@ -276,7 +311,7 @@ export function JobSearchDialog({ open, onOpenChange }: { open: boolean; onOpenC
 
                       {/* Content */}
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-start gap-2">
+                        <div className="flex items-start gap-2 min-w-0">
                           <div className="min-w-0 flex-1">
                             <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-foreground">
 
@@ -284,11 +319,16 @@ export function JobSearchDialog({ open, onOpenChange }: { open: boolean; onOpenC
                             </p>
                             <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2">
                               {[job.company, job.location].filter(Boolean).join(" · ")}
+                              {job.postedAt && (
+                                <span className="ml-1.5 text-[10px] text-muted-foreground/60">
+                                  · {relativeDate(job.postedAt)}
+                                </span>
+                              )}
                             </p>
                           </div>
                           <Badge
                             variant="outline"
-                            className="shrink-0 gap-1 border-border/60 py-0 text-[10px] font-normal text-muted-foreground whitespace-nowrap mr-4 mt-1"
+                            className="shrink-0 gap-1 border-border/60 py-0 text-[10px] font-normal text-muted-foreground whitespace-nowrap mt-1"
                           >
                             <SourceIcon className="h-2.5 w-2.5" />
                             {getSourceLabel(job.source)}
@@ -321,10 +361,12 @@ export function JobSearchDialog({ open, onOpenChange }: { open: boolean; onOpenC
                             <Button
                               size="sm"
                               onClick={() => handleAccept(job)}
-                              disabled={isDismissed}
+                              disabled={isDismissed || accepting.has(job.url)}
                               className="h-7 gap-1 px-3 text-xs whitespace-nowrap"
                             >
-                              <Plus className="h-3 w-3" />
+                              {accepting.has(job.url)
+                                ? <Loader2 className="h-3 w-3 animate-spin" />
+                                : <Plus className="h-3 w-3" />}
                               {t("search.addBtn")}
                             </Button>
                             {!isDismissed && (

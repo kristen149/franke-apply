@@ -5,20 +5,25 @@ import { z } from "zod";
 import {
   ArrowLeft, Upload, FileText, Sparkles, Copy, Download, Loader2,
   UserSearch, CheckCircle2, AlertCircle, Wand2, Lock, X,
+  Plus, Trash, Printer, UploadCloud, Globe, Palette, Layout, User
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { AppShell } from "@/components/AppShell";
 import { PaywallModal } from "@/components/PaywallModal";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
 import { useJobs } from "@/lib/jobs";
-import { analyzeAts, generateCoverLetter, type UploadedFile, type AtsResult } from "@/lib/aiWorkstation.functions";
+import {
+  analyzeAts, generateCoverLetter, translateCv,
+  type UploadedFile, type AtsResult, type CVStructure
+} from "@/lib/aiWorkstation.functions";
 import { downloadCoverLetterPdf } from "@/lib/coverLetterPdf";
 import { toast } from "sonner";
+import { CVTranslatorWorkspace } from "@/components/CVTranslatorWorkspace";
 
 const searchSchema = z.object({ jobId: z.string().optional() });
 
@@ -44,7 +49,7 @@ async function fileToUpload(f: File): Promise<UploadedFile> {
 function WorkstationPage() {
   const { t, lang } = useI18n();
   const { user } = useAuth();
-  const { jobs } = useJobs();
+  const { jobs, updateJob } = useJobs();
   const { jobId } = Route.useSearch();
   const job = useMemo(() => jobs.find((j) => j.id === jobId) ?? jobs[0], [jobs, jobId]);
 
@@ -58,6 +63,7 @@ function WorkstationPage() {
   const [refine, setRefine] = useState("");
   const [paywall, setPaywall] = useState(false);
   const [ats, setAts] = useState<AtsResult | null>(null);
+  const [activeTab, setActiveTab] = useState<"coverletter" | "translator">("coverletter");
   const isFree = user?.plan === "free";
 
   const runAts = useServerFn(analyzeAts);
@@ -68,6 +74,12 @@ function WorkstationPage() {
     setAts(null);
     setLetter("");
   }, [job?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (job && job.description !== jd) {
+      setJd(job.description ?? "");
+    }
+  }, [job?.description]);
 
   const analyze = async () => {
     if (!resume) { toast.error(t("ws.needResume")); return; }
@@ -127,197 +139,224 @@ function WorkstationPage() {
           )}
         </h1>
 
-        <div className="grid gap-6 lg:grid-cols-2">
-          {/* LEFT */}
-          <div className="space-y-4">
-            <Card title={t("ws.left.title")}>
-              <Label className="text-xs font-medium text-muted-foreground">{t("ws.jdLabel")}</Label>
-              <Textarea
-                rows={6}
-                value={jd}
-                onChange={(e) => setJd(e.target.value)}
-                placeholder={t("ws.jdPlaceholder")}
-                className="mt-1.5"
-              />
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <Dropzone label={t("ws.uploadResume")} hint={t("ws.dropHint")} file={resume} onFile={setResume} />
-                <Dropzone label={t("ws.uploadCL")} hint={t("ws.dropHint")} file={coverLetter} onFile={setCoverLetter} />
-              </div>
-              <p className="mt-2 text-[11px] text-muted-foreground">{t("ws.fileTypes")}</p>
-            </Card>
+        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as any)} className="w-full">
+          <TabsList className="no-print mb-6 grid w-full max-w-[400px] grid-cols-2">
+            <TabsTrigger value="coverletter">{t("ws.tabs.cl")}</TabsTrigger>
+            <TabsTrigger value="translator">{t("ws.tabs.cv")}</TabsTrigger>
+          </TabsList>
 
-            <Card title={t("ws.intel.title")} icon={<UserSearch className="h-4 w-4 text-primary" />}>
-              <div className="flex items-start gap-3 rounded-xl bg-primary-soft/50 p-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground font-semibold">
-                  {(job?.interviewerName ?? "HR").slice(0, 2).toUpperCase()}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-medium uppercase tracking-wider text-primary">{t("ws.intel.found")}</span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber/10 px-2 py-0.5 text-[10px] font-medium text-amber">
-                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber" />
-                      {t("ws.intel.status")}
-                    </span>
+          <TabsContent value="coverletter">
+            <div className="grid gap-6 lg:grid-cols-2">
+              {/* LEFT */}
+              <div className="space-y-4">
+                <Card title={t("ws.left.title")}>
+                  <Label className="text-xs font-medium text-muted-foreground">{t("ws.jdLabel")}</Label>
+                  <Textarea
+                    rows={6}
+                    value={jd}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setJd(val);
+                      if (job) {
+                        updateJob(job.id, { description: val });
+                      }
+                    }}
+                    placeholder={t("ws.jdPlaceholder")}
+                    className="mt-1.5"
+                  />
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <Dropzone label={t("ws.uploadResume")} hint={t("ws.dropHint")} file={resume} onFile={setResume} />
+                    <Dropzone label={t("ws.uploadCL")} hint={t("ws.dropHint")} file={coverLetter} onFile={setCoverLetter} />
                   </div>
-                  <div className="mt-0.5 font-semibold text-foreground">
-                    {job?.interviewerName ?? t("ws.intel.fallback")}
-                  </div>
-                  {job?.interviewerRole && (
-                    <div className="text-sm text-muted-foreground">{job.interviewerRole}</div>
-                  )}
-                </div>
-              </div>
-            </Card>
+                  <p className="mt-2 text-[11px] text-muted-foreground">{t("ws.fileTypes")}</p>
+                </Card>
 
-            <Card title={t("ws.ats.title")}>
-              {!ats && !analyzing ? (
-                <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-surface p-6 text-center">
-                  <p className="text-sm text-muted-foreground">{t("ws.atsEmpty")}</p>
-                  <Button size="sm" onClick={analyze} disabled={!resume || !jd.trim()} className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover">
-                    <Sparkles className="h-3.5 w-3.5" /> {t("ws.runAts")}
-                  </Button>
-                </div>
-              ) : analyzing ? (
-                <div className="flex items-center justify-center gap-2 rounded-xl bg-surface p-8 text-sm text-muted-foreground">
-                  <Loader2 className="h-4 w-4 animate-spin" /> {t("ws.atsAnalyzing")}
-                </div>
-              ) : ats ? (
-                <>
-                  <div className="flex items-center gap-6">
-                    <RadialScore value={ats.score} />
-                    <div className="flex-1 space-y-3">
-                      <div>
-                        <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-amber">
-                          <CheckCircle2 className="h-3.5 w-3.5" /> {t("ws.ats.matched")}
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {ats.matched.length === 0 && <span className="text-xs text-muted-foreground">—</span>}
-                          {ats.matched.map((k) => (
-                            <span key={k} className="rounded-full bg-amber/10 px-2 py-0.5 text-xs font-medium text-amber">{k}</span>
-                          ))}
-                        </div>
+                <Card title={t("ws.intel.title")} icon={<UserSearch className="h-4 w-4 text-primary" />}>
+                  <div className="flex items-start gap-3 rounded-xl bg-primary-soft/50 p-4">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground font-semibold">
+                      {(job?.interviewerName ?? "HR").slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-medium uppercase tracking-wider text-primary">{t("ws.intel.found")}</span>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber/10 px-2 py-0.5 text-[10px] font-medium text-amber">
+                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber" />
+                          {t("ws.intel.status")}
+                        </span>
                       </div>
-                      <div>
-                        <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-destructive">
-                          <AlertCircle className="h-3.5 w-3.5" /> {t("ws.ats.missing")}
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {ats.missing.length === 0 && <span className="text-xs text-muted-foreground">—</span>}
-                          {ats.missing.map((k) => (
-                            <span key={k} className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">{k}</span>
-                          ))}
-                        </div>
+                      <div className="mt-0.5 font-semibold text-foreground">
+                        {job?.interviewerName ?? t("ws.intel.fallback")}
                       </div>
+                      {job?.interviewerRole && (
+                        <div className="text-sm text-muted-foreground">{job.interviewerRole}</div>
+                      )}
+                      {job?.interviewerEmail && (
+                        <a
+                          href={`mailto:${job.interviewerEmail}`}
+                          className="mt-1 inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                        >
+                          {job.interviewerEmail}
+                        </a>
+                      )}
                     </div>
                   </div>
-                  {ats.summary && (
-                    <p className="mt-4 rounded-lg bg-surface p-3 text-xs leading-relaxed text-foreground/80">{ats.summary}</p>
-                  )}
-                  <div className="mt-3 flex justify-end">
-                    <Button size="sm" variant="ghost" onClick={analyze} disabled={analyzing} className="gap-1.5 text-xs">
-                      <Wand2 className="h-3 w-3" /> {t("ws.atsRecalc")}
-                    </Button>
-                  </div>
-                </>
-              ) : null}
-            </Card>
+                </Card>
 
-            <Button onClick={generate} disabled={generating} size="lg" className="w-full gap-2 bg-primary text-primary-foreground hover:bg-primary-hover">
-              {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-              {coverLetter ? t("ws.optimize") : t("ws.generate")}
-            </Button>
-          </div>
-
-          {/* RIGHT */}
-          <div className="space-y-4">
-            <Card title={t("ws.right.title")}>
-              <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
-                <TabsList className="grid w-full grid-cols-3 gap-1">
-                  <TabsTrigger value="din" className="truncate px-2 text-xs sm:text-sm">{t("ws.mode.din")}</TabsTrigger>
-                  <TabsTrigger value="modern" className="truncate px-2 text-xs sm:text-sm">{t("ws.mode.modern")}</TabsTrigger>
-                  <TabsTrigger value="match" className="truncate px-2 text-xs sm:text-sm">{t("ws.mode.match")}</TabsTrigger>
-                </TabsList>
-              </Tabs>
-
-              <div className="relative mt-4">
-                {letter ? (
-                  <Textarea
-                    value={letter}
-                    onChange={(e) => setLetter(e.target.value)}
-                    spellCheck
-                    className="min-h-[420px] max-h-[480px] resize-y rounded-xl border bg-surface p-6 font-mono text-[13px] leading-relaxed text-foreground focus-visible:ring-1 focus-visible:ring-primary"
-                    placeholder={t("ws.letterEmpty")}
-                    readOnly={isFree}
-                  />
-                ) : (
-                  <div className="max-h-[480px] min-h-[420px] overflow-y-auto rounded-xl border bg-surface p-6 font-mono text-[13px] leading-relaxed whitespace-pre-wrap text-foreground">
-                    <span className="text-muted-foreground font-sans">{t("ws.letterEmpty")}</span>
-                  </div>
-                )}
-                {isFree && letter && (
-                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 rounded-b-xl bg-gradient-to-t from-card via-card/95 to-transparent">
-                    <div className="pointer-events-auto absolute inset-x-0 bottom-4 flex flex-col items-center gap-2 px-4">
-                      <div className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary">
-                        <Lock className="h-3 w-3" /> {t("ws.locked")}
+                <Card title={t("ws.ats.title")}>
+                  {!ats && !analyzing ? (
+                    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-surface p-6 text-center">
+                      <p className="text-sm text-muted-foreground">{t("ws.atsEmpty")}</p>
+                      <Button size="sm" onClick={analyze} disabled={!resume || !jd.trim()} className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover">
+                        <Sparkles className="h-3.5 w-3.5" /> {t("ws.runAts")}
+                      </Button>
+                    </div>
+                  ) : analyzing ? (
+                    <div className="flex items-center justify-center gap-2 rounded-xl bg-surface p-8 text-sm text-muted-foreground">
+                      <Loader2 className="h-4 w-4 animate-spin" /> {t("ws.atsAnalyzing")}
+                    </div>
+                  ) : ats ? (
+                    <>
+                      <div className="flex items-center gap-6">
+                        <RadialScore value={ats.score} />
+                        <div className="flex-1 space-y-3">
+                          <div>
+                            <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-amber">
+                              <CheckCircle2 className="h-3.5 w-3.5" /> {t("ws.ats.matched")}
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {ats.matched.length === 0 && <span className="text-xs text-muted-foreground">—</span>}
+                              {ats.matched.map((k) => (
+                                <span key={k} className="rounded-full bg-amber/10 px-2 py-0.5 text-xs font-medium text-amber">{k}</span>
+                              ))}
+                            </div>
+                          </div>
+                          <div>
+                            <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-destructive">
+                              <AlertCircle className="h-3.5 w-3.5" /> {t("ws.ats.missing")}
+                            </div>
+                            <div className="flex flex-wrap gap-1.5">
+                              {ats.missing.length === 0 && <span className="text-xs text-muted-foreground">—</span>}
+                              {ats.missing.map((k) => (
+                                <span key={k} className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">{k}</span>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                      <Button size="sm" onClick={() => setPaywall(true)} className="bg-primary text-primary-foreground hover:bg-primary-hover">
-                        {t("usage.upgrade")}
+                      {ats.summary && (
+                        <p className="mt-4 rounded-lg bg-surface p-3 text-xs leading-relaxed text-foreground/80">{ats.summary}</p>
+                      )}
+                      <div className="mt-3 flex justify-end">
+                        <Button size="sm" variant="ghost" onClick={analyze} disabled={analyzing} className="gap-1.5 text-xs">
+                          <Wand2 className="h-3 w-3" /> {t("ws.atsRecalc")}
+                        </Button>
+                      </div>
+                    </>
+                  ) : null}
+                </Card>
+
+                <Button onClick={generate} disabled={generating} size="lg" className="w-full gap-2 bg-primary text-primary-foreground hover:bg-primary-hover">
+                  {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                  {coverLetter ? t("ws.optimize") : t("ws.generate")}
+                </Button>
+              </div>
+
+              {/* RIGHT */}
+              <div className="space-y-4">
+                <Card title={t("ws.right.title")}>
+                  <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
+                    <TabsList className="grid w-full grid-cols-3 gap-1">
+                      <TabsTrigger value="din" className="truncate px-2 text-xs sm:text-sm">{t("ws.mode.din")}</TabsTrigger>
+                      <TabsTrigger value="modern" className="truncate px-2 text-xs sm:text-sm">{t("ws.mode.modern")}</TabsTrigger>
+                      <TabsTrigger value="match" className="truncate px-2 text-xs sm:text-sm">{t("ws.mode.match")}</TabsTrigger>
+                    </TabsList>
+                  </Tabs>
+
+                  <div className="relative mt-4">
+                    {letter ? (
+                      <Textarea
+                        value={letter}
+                        onChange={(e) => setLetter(e.target.value)}
+                        spellCheck
+                        className="min-h-[420px] max-h-[480px] resize-y rounded-xl border bg-surface p-6 font-mono text-[13px] leading-relaxed text-foreground focus-visible:ring-1 focus-visible:ring-primary"
+                        placeholder={t("ws.letterEmpty")}
+                        readOnly={isFree}
+                      />
+                    ) : (
+                      <div className="max-h-[480px] min-h-[420px] overflow-y-auto rounded-xl border bg-surface p-6 font-mono text-[13px] leading-relaxed whitespace-pre-wrap text-foreground">
+                        <span className="text-muted-foreground font-sans">{t("ws.letterEmpty")}</span>
+                      </div>
+                    )}
+                    {isFree && letter && (
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 rounded-b-xl bg-gradient-to-t from-card via-card/95 to-transparent">
+                        <div className="pointer-events-auto absolute inset-x-0 bottom-4 flex flex-col items-center gap-2 px-4">
+                          <div className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary">
+                            <Lock className="h-3 w-3" /> {t("ws.locked")}
+                          </div>
+                          <Button size="sm" onClick={() => setPaywall(true)} className="bg-primary text-primary-foreground hover:bg-primary-hover">
+                            {t("usage.upgrade")}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  {letter && !isFree && (
+                    <p className="mt-2 text-[11px] text-muted-foreground">{t("ws.editHint")}</p>
+                  )}
+
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-1.5"
+                      onClick={() => { navigator.clipboard.writeText(letter); toast.success(t("common.copied")); }}
+                      disabled={!letter}
+                    >
+                      <Copy className="h-3.5 w-3.5" /> {t("ws.copy")}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="gap-1.5"
+                      disabled={!letter}
+                      onClick={() => {
+                        if (isFree) { setPaywall(true); return; }
+                        try {
+                          downloadCoverLetterPdf({
+                            letter,
+                            applicantName: user?.fullName,
+                            applicantEmail: user?.email,
+                            applicantPhone: user?.profile?.phone,
+                            applicantAddress: user?.profile?.addressLine,
+                            company: job?.company,
+                            role: job?.title,
+                            lang,
+                          });
+                          toast.success(t("ws.downloaded"));
+                        } catch (e) {
+                          toast.error(e instanceof Error ? e.message : "PDF export failed");
+                        }
+                      }}
+                    >
+                      {isFree ? <Lock className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
+                      {t("ws.download")}
+                    </Button>
+                    <div className="ml-auto flex flex-1 gap-2 min-w-[240px]">
+                      <Input placeholder={t("ws.refine")} value={refine} onChange={(e) => setRefine(e.target.value)} className="h-9" />
+                      <Button size="sm" className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover" onClick={generate} disabled={generating}>
+                        <Wand2 className="h-3.5 w-3.5" /> {t("ws.refineBtn")}
                       </Button>
                     </div>
                   </div>
-                )}
+                </Card>
               </div>
-              {letter && !isFree && (
-                <p className="mt-2 text-[11px] text-muted-foreground">{t("ws.editHint")}</p>
-              )}
+            </div>
+          </TabsContent>
 
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-1.5"
-                  onClick={() => { navigator.clipboard.writeText(letter); toast.success(t("common.copied")); }}
-                  disabled={!letter}
-                >
-                  <Copy className="h-3.5 w-3.5" /> {t("ws.copy")}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="gap-1.5"
-                  disabled={!letter}
-                  onClick={() => {
-                    if (isFree) { setPaywall(true); return; }
-                    try {
-                      downloadCoverLetterPdf({
-                        letter,
-                        applicantName: user?.fullName,
-                        applicantEmail: user?.email,
-                        applicantPhone: user?.profile?.phone,
-                        applicantAddress: user?.profile?.addressLine,
-                        company: job?.company,
-                        role: job?.title,
-                        lang,
-                      });
-                      toast.success(t("ws.downloaded"));
-                    } catch (e) {
-                      toast.error(e instanceof Error ? e.message : "PDF export failed");
-                    }
-                  }}
-                >
-                  {isFree ? <Lock className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
-                  {t("ws.download")}
-                </Button>
-                <div className="ml-auto flex flex-1 gap-2 min-w-[240px]">
-                  <Input placeholder={t("ws.refine")} value={refine} onChange={(e) => setRefine(e.target.value)} className="h-9" />
-                  <Button size="sm" className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover" onClick={generate} disabled={generating}>
-                    <Wand2 className="h-3.5 w-3.5" /> {t("ws.refineBtn")}
-                  </Button>
-                </div>
-              </div>
-            </Card>
-          </div>
-        </div>
+          <TabsContent value="translator">
+            <CVTranslatorWorkspace />
+          </TabsContent>
+        </Tabs>
       </div>
 
       <PaywallModal open={paywall} onOpenChange={setPaywall} />

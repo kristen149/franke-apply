@@ -398,3 +398,201 @@ export const generateCoverLetter = createServerFn({ method: "POST" })
       .slice(0, 8000);
     return { letter: cleaned };
   });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 3) CV Translation and Adaptation (English <-> German)
+// ─────────────────────────────────────────────────────────────────────────────
+
+export interface CVStructure {
+  personalInfo: {
+    fullName: string;
+    email: string;
+    phone: string;
+    address: string;
+    website?: string;
+  };
+  professionalSummary: string;
+  workExperience: {
+    company: string;
+    position: string;
+    location?: string;
+    startDate: string;
+    endDate: string;
+    highlights: string[];
+  }[];
+  education: {
+    institution: string;
+    degree: string;
+    location?: string;
+    startDate: string;
+    endDate: string;
+    grade?: string;
+  }[];
+  skills: {
+    category: string;
+    items: string[];
+  }[];
+  languages: {
+    language: string;
+    proficiency: string;
+  }[];
+}
+
+async function extractTextFromPdf(dataBase64: string): Promise<string> {
+  try {
+    const pdfModule = await import("pdf-parse");
+    const buffer = Buffer.from(dataBase64, "base64");
+    
+    // Check if the modern class-based interface (2.x) is present
+    if (pdfModule.PDFParse) {
+      const parser = new pdfModule.PDFParse(new Uint8Array(buffer));
+      const result = await parser.getText();
+      return result.text || "";
+    } else {
+      // Fallback to the classic default function interface (1.x)
+      const pdfParser = (pdfModule as any).default || (pdfModule as any);
+      const result = await pdfParser(buffer);
+      return result.text || "";
+    }
+  } catch (e) {
+    console.error("PDF parse error:", e);
+    throw new Error("Failed to parse PDF text. Please ensure it is a valid PDF.");
+  }
+}
+
+function decodeBase64Text(dataBase64: string): string {
+  try {
+    return atob(dataBase64);
+  } catch {
+    return Buffer.from(dataBase64, "base64").toString("utf8");
+  }
+}
+
+export const translateCv = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => {
+    const v = (input ?? {}) as { file?: unknown; targetLang?: unknown };
+    if (!v.file) {
+      throw new Error("A CV file is required.");
+    }
+    const targetLang = v.targetLang === "DE" ? "DE" : "EN";
+    return {
+      file: fileValidator(v.file),
+      targetLang,
+    };
+  })
+  .handler(async ({ data }): Promise<CVStructure> => {
+    let rawText = "";
+    if (data.file.mimeType === "application/pdf" || /\.pdf$/i.test(data.file.name)) {
+      rawText = await extractTextFromPdf(data.file.data);
+    } else {
+      rawText = decodeBase64Text(data.file.data);
+    }
+
+    if (!rawText.trim()) {
+      throw new Error("Extracted text is empty. Could not read CV content.");
+    }
+
+    const isDE = data.targetLang === "DE";
+
+    const system =
+      "You are an expert resume translator and localization assistant. " +
+      `Translate and adapt the provided unstructured CV text into professional ${isDE ? "German (Deutsch)" : "English"}. ` +
+      `You MUST respond with a valid JSON object matching the following structure: \n` +
+      `{\n` +
+      `  "personalInfo": {\n` +
+      `    "fullName": "Candidate full name",\n` +
+      `    "email": "Candidate email",\n` +
+      `    "phone": "Candidate phone",\n` +
+      `    "address": "Candidate address",\n` +
+      `    "website": "Candidate website URL or empty string"\n` +
+      `  },\n` +
+      `  "professionalSummary": "A concise professional summary aligned with target market standard (Lebenslauf style for German, Resume style for English)",\n` +
+      `  "workExperience": [\n` +
+      `    {\n` +
+      `      "company": "Company Name",\n` +
+      `      "position": "Job Title",\n` +
+      `      "location": "Location or empty string",\n` +
+      `      "startDate": "Start date (e.g. Month Year)",\n` +
+      `      "endDate": "End date (e.g. Month Year or Present/Heute)",\n` +
+      `      "highlights": ["Key achievement or bullet point (3-5 items maximum)"]\n` +
+      `    }\n` +
+      `  ],\n` +
+      `  "education": [\n` +
+      `    {\n` +
+      `      "institution": "University / school name",\n` +
+      `      "degree": "Degree name / Field of study",\n` +
+      `      "location": "Location or empty string",\n` +
+      `      "startDate": "Start date",\n` +
+      `      "endDate": "End date",\n` +
+      `      "grade": "Grade / GPA or empty string"\n` +
+      `    }\n` +
+      `  ],\n` +
+      `  "skills": [\n` +
+      `    {\n` +
+      `      "category": "Skill category (e.g. Tech Stack, Languages, Tools)",\n` +
+      `      "items": ["Skill item"]\n` +
+      `    }\n` +
+      `  ],\n` +
+      `  "languages": [\n` +
+      `    {\n` +
+      `      "language": "Language name",\n` +
+      `      "proficiency": "Proficiency level (e.g. Native / Fluent / B2)"\n` +
+      `    }\n` +
+      `  ]\n` +
+      `}\n\n` +
+      `Tone & Translation Standards:\n` +
+      (isDE
+        ? `- Translate the CV into German (Deutsch). Adapt titles, terms, and descriptions to German recruitment standards (Lebenslauf conventions). Use professional terminology. Use "Heute" for current jobs.\n`
+        : `- Translate the CV into English. Adapt terms and descriptions to standard English Resume conventions. Start job bullet points with strong active verbs (e.g. "implemented", "managed"). Use "Present" for current jobs.\n`) +
+      `- Strictly preserve factual information like dates, grades, company names, and university names. Do NOT invent or assume any qualifications, credentials, or metrics. If details like website or grade are not present in the CV text, set them to empty strings. Do not write markdown blocks or text outside the JSON output.`;
+
+    const mistralApiKey = process.env.MISTRAL_API_KEY || process.env.VITE_MISTRAL_API_KEY;
+
+    let rawResponse = "";
+
+    // Prioritize Mistral AI if key is configured
+    if (mistralApiKey) {
+      try {
+        const url = "https://api.mistral.ai/v1/chat/completions";
+        const res = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${mistralApiKey}`,
+          },
+          body: JSON.stringify({
+            model: "mistral-large-latest",
+            messages: [
+              { role: "system", content: system },
+              { role: "user", content: `Here is the raw CV text to translate/adapt:\n\n${rawText}` }
+            ],
+            response_format: { type: "json_object" },
+          }),
+        });
+
+        if (!res.ok) {
+          const text = await res.text().catch(() => "");
+          throw new Error(`Mistral API ${res.status}: ${text.slice(0, 250)}`);
+        }
+
+        const json = await res.json() as any;
+        rawResponse = json.choices?.[0]?.message?.content || "";
+      } catch (e) {
+        console.error("Mistral CV translate error, falling back to callGateway:", e);
+        // Fall back if Mistral fails
+        rawResponse = await callGateway([
+          { role: "system", content: system },
+          { role: "user", content: `Here is the raw CV text to translate/adapt:\n\n${rawText}` },
+        ]);
+      }
+    } else {
+      // Use general callGateway if Mistral key is not present
+      rawResponse = await callGateway([
+        { role: "system", content: system },
+        { role: "user", content: `Here is the raw CV text to translate/adapt:\n\n${rawText}` },
+      ]);
+    }
+
+    const parsed = safeParse<CVStructure>(rawResponse);
+    return parsed;
+  });

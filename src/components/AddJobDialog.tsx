@@ -15,15 +15,24 @@ export function AddJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   const { t } = useI18n();
   const { addJob } = useJobs();
   const runExtract = useServerFn(extractJobFromUrl);
-  const [form, setForm] = useState({ company: "", title: "", url: "", description: "" });
+  const [form, setForm] = useState({ company: "", title: "", url: "", description: "", recruiterName: "", recruiterEmail: "", recruiterPhone: "" });
   const [fetching, setFetching] = useState(false);
 
-  const reset = () => setForm({ company: "", title: "", url: "", description: "" });
+  const reset = () => setForm({ company: "", title: "", url: "", description: "", recruiterName: "", recruiterEmail: "", recruiterPhone: "" });
 
   const submit = () => {
     if (!form.title.trim()) return;
     try {
-      addJob({ ...form, status: "Wishlist" });
+      addJob({
+        company: form.company,
+        title: form.title,
+        url: form.url,
+        description: form.description,
+        status: "Wishlist",
+        interviewerName: form.recruiterName || undefined,
+        interviewerEmail: form.recruiterEmail || undefined,
+        interviewerPhone: form.recruiterPhone || undefined,
+      });
       toast.success(t("common.added"));
       reset();
       onOpenChange(false);
@@ -46,6 +55,9 @@ export function AddJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
         company: result.company || f.company,
         title: result.title || f.title,
         description: result.description || f.description,
+        recruiterName: result.recruiterName || f.recruiterName,
+        recruiterEmail: result.recruiterEmail || f.recruiterEmail,
+        recruiterPhone: result.recruiterPhone || f.recruiterPhone,
       }));
       toast.success(t("addjob.fetched"));
     } catch (err) {
@@ -72,7 +84,7 @@ export function AddJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
               <Input
                 value={form.url}
                 onChange={(e) => setForm({ ...form, url: e.target.value })}
-                placeholder="https://linkedin.com/jobs/view/…"
+                placeholder="https://www.xing.com/jobs/…"
                 disabled={fetching}
               />
               <Button

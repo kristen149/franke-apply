@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Building2, ExternalLink, Sparkles, Trash2, MapPin, Mail, Phone, Linkedin, Pencil, Check, X, UserPlus, Video, CalendarClock } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -46,6 +46,9 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
     };
   });
 
+  const [editingDescription, setEditingDescription] = useState(false);
+  const [descriptionDraft, setDescriptionDraft] = useState(() => job?.description ?? "");
+
   useEffect(() => {
     if (job) {
       setDraft(emptyDraft(job));
@@ -58,6 +61,8 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
         interviewTime: time,
       });
       setEditingInterview(false);
+      setDescriptionDraft(job.description ?? "");
+      setEditingDescription(false);
     }
   }, [job?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -148,6 +153,12 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
     }
   };
 
+  const saveDescription = () => {
+    updateJob(job.id, { description: descriptionDraft });
+    toast.success(t("jobdetail.descriptionSaved"));
+    setEditingDescription(false);
+  };
+
   const profileLabel = (url?: string) => {
     if (!url) return "";
     const lower = url.toLowerCase();
@@ -221,7 +232,17 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
                   </Field>
                   <Field label={t("jobdetail.fEmail")}>
                     <Input type="email" inputMode="email" value={draft.interviewerEmail} maxLength={200}
-                      onChange={(e) => setDraft({ ...draft, interviewerEmail: e.target.value })}
+                      onChange={(e) => {
+                        const email = e.target.value;
+                        const updates: Partial<ContactDraft> = { interviewerEmail: email };
+                        const GENERIC = /^(?:info|jobs?|career|careers|recruiting|recruitment|bewerbung|hr|talent|apply|contact|hello|mail|post|noreply|no-reply|office|team|support|service|personal|personalabteilung|hrbp)$/i;
+                        const local = email.split("@")[0].replace(/[._\-]+/g, ".").toLowerCase();
+                        const parts = local.split(".").filter((p) => /^[a-zäöüß]{2,}$/i.test(p) && !GENERIC.test(p));
+                        if (parts.length >= 2) {
+                          updates.interviewerName = parts.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(" ");
+                        }
+                        setDraft({ ...draft, ...updates });
+                      }}
                       placeholder="m.schmidt@company.com" />
                   </Field>
                   <Field label={t("jobdetail.fPhone")}>
@@ -333,7 +354,18 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
                     value={interviewDraft.interviewInviteEmail}
                     maxLength={10000}
                     rows={8}
-                    onChange={(e) => setInterviewDraft({ ...interviewDraft, interviewInviteEmail: e.target.value })}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setInterviewDraft({ ...interviewDraft, interviewInviteEmail: val });
+                      const found = parseContactFromInvite(val);
+                      const patch: Partial<ContactDraft> = {};
+                      if (found.name && !job.interviewerName) patch.interviewerName = found.name;
+                      if (found.email && !job.interviewerEmail) patch.interviewerEmail = found.email;
+                      if (Object.keys(patch).length > 0) {
+                        updateJob(job.id, patch);
+                        setDraft((d) => ({ ...d, ...patch }));
+                      }
+                    }}
                     placeholder={t("jobdetail.invitePlaceholder")}
                   />
                 </Field>
@@ -387,30 +419,76 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
 
 
 
-          <section>
-            <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              {t("jobdetail.description")}
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between sm:items-center">
+            <Button variant="ghost" onClick={handleDelete} className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive">
+              <Trash2 className="h-4 w-4" /> {t("jobdetail.delete")}
+            </Button>
+            <Button
+              onClick={() => {
+                onOpenChange(false);
+                navigate({ to: "/workstation", search: { jobId: job.id } as never });
+              }}
+              className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover w-full sm:w-auto"
+            >
+              <Sparkles className="h-4 w-4" /> {t("kanban.openWorkstation")}
+            </Button>
+          </div>
+
+          <section className="border-t pt-4">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {t("jobdetail.description")}
+              </div>
+              {!editingDescription && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-7 gap-1.5 text-xs text-primary hover:text-primary-hover"
+                  onClick={() => setEditingDescription(true)}
+                >
+                  <Pencil className="h-3 w-3" />
+                  {t("jobdetail.editDescription")}
+                </Button>
+              )}
             </div>
-            <div className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">
-              {job.description?.trim() || t("jobdetail.noDescription")}
-            </div>
+
+            {editingDescription ? (
+              <div className="space-y-3">
+                <Textarea
+                  value={descriptionDraft}
+                  onChange={(e) => setDescriptionDraft(e.target.value)}
+                  rows={8}
+                  placeholder={t("ws.jdPlaceholder")}
+                  className="w-full text-sm leading-relaxed"
+                />
+                <div className="flex justify-end gap-2">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="gap-1.5"
+                    onClick={() => {
+                      setDescriptionDraft(job.description ?? "");
+                      setEditingDescription(false);
+                    }}
+                  >
+                    <X className="h-3.5 w-3.5" /> {t("common.cancel")}
+                  </Button>
+                  <Button
+                    size="sm"
+                    className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
+                    onClick={saveDescription}
+                  >
+                    <Check className="h-3.5 w-3.5" /> {t("common.save")}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-foreground/85">
+                {job.description?.trim() || t("jobdetail.noDescription")}
+              </div>
+            )}
           </section>
         </div>
-
-        <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-          <Button variant="ghost" onClick={handleDelete} className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive">
-            <Trash2 className="h-4 w-4" /> {t("jobdetail.delete")}
-          </Button>
-          <Button
-            onClick={() => {
-              onOpenChange(false);
-              navigate({ to: "/workstation", search: { jobId: job.id } as never });
-            }}
-            className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
-          >
-            <Sparkles className="h-4 w-4" /> {t("kanban.openWorkstation")}
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
@@ -423,6 +501,25 @@ function Field({ label, children, className }: { label: string; children: React.
       <div className="mt-1">{children}</div>
     </div>
   );
+}
+
+function parseContactFromInvite(text: string): { name?: string; email?: string } {
+  const emailM = /[\w.+%-]+@[\w.-]+\.[a-z]{2,}/i.exec(text);
+  const email = emailM?.[0];
+  const GENERIC = /^(?:info|jobs?|career|careers|recruiting|recruitment|bewerbung|hr|talent|apply|contact|hello|mail|post|noreply|no-reply|office|team|support|service|personal|personalabteilung|hrbp)$/i;
+  let name: string | undefined;
+  const keywordM = /(?:Ansprechpartner(?:in)?|Kontaktperson|Ihr\s+Kontakt|Contact\s*(?:Person)?|Recruiter|Talent\s+Acquisition|HR\s*(?:Contact|Manager)?|Von|From)[:\s]+/i.exec(text);
+  if (keywordM) {
+    const after = text.slice(keywordM.index + keywordM[0].length);
+    const nameCapture = /^((?:(?:Dr|Prof|Hr|Fr)\.\s+)?[A-ZÄÖÜ][a-zäöüß\w]+(?: [A-ZÄÖÜ][a-zäöüß\w]+){1,3})/.exec(after);
+    name = nameCapture?.[1]?.trim();
+  }
+  if (!name && email) {
+    const local = email.split("@")[0].replace(/[._-]+/g, ".").toLowerCase();
+    const parts = local.split(".").filter((p) => /^[a-zäöüß]{2,}$/i.test(p) && !GENERIC.test(p));
+    if (parts.length >= 2) name = parts.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(" ");
+  }
+  return { name: name || undefined, email: email || undefined };
 }
 
 // "YYYY-MM-DDTHH:mm" in local time for <input type="datetime-local">

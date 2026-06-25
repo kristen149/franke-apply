@@ -1,6 +1,6 @@
 import { useState, type DragEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { Sparkles, Building2, CalendarClock } from "lucide-react";
+import { Sparkles, Building2, CalendarClock, Send } from "lucide-react";
 import { type Job, type JobStatus, useJobs } from "@/lib/jobs";
 import { useI18n } from "@/lib/i18n";
 import { JobDetailDialog } from "./JobDetailDialog";
@@ -31,7 +31,14 @@ export function KanbanBoard({ search }: { search: string }) {
   const onDrop = (e: DragEvent, status: JobStatus) => {
     e.preventDefault();
     const id = e.dataTransfer.getData("text/plain");
-    if (id) updateJob(id, { status });
+    if (id) {
+      const patch: Partial<Parameters<typeof updateJob>[1]> = { status };
+      if (status === "Applied") {
+        const job = jobs.find((j) => j.id === id);
+        if (!job?.appliedAt) patch.appliedAt = new Date().toISOString();
+      }
+      updateJob(id, patch);
+    }
     setDragOver(null);
   };
 
@@ -119,6 +126,11 @@ function JobCard({
           {job.description && (
             <p className="mt-1.5 line-clamp-2 text-xs text-muted-foreground">{job.description}</p>
           )}
+          {job.appliedAt && (
+            <div className="mt-2 inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+              <Send className="h-3 w-3" /> {formatAppliedDate(job.appliedAt)}
+            </div>
+          )}
           {job.interviewAt && (
             <div className="mt-2 inline-flex items-center gap-1 rounded-md bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary">
               <CalendarClock className="h-3 w-3" /> {formatKanbanInterview(job.interviewAt)}
@@ -140,6 +152,12 @@ function JobCard({
       </div>
     </div>
   );
+}
+
+function formatAppliedDate(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
 
 function formatKanbanInterview(iso: string): string {
