@@ -1,5 +1,5 @@
 export function PaymentTestModeBanner() {
-  const isSandbox = import.meta.env.DEV || import.meta.env.VITE_PAYPAL_CLIENT_ID === "sb" || !import.meta.env.VITE_PAYPAL_CLIENT_ID;
+  const isSandbox = import.meta.env.VITE_PAYPAL_CLIENT_ID === "sb" || !import.meta.env.VITE_PAYPAL_CLIENT_ID;
   if (!isSandbox) return null;
 
   return (
