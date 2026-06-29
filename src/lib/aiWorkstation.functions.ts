@@ -305,29 +305,29 @@ export const analyzeAts = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<AtsResult> => {
     const isDE = data.lang === "DE";
     const system =
-      "You are an ATS (Applicant Tracking System) analyzer. " +
-      "Compare a candidate's résumé against a job description and produce a strict, evidence-based match score. " +
+      "You are a strict Applicant Tracking System (ATS) matching algorithm. " +
+      "Compare the candidate's résumé against the job description and produce an evidence-based match score (0-100). " +
+      "CRITICAL EVALUATION RULES: " +
+      "1) Evaluate ONLY skills, experience, and tools explicitly stated in the RÉSUMÉ text. Never assume or fabricate candidate skills. " +
+      "2) If the résumé lacks required qualifications, technologies, or experience asked for in the job description, heavily deduct points from the score. " +
+      "3) If the résumé is empty or unmatched, return a low score (0-35%). " +
       'Return ONLY valid JSON of the shape: {"score": number 0-100, "matched": string[], "missing": string[], "summary": string}. ' +
       'matched = key skills/keywords found in BOTH résumé and JD (max 12, deduplicated). ' +
       'missing = important skills/keywords required by the JD but absent from the résumé (max 10). ' +
-      `summary = 2-3 concise sentences of advice written in ${isDE ? "GERMAN (Deutsch)" : "ENGLISH"}. No prose outside JSON.`;
+      `summary = 2-3 concise sentences of objective feedback written in ${isDE ? "GERMAN (Deutsch)" : "ENGLISH"}. No prose outside JSON.`;
+
+    let resumeText = "";
+    if (data.resume.mimeType === "application/pdf" || /\.pdf$/i.test(data.resume.name)) {
+      resumeText = await extractTextFromPdf(data.resume.data);
+    } else {
+      resumeText = decodeBase64Text(data.resume.data);
+    }
 
     const mistralApiKey = process.env.MISTRAL_API_KEY || process.env.VITE_MISTRAL_API_KEY;
     let raw = "";
 
-    if (mistralApiKey) {
+    if (mistralApiKey && resumeText.trim().length > 20) {
       try {
-        let resumeText = "";
-        if (data.resume.mimeType === "application/pdf" || /\.pdf$/i.test(data.resume.name)) {
-          resumeText = await extractTextFromPdf(data.resume.data);
-        } else {
-          resumeText = decodeBase64Text(data.resume.data);
-        }
-
-        if (!resumeText.trim()) {
-          throw new Error("PDF text extraction empty or failed, forcing callGateway native AI fallback.");
-        }
-
         const url = "https://api.mistral.ai/v1/chat/completions";
         const res = await fetch(url, {
           method: "POST",
@@ -353,25 +353,23 @@ export const analyzeAts = createServerFn({ method: "POST" })
         const json = await res.json() as any;
         raw = json.choices?.[0]?.message?.content || "";
       } catch (e) {
-        console.error("Mistral / PDF ATS analysis error, falling back to callGateway:", e);
-        const userParts: ContentPart[] = [
-          ...buildFilePart(data.resume, "RÉSUMÉ"),
-          { type: "text", text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` },
-        ];
+        console.error("Mistral ATS analysis error, falling back to callGateway:", e);
+        const userContent: ContentPart[] = resumeText.trim().length > 20
+          ? [{ type: "text", text: `RÉSUMÉ:\n${resumeText}\n\nJOB DESCRIPTION:\n${data.jobDescription}` }]
+          : [...buildFilePart(data.resume, "RÉSUMÉ"), { type: "text", text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` }];
         raw = await callGateway([
           { role: "system", content: system },
-          { role: "user", content: userParts },
+          { role: "user", content: userContent },
         ]);
       }
     } else {
-      const userParts: ContentPart[] = [
-        ...buildFilePart(data.resume, "RÉSUMÉ"),
-        { type: "text", text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` },
-      ];
+      const userContent: ContentPart[] = resumeText.trim().length > 20
+        ? [{ type: "text", text: `RÉSUMÉ:\n${resumeText}\n\nJOB DESCRIPTION:\n${data.jobDescription}` }]
+        : [...buildFilePart(data.resume, "RÉSUMÉ"), { type: "text", text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` }];
 
       raw = await callGateway([
         { role: "system", content: system },
-        { role: "user", content: userParts },
+        { role: "user", content: userContent },
       ]);
     }
     const parsed = safeParse<AtsResult>(raw);
@@ -844,23 +842,38 @@ export interface CVStructure {
 }
 
 async function extractTextFromPdf(dataBase64: string): Promise<string> {
+  const buffer = Buffer.from(dataBase64, "base64");
   try {
     const pdfModule = await import("pdf-parse");
-    const buffer = Buffer.from(dataBase64, "base64");
-    
-    // Check if the modern class-based interface (2.x) is present
+    let text = "";
     if (pdfModule.PDFParse) {
       const parser = new pdfModule.PDFParse(new Uint8Array(buffer));
       const result = await parser.getText();
-      return result.text || "";
+      text = result.text || "";
     } else {
-      // Fallback to the classic default function interface (1.x)
       const pdfParser = (pdfModule as any).default || (pdfModule as any);
       const result = await pdfParser(buffer);
-      return result.text || "";
+      text = result.text || "";
     }
+    if (text.trim().length > 20) return text;
   } catch (e) {
     console.warn("pdf-parse error in production serverless environment:", e);
+  }
+
+  // Fallback text extraction for serverless environments where pdf-parse binary dependencies fail
+  try {
+    const raw = buffer.toString("binary");
+    const matches = raw.match(/\(([^()\\]|\\[\s\S])*\)\s*T[jJ]/g) || [];
+    const extracted = matches
+      .map((m) => m.replace(/^\(/, "").replace(/\)\s*T[jJ]$/, "").replace(/\\([()])/g, "$1"))
+      .filter((s) => s.trim().length > 1)
+      .join(" ");
+    if (extracted.trim().length > 30) return extracted;
+
+    const printable = raw.replace(/[^\x20-\x7E\n\r\t]/g, " ");
+    const words = printable.split(/\s+/).filter((w) => w.length > 2 && /[a-zA-Z]/.test(w));
+    return words.join(" ").slice(0, 15000);
+  } catch {
     return "";
   }
 }
