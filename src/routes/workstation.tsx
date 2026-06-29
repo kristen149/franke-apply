@@ -5,7 +5,7 @@ import { z } from "zod";
 import {
   ArrowLeft, Upload, FileText, Sparkles, Copy, Download, Loader2, SearchAlert, Info,
   UserSearch, CheckCircle2, AlertCircle, Wand2, Lock, X, Pencil,
-  Plus, Trash, Printer, UploadCloud, Globe, Palette, Layout, User, ExternalLink, BookOpen, TrendingUp
+  Plus, Trash, Printer, UploadCloud, Globe, Palette, Layout, User, ExternalLink, BookOpen, TrendingUp, Bug, Code
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,8 +19,8 @@ import { useAuth } from "@/lib/auth";
 import { useJobs, ATS_FREE_LIMIT } from "@/lib/jobs";
 import { supabase } from "@/lib/supabase";
 import {
-  analyzeAts, suggestCourses, generateCoverLetter, translateCv, estimateSalary,
-  type UploadedFile, type AtsResult, type CVStructure, type CourseRec, type SalaryResult
+  analyzeAts, suggestCourses, generateCoverLetter, translateCv, estimateSalary, debugAtsParser,
+  type UploadedFile, type AtsResult, type CVStructure, type CourseRec, type SalaryResult, type AtsDebugResult
 } from "@/lib/aiWorkstation.functions";
 import { buildCourseUrl } from "@/lib/courseRecommendations";
 import { downloadCoverLetterPdf } from "@/lib/coverLetterPdf";
@@ -197,6 +197,9 @@ function WorkstationPage() {
   const [activeTab, setActiveTab] = useState<"coverletter" | "translator">("coverletter");
   const [editingContact, setEditingContact] = useState(false);
   const [contactDraft, setContactDraft] = useState({ name: "", email: "", phone: "" });
+  const [debugData, setDebugData] = useState<AtsDebugResult | null>(null);
+  const [debugLoading, setDebugLoading] = useState(false);
+  const [showDebugModal, setShowDebugModal] = useState(false);
   const isFree = user?.plan === "free";
 
   const openContactEdit = () => {
@@ -222,6 +225,22 @@ function WorkstationPage() {
   const runSuggestCourses = useServerFn(suggestCourses);
   const runGenerate = useServerFn(generateCoverLetter);
   const runEstimateSalary = useServerFn(estimateSalary);
+  const runDebugAts = useServerFn(debugAtsParser);
+
+  const handleRunDebug = async () => {
+    if (!resume) { toast.error("Please upload a resume file first."); return; }
+    setDebugLoading(true);
+    setShowDebugModal(true);
+    setDebugData(null);
+    try {
+      const res = await runDebugAts({ data: { resume, jobDescription: jd.trim() || "Sample Job Description", lang } });
+      setDebugData(res);
+    } catch (e: any) {
+      toast.error(e?.message || "Debug execution failed");
+    } finally {
+      setDebugLoading(false);
+    }
+  };
 
   useEffect(() => {
     setJd(job?.description ?? "");
@@ -557,9 +576,14 @@ function WorkstationPage() {
                   {!ats && !analyzing ? (
                     <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-surface p-6 text-center">
                       <p className="text-sm text-muted-foreground">{t("ws.atsEmpty")}</p>
-                      <Button data-tour="run-ats-btn" size="sm" onClick={analyze} disabled={!resume || !jd.trim()} className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover">
-                        <Sparkles className="h-3.5 w-3.5" /> {t("ws.runAts")}
-                      </Button>
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        <Button data-tour="run-ats-btn" size="sm" onClick={analyze} disabled={!resume || !jd.trim()} className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover">
+                          <Sparkles className="h-3.5 w-3.5" /> {t("ws.runAts")}
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={handleRunDebug} disabled={!resume} className="gap-1.5 text-xs border-dashed border-amber-500/50 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10">
+                          <Bug className="h-3.5 w-3.5" /> Inspect ATS Debug Log
+                        </Button>
+                      </div>
                       {isFree && (
                         <p className="text-[11px] text-muted-foreground">
                           {Math.max(0, freeLimit - atsUsed)} of {freeLimit} free analyses remaining
@@ -740,7 +764,10 @@ function WorkstationPage() {
                           )}
                         </div>
                       )}
-                      <div className="mt-4 flex justify-end">
+                      <div className="mt-4 flex items-center justify-end gap-2">
+                        <Button size="sm" variant="ghost" onClick={handleRunDebug} disabled={!resume} className="gap-1.5 text-xs text-amber-600 dark:text-amber-400 hover:bg-amber-500/10">
+                          <Bug className="h-3.5 w-3.5" /> Inspect Debug Log
+                        </Button>
                         <Button size="sm" variant="ghost" onClick={analyze} disabled={analyzing} className="gap-1.5 text-xs text-muted-foreground hover:text-foreground">
                           <Wand2 className="h-3.5 w-3.5" /> {t("ws.atsRecalc")}
                         </Button>
@@ -936,6 +963,102 @@ function WorkstationPage() {
       </div>
 
       <PaywallModal open={paywall} onOpenChange={setPaywall} />
+
+      {showDebugModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 overflow-y-auto">
+          <div className="relative w-full max-w-3xl rounded-2xl bg-card border border-border p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b pb-3">
+              <div className="flex items-center gap-2">
+                <Bug className="h-5 w-5 text-amber-500" />
+                <h2 className="text-base font-bold text-foreground">ATS Production Telemetry & Debug Log</h2>
+              </div>
+              <button onClick={() => setShowDebugModal(false)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {debugLoading ? (
+              <div className="flex flex-col items-center justify-center py-12 space-y-3">
+                <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                <p className="text-sm text-muted-foreground font-medium">Running live serverless PDF diagnostics...</p>
+              </div>
+            ) : debugData ? (
+              <div className="space-y-4 text-xs font-mono">
+                {/* File Meta */}
+                <div className="rounded-xl border bg-surface p-3 space-y-1">
+                  <span className="font-bold text-foreground">1. Uploaded File Metadata</span>
+                  <div className="grid grid-cols-2 gap-2 text-muted-foreground pt-1">
+                    <div>Filename: <span className="text-foreground font-semibold">{debugData.fileMeta.name}</span></div>
+                    <div>MIME Type: <span className="text-foreground font-semibold">{debugData.fileMeta.mimeType}</span></div>
+                    <div>Byte Size: <span className="text-foreground font-semibold">{debugData.fileMeta.byteSize} bytes</span></div>
+                    <div>Base64 Length: <span className="text-foreground font-semibold">{debugData.fileMeta.base64Length} chars</span></div>
+                  </div>
+                </div>
+
+                {/* PDF Parse Result */}
+                <div className={`rounded-xl border p-3 space-y-1 ${debugData.pdfParseResult.status === "success" ? "bg-emerald-500/10 border-emerald-500/30" : "bg-amber-500/10 border-amber-500/30"}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-foreground">2. Production `pdf-parse` Execution Status</span>
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${debugData.pdfParseResult.status === "success" ? "bg-emerald-500 text-white" : "bg-amber-500 text-white"}`}>
+                      {debugData.pdfParseResult.status}
+                    </span>
+                  </div>
+                  {debugData.pdfParseResult.error && (
+                    <p className="text-destructive font-sans text-xs pt-1">Error: {debugData.pdfParseResult.error}</p>
+                  )}
+                  <p className="text-muted-foreground pt-1">Extracted Text Length: <span className="font-bold text-foreground">{debugData.pdfParseResult.textLength} characters</span></p>
+                  {debugData.pdfParseResult.sample && (
+                    <div className="mt-2 rounded bg-background/80 p-2 text-[11px] max-h-24 overflow-y-auto whitespace-pre-wrap text-foreground/80 border">
+                      {debugData.pdfParseResult.sample}...
+                    </div>
+                  )}
+                </div>
+
+                {/* Fallback Result */}
+                <div className="rounded-xl border bg-surface p-3 space-y-1">
+                  <span className="font-bold text-foreground">3. Serverless Fallback Extractor</span>
+                  <p className="text-muted-foreground">Extracted Text Length: <span className="font-bold text-foreground">{debugData.fallbackResult.textLength} characters</span></p>
+                  {debugData.fallbackResult.sample && (
+                    <div className="mt-2 rounded bg-background p-2 text-[11px] max-h-24 overflow-y-auto whitespace-pre-wrap text-foreground/80 border">
+                      {debugData.fallbackResult.sample}...
+                    </div>
+                  )}
+                </div>
+
+                {/* Provider & AI Execution */}
+                <div className="rounded-xl border bg-surface p-3 space-y-2">
+                  <span className="font-bold text-foreground">4. AI Provider & Prompt Telemetry</span>
+                  <div className="text-muted-foreground">Selected Text Length: <span className="font-bold text-foreground">{debugData.selectedTextLength} characters</span></div>
+                  <div className="text-muted-foreground">Active Provider Used: <span className="font-bold text-primary">{debugData.providerUsed}</span></div>
+                  <div>
+                    <p className="text-muted-foreground font-semibold">User Prompt Snippet Sent to AI:</p>
+                    <div className="mt-1 rounded bg-background p-2 text-[11px] max-h-28 overflow-y-auto whitespace-pre-wrap text-foreground/80 border">
+                      {debugData.promptSent.userSnippet}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Raw AI Response */}
+                <div className="rounded-xl border bg-surface p-3 space-y-2">
+                  <span className="font-bold text-foreground">5. Raw Unparsed AI Output</span>
+                  <div className="rounded bg-background p-2 text-[11px] max-h-36 overflow-y-auto whitespace-pre-wrap text-foreground/90 font-mono border">
+                    {debugData.rawAiResponse || "<empty response>"}
+                  </div>
+                  {debugData.parsedResult && (
+                    <div className="mt-2 pt-2 border-t text-muted-foreground">
+                      Parsed Score: <span className="font-bold text-foreground">{debugData.parsedResult.score}%</span> | Matched: {debugData.parsedResult.matched.length} | Missing: {debugData.parsedResult.missing.length}
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : null}
+
+            <div className="flex justify-end pt-2">
+              <Button size="sm" onClick={() => setShowDebugModal(false)}>Close Inspector</Button>
+            </div>
+          </div>
+        </div>
+      )}
     </AppShell>
   );
 }

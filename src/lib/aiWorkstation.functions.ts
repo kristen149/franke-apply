@@ -381,6 +381,156 @@ export const analyzeAts = createServerFn({ method: "POST" })
     };
   });
 
+export type AtsDebugResult = {
+  fileMeta: { name: string; mimeType: string; byteSize: number; base64Length: number };
+  pdfParseResult: { status: "success" | "empty" | "error"; error?: string; textLength: number; sample: string };
+  fallbackResult: { textLength: number; sample: string };
+  selectedTextLength: number;
+  selectedTextSample: string;
+  providerUsed: string;
+  promptSent: { system: string; userSnippet: string };
+  rawAiResponse: string;
+  parsedResult: AtsResult | null;
+  parseError?: string;
+};
+
+export const debugAtsParser = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => {
+    const v = (input ?? {}) as { resume?: unknown; jobDescription?: unknown; lang?: unknown };
+    return {
+      resume: fileValidator(v.resume),
+      jobDescription: typeof v.jobDescription === "string" ? v.jobDescription.trim().slice(0, 12000) : "Sample Job Description",
+      lang: (v.lang === "DE" ? "DE" : "EN") as "EN" | "DE",
+    };
+  })
+  .handler(async ({ data }): Promise<AtsDebugResult> => {
+    const buffer = Buffer.from(data.resume.data, "base64");
+    const fileMeta = {
+      name: data.resume.name,
+      mimeType: data.resume.mimeType,
+      byteSize: buffer.length,
+      base64Length: data.resume.data.length,
+    };
+
+    let pdfParseStatus: "success" | "empty" | "error" = "empty";
+    let pdfParseError: string | undefined = undefined;
+    let pdfParseText = "";
+
+    try {
+      const pdfModule = await import("pdf-parse");
+      if (pdfModule.PDFParse) {
+        const parser = new pdfModule.PDFParse(new Uint8Array(buffer));
+        const res = await parser.getText();
+        pdfParseText = res.text || "";
+      } else {
+        const pdfParser = (pdfModule as any).default || (pdfModule as any);
+        const res = await pdfParser(buffer);
+        pdfParseText = res.text || "";
+      }
+      pdfParseStatus = pdfParseText.trim().length > 20 ? "success" : "empty";
+    } catch (e: any) {
+      pdfParseStatus = "error";
+      pdfParseError = String(e?.message || e);
+    }
+
+    let fallbackText = "";
+    try {
+      const raw = buffer.toString("binary");
+      const matches = raw.match(/\(([^()\\]|\\[\s\S])*\)\s*T[jJ]/g) || [];
+      const extracted = matches
+        .map((m) => m.replace(/^\(/, "").replace(/\)\s*T[jJ]$/, "").replace(/\\([()])/g, "$1"))
+        .filter((s) => s.trim().length > 1)
+        .join(" ");
+      if (extracted.trim().length > 30) {
+        fallbackText = extracted;
+      } else {
+        const printable = raw.replace(/[^\x20-\x7E\n\r\t]/g, " ");
+        const words = printable.split(/\s+/).filter((w) => w.length > 2 && /[a-zA-Z]/.test(w));
+        fallbackText = words.join(" ").slice(0, 15000);
+      }
+    } catch {
+      fallbackText = "";
+    }
+
+    const selectedText = pdfParseText.trim().length > 20 ? pdfParseText : fallbackText;
+
+    const isDE = data.lang === "DE";
+    const system =
+      "You are a strict Applicant Tracking System (ATS) matching algorithm. " +
+      "Compare the candidate's résumé against the job description and produce an evidence-based match score (0-100). " +
+      "CRITICAL EVALUATION RULES: " +
+      "1) Evaluate ONLY skills, experience, and tools explicitly stated in the RÉSUMÉ text. Never assume or fabricate candidate skills. " +
+      "2) If the résumé lacks required qualifications, technologies, or experience asked for in the job description, heavily deduct points from the score. " +
+      "3) If the résumé is empty or unmatched, return a low score (0-35%). " +
+      'Return ONLY valid JSON of the shape: {"score": number 0-100, "matched": string[], "missing": string[], "summary": string}. ' +
+      'matched = key skills/keywords found in BOTH résumé and JD (max 12, deduplicated). ' +
+      'missing = important skills/keywords required by the JD but absent from the résumé (max 10). ' +
+      `summary = 2-3 concise sentences of objective feedback written in ${isDE ? "GERMAN (Deutsch)" : "ENGLISH"}. No prose outside JSON.`;
+
+    const userMessage = `RÉSUMÉ:\n${selectedText}\n\nJOB DESCRIPTION:\n${data.jobDescription}`;
+    const mistralApiKey = process.env.MISTRAL_API_KEY || process.env.VITE_MISTRAL_API_KEY;
+    let providerUsed = "Mistral AI";
+    let rawAiResponse = "";
+
+    if (mistralApiKey && selectedText.trim().length > 20) {
+      try {
+        const res = await fetch("https://api.mistral.ai/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${mistralApiKey}` },
+          body: JSON.stringify({
+            model: "mistral-small-latest",
+            messages: [{ role: "system", content: system }, { role: "user", content: userMessage }],
+            response_format: { type: "json_object" },
+          }),
+        });
+        if (!res.ok) throw new Error(`Mistral HTTP ${res.status}`);
+        const json = await res.json() as any;
+        rawAiResponse = json.choices?.[0]?.message?.content || "";
+      } catch {
+        providerUsed = "callGateway (Fallback)";
+        rawAiResponse = await callGateway([{ role: "system", content: system }, { role: "user", content: userMessage }]);
+      }
+    } else {
+      providerUsed = "callGateway (Native File/Fallback)";
+      rawAiResponse = await callGateway([
+        { role: "system", content: system },
+        { role: "user", content: selectedText.trim().length > 20 ? userMessage : [...buildFilePart(data.resume, "RÉSUMÉ"), { type: "text", text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` }] },
+      ]);
+    }
+
+    let parsedResult: AtsResult | null = null;
+    let parseError: string | undefined = undefined;
+    try {
+      parsedResult = safeParse<AtsResult>(rawAiResponse);
+    } catch (e: any) {
+      parseError = String(e?.message || e);
+    }
+
+    return {
+      fileMeta,
+      pdfParseResult: {
+        status: pdfParseStatus,
+        error: pdfParseError,
+        textLength: pdfParseText.length,
+        sample: pdfParseText.slice(0, 400),
+      },
+      fallbackResult: {
+        textLength: fallbackText.length,
+        sample: fallbackText.slice(0, 400),
+      },
+      selectedTextLength: selectedText.length,
+      selectedTextSample: selectedText.slice(0, 400),
+      providerUsed,
+      promptSent: {
+        system,
+        userSnippet: userMessage.slice(0, 500) + "...",
+      },
+      rawAiResponse,
+      parsedResult,
+      parseError,
+    };
+  });
+
 // ─────────────────────────────────────────────────────────────────────────────
 // 2) Salary range estimation — JD scan → BA Entgeltatlas → AI fallback
 // ─────────────────────────────────────────────────────────────────────────────
