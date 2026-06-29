@@ -13,7 +13,10 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { I18nProvider } from "@/lib/i18n";
 import { AuthProvider } from "@/lib/auth";
 import { JobsProvider } from "@/lib/jobs";
+import { ThreadsProvider } from "@/lib/threads";
+import { FeedbackProvider } from "@/lib/feedback";
 import { Toaster } from "@/components/ui/sonner";
+import { TourProvider } from "@/components/TourProvider";
 
 function NotFoundComponent() {
   return (
@@ -58,7 +61,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "frankeApply - Land your next role in Germany" },
+      { title: "frankeApply - Land your next job in Germany" },
       { name: "description", content: "Automated job application tracker & AI cover letter generator optimized for the German market" },
       { property: "og:title", content: "frankeApply - Land your next role in Germany" },
       { property: "og:description", content: "Automated job application tracker & AI cover letter generator optimized for the German market" },
@@ -104,8 +107,14 @@ function RootComponent() {
       <I18nProvider>
         <AuthProvider>
           <JobsProvider>
-            <Outlet />
-            <Toaster />
+            <ThreadsProvider>
+              <FeedbackProvider>
+                <TourProvider>
+                  <Outlet />
+                  <Toaster />
+                </TourProvider>
+              </FeedbackProvider>
+            </ThreadsProvider>
           </JobsProvider>
         </AuthProvider>
       </I18nProvider>

@@ -51,7 +51,7 @@ export function KanbanBoard({ search }: { search: string }) {
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
+      <div data-tour="kanban-board" className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
         {COLUMNS.map((col) => {
           const items = filtered.filter((j) => j.status === col.key);
           return (
@@ -108,6 +108,7 @@ function JobCard({
   const { t } = useI18n();
   return (
     <div
+      data-tour="first-job-card"
       draggable
       onDragStart={(e) => e.dataTransfer.setData("text/plain", job.id)}
       onClick={onView}
@@ -139,10 +140,20 @@ function JobCard({
         </div>
       </div>
       <div className="mt-3 flex items-center justify-between">
-        <span className="inline-flex items-center rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-primary">
-          {t("kanban.ats")} · {job.atsScore}%
-        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {job.atsScore != null && (
+            <span className="inline-flex items-center rounded-full bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-primary">
+              {t("kanban.ats")} · {job.atsScore}%
+            </span>
+          )}
+          {job.salaryMin != null && job.salaryMax != null && (
+            <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+              €{Math.round(job.salaryMin / 1000)}k–{Math.round(job.salaryMax / 1000)}k
+            </span>
+          )}
+        </div>
         <button
+          data-tour="card-workstation-btn"
           onClick={(e) => { e.stopPropagation(); onOpenWorkstation(); }}
           title={t("kanban.openWorkstation")}
           className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary-soft hover:text-primary"

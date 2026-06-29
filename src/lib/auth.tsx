@@ -11,6 +11,7 @@ export type UserProfile = {
 };
 
 export type User = {
+  id: string;
   email: string;
   fullName: string;
   plan: "free" | "premium";
@@ -31,6 +32,7 @@ function mapUser(su: SupabaseUser): User {
   const plan: "free" | "premium" =
     email === ADMIN_EMAIL || meta.plan === "premium" ? "premium" : "free";
   return {
+    id: su.id,
     email,
     fullName,
     plan,

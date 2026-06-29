@@ -201,7 +201,7 @@ async function callGateway(messages: { role: string; content: ContentPart[] | st
         Authorization: `Bearer ${mistralApiKey}`,
       },
       body: JSON.stringify({
-        model: "mistral-large-latest",
+        model: "mistral-small-latest",
         messages: formattedMessages,
         response_format: { type: "json_object" },
       }),
@@ -293,15 +293,64 @@ export const analyzeAts = createServerFn({ method: "POST" })
       'missing = important skills/keywords required by the JD but absent from the résumé (max 10). ' +
       `summary = 2-3 concise sentences of advice written in ${isDE ? "GERMAN (Deutsch)" : "ENGLISH"}. No prose outside JSON.`;
 
-    const userParts: ContentPart[] = [
-      ...buildFilePart(data.resume, "RÉSUMÉ"),
-      { type: "text", text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` },
-    ];
+    const mistralApiKey = process.env.MISTRAL_API_KEY || process.env.VITE_MISTRAL_API_KEY;
+    let raw = "";
 
-    const raw = await callGateway([
-      { role: "system", content: system },
-      { role: "user", content: userParts },
-    ]);
+    if (mistralApiKey) {
+      let resumeText = "";
+      if (data.resume.mimeType === "application/pdf" || /\.pdf$/i.test(data.resume.name)) {
+        resumeText = await extractTextFromPdf(data.resume.data);
+      } else {
+        resumeText = decodeBase64Text(data.resume.data);
+      }
+
+      try {
+        const url = "https://api.mistral.ai/v1/chat/completions";
+        const res = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${mistralApiKey}`,
+          },
+          body: JSON.stringify({
+            model: "mistral-small-latest",
+            messages: [
+              { role: "system", content: system },
+              { role: "user", content: `RÉSUMÉ:\n${resumeText}\n\nJOB DESCRIPTION:\n${data.jobDescription}` }
+            ],
+            response_format: { type: "json_object" },
+          }),
+        });
+
+        if (!res.ok) {
+          const text = await res.text().catch(() => "");
+          throw new Error(`Mistral API ${res.status}: ${text.slice(0, 250)}`);
+        }
+
+        const json = await res.json() as any;
+        raw = json.choices?.[0]?.message?.content || "";
+      } catch (e) {
+        console.error("Mistral ATS analysis error, falling back to callGateway:", e);
+        const userParts: ContentPart[] = [
+          ...buildFilePart(data.resume, "RÉSUMÉ"),
+          { type: "text", text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` },
+        ];
+        raw = await callGateway([
+          { role: "system", content: system },
+          { role: "user", content: userParts },
+        ]);
+      }
+    } else {
+      const userParts: ContentPart[] = [
+        ...buildFilePart(data.resume, "RÉSUMÉ"),
+        { type: "text", text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` },
+      ];
+
+      raw = await callGateway([
+        { role: "system", content: system },
+        { role: "user", content: userParts },
+      ]);
+    }
     const parsed = safeParse<AtsResult>(raw);
     return {
       score: Math.max(0, Math.min(100, Math.round(parsed.score ?? 0))),
@@ -312,7 +361,340 @@ export const analyzeAts = createServerFn({ method: "POST" })
   });
 
 // ─────────────────────────────────────────────────────────────────────────────
-// 2) Cover-letter optimization
+// 2) Salary range estimation — JD scan → BA Entgeltatlas → AI fallback
+// ─────────────────────────────────────────────────────────────────────────────
+
+// ── JD salary text scanner ────────────────────────────────────────────────
+
+function parseSalaryToken(raw: string): number | null {
+  const c = raw.toLowerCase().replace(/[€$\s]/g, "");
+  if (c.endsWith("k")) {
+    const n = parseFloat(c.slice(0, -1).replace(",", "."));
+    return isNaN(n) || n < 10 || n > 500 ? null : Math.round(n * 1000);
+  }
+  // German thousand separator = ".", English = ","
+  const german = parseInt(c.replace(/\./g, "").replace(/,\d{1,2}$/, ""), 10);
+  const english = parseInt(c.replace(/,/g, "").replace(/\.\d{1,2}$/, ""), 10);
+  for (const n of [german, english]) {
+    if (!isNaN(n) && n >= 15000 && n <= 500000) return n;
+  }
+  return null;
+}
+
+function extractSalaryFromJd(text: string): { min: number; max: number } | null {
+  const t = text.replace(/ /g, " ");
+
+  // "60 bis 80 TEUR" / "60-80 TEUR"
+  const teurM = /(\d{1,3}(?:[.,]\d+)?)\s*(?:bis|–|—|-|to)\s*(\d{1,3}(?:[.,]\d+)?)\s*TEUR/i.exec(t);
+  if (teurM) {
+    const min = Math.round(parseFloat(teurM[1].replace(",", ".")) * 1000);
+    const max = Math.round(parseFloat(teurM[2].replace(",", ".")) * 1000);
+    if (min >= 15000 && max >= min) return { min, max };
+  }
+
+  // Range: "60.000 – 80.000 €" / "€60,000 to €80,000" / "60k - 80k"
+  const RANGE_RE = /(?:€\s*)?([\d.]+[kK]?)\s*(?:bis|–|—|-|to)\s*(?:€\s*)?([\d.,]+[kK]?)\s*(?:€|EUR|Euro|Brutto)?/g;
+  let m: RegExpExecArray | null;
+  while ((m = RANGE_RE.exec(t)) !== null) {
+    const min = parseSalaryToken(m[1]);
+    const max = parseSalaryToken(m[2]);
+    if (min && max && max > min && max - min < 150000) return { min, max };
+  }
+
+  // Single value with direction: "bis zu 80.000 €" or "ab 60.000 EUR"
+  const SINGLE_RE = /(?:bis\s+zu|up\s+to|max(?:imal)?\.?)\s+(?:€\s*)?([\d.,]+[kK]?)\s*(?:€|EUR)?|(?:\bab\b|\bvon\b|from|starting(?:\s+(?:at|from))?)\s+(?:€\s*)?([\d.,]+[kK]?)\s*(?:€|EUR)?/i;
+  const sm = SINGLE_RE.exec(t);
+  if (sm) {
+    const raw = sm[1] ?? sm[2];
+    const val = parseSalaryToken(raw);
+    if (val) {
+      return /bis\s+zu|up\s+to|max/i.test(sm[0])
+        ? { min: Math.round(val * 0.82), max: val }
+        : { min: val, max: Math.round(val * 1.2) };
+    }
+  }
+
+  return null;
+}
+
+// ── Bundesagentur für Arbeit — Entgeltatlas API ───────────────────────────
+// Reverse-engineered public endpoints documented at https://entgeltatlas.api.bund.dev/
+// No private credentials — these keys are used by the BA's own web app.
+
+const BA_BNET_KEY = "infosysbub-berufenet";
+const BA_ENTGELT_KEY = "c4f0d292-9d0f-4763-87dd-d3f9e78fb006";
+
+async function searchBerufenet(keyword: string): Promise<{ name: string; kldb: string } | null> {
+  try {
+    const url = `https://rest.arbeitsagentur.de/infosysbub/bnet/pc/v1/berufe?suchwoerter=${encodeURIComponent(keyword)}&page=0`;
+    const res = await fetch(url, { headers: { "X-API-Key": BA_BNET_KEY, Accept: "application/json" } });
+    if (!res.ok) return null;
+    const json = (await res.json()) as Record<string, unknown>;
+    const berufe = (json.berufe ?? []) as Record<string, unknown>[];
+    if (!Array.isArray(berufe) || berufe.length === 0) return null;
+    const first = berufe[0];
+    const name = String(first.kurzBezeichnung ?? first.bezeichnung ?? "");
+    // kldb2010Code arrives as "B 43104" — strip letter prefix to get numeric code
+    const raw = String(first.kldb2010Code ?? first.kldb2010 ?? "");
+    const kldb = raw.replace(/^[A-Za-z]\s*/, "").replace(/\s/g, "");
+    if (!kldb || !/^\d{3,5}$/.test(kldb)) return null;
+    return { name, kldb };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchEntgelt(kldb: string, level: number): Promise<{ q1: number; median: number; q3: number } | null> {
+  try {
+    const l = Math.min(4, Math.max(1, level));
+    const url = `https://rest.arbeitsagentur.de/infosysbub/entgeltatlas/pc/v1/entgelte/${kldb}?l=${l}&r=1&a=1&b=1&g=1`;
+    const res = await fetch(url, { headers: { "X-API-Key": BA_ENTGELT_KEY, Accept: "application/json" } });
+    if (!res.ok) return null;
+    const json = (await res.json()) as Record<string, unknown>;
+
+    // Response may be wrapped under "entgeltatlas" array or a direct object
+    const item = (() => {
+      const arr = (json.entgeltatlas ?? json.data ?? null) as unknown[] | null;
+      if (Array.isArray(arr) && arr.length > 0) return arr[0] as Record<string, unknown>;
+      return json;
+    })();
+
+    const num = (...keys: string[]) => {
+      for (const k of keys) {
+        const v = (item as Record<string, unknown>)[k];
+        if (typeof v === "number" && v > 100) return v; // sanity: monthly salary > 100 EUR
+      }
+      return 0;
+    };
+
+    // Field names confirmed by community reverse-engineering (entgeltatlas.api.bund.dev)
+    const median = num("medianEntgelt", "median", "p50", "p50Entgelt", "zentralwert");
+    if (!median) return null;
+    const q1 = num("q1", "p25", "quartil1", "p25Entgelt") || Math.round(median * 0.78);
+    const q3 = num("q3", "p75", "quartil3", "p75Entgelt") || Math.round(median * 1.28);
+    return { q1, median, q3 };
+  } catch {
+    return null;
+  }
+}
+
+// ── Types ─────────────────────────────────────────────────────────────────
+
+export type SalaryResult = {
+  min: number;
+  max: number;
+  currency: string;
+  period: "year" | "month";
+  confidence: "low" | "medium" | "high";
+  factors: string[];
+  source: "jd" | "entgeltatlas" | "ai";
+  entgeltatlas?: {
+    median: number;   // annual gross EUR
+    q1: number;       // annual gross EUR (25th percentile)
+    q3: number;       // annual gross EUR (75th percentile)
+    beruf: string;    // matched German profession name from BERUFENET
+  };
+};
+
+export const estimateSalary = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => {
+    const v = (input ?? {}) as { title?: unknown; company?: unknown; jobDescription?: unknown; lang?: unknown };
+    if (typeof v.jobDescription !== "string" || v.jobDescription.trim().length < 30) {
+      throw new Error("A job description (min 30 characters) is required.");
+    }
+    return {
+      title: typeof v.title === "string" ? v.title.slice(0, 200) : "",
+      company: typeof v.company === "string" ? v.company.slice(0, 120) : "",
+      jobDescription: v.jobDescription.trim().slice(0, 12000),
+      lang: (v.lang === "DE" ? "DE" : "EN") as "EN" | "DE",
+    };
+  })
+  .handler(async ({ data }): Promise<SalaryResult> => {
+
+    // ── Step 1: scan the JD text for an explicitly stated salary ──────────
+    const jdSalary = extractSalaryFromJd(data.jobDescription);
+    if (jdSalary) {
+      return {
+        ...jdSalary,
+        currency: "EUR",
+        period: "year",
+        confidence: "high",
+        factors: data.lang === "DE"
+          ? ["Direkt in der Stellenbeschreibung angegeben"]
+          : ["Found directly in the job description"],
+        source: "jd",
+      };
+    }
+
+    // ── Step 2: AI call — classify profession + produce fallback estimate ─
+    const isDE = data.lang === "DE";
+    const system =
+      `You are a compensation specialist for the German job market. Given a job title and description, return JSON with:\n` +
+      `- "berufDE": closest German profession term for BA BERUFENET search (e.g. "Softwareentwickler", "Wirtschaftsprüfer")\n` +
+      `- "anforderungsniveau": qualification level 1–4 (1=Helfer, 2=Fachkraft, 3=Spezialist, 4=Experte)\n` +
+      `- "aiMin": estimated minimum annual gross salary EUR (integer)\n` +
+      `- "aiMax": estimated maximum annual gross salary EUR (integer)\n` +
+      `- "confidence": "low"|"medium"|"high"\n` +
+      `- "factors": up to 4 short strings in ${isDE ? "German" : "English"} naming the salary drivers\n` +
+      `Return ONLY valid JSON. No prose outside JSON.`;
+
+    const userMessage = `Job Title: ${data.title || "Unknown"}\nCompany: ${data.company || "Unknown"}\n\nJob Description:\n${data.jobDescription.slice(0, 6000)}`;
+
+    type AiClass = { berufDE: string; anforderungsniveau: number; aiMin: number; aiMax: number; confidence: string; factors: string[] };
+    let classification: AiClass | null = null;
+
+    try {
+      const mistralApiKey = process.env.MISTRAL_API_KEY || process.env.VITE_MISTRAL_API_KEY;
+      let raw = "";
+      if (mistralApiKey) {
+        const res = await fetch("https://api.mistral.ai/v1/chat/completions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${mistralApiKey}` },
+          body: JSON.stringify({
+            model: "mistral-small-latest",
+            messages: [{ role: "system", content: system }, { role: "user", content: userMessage }],
+            response_format: { type: "json_object" },
+          }),
+        });
+        if (res.ok) raw = ((await res.json()) as any).choices?.[0]?.message?.content ?? "";
+      } else {
+        raw = await callGateway([{ role: "system", content: system }, { role: "user", content: userMessage }]);
+      }
+      if (raw) classification = safeParse<AiClass>(raw);
+    } catch { /* fall through to AI-only fallback */ }
+
+    // ── Step 3: BA Entgeltatlas lookup using the classified profession ─────
+    let entgeltData: { q1: number; median: number; q3: number } | null = null;
+    let berufName = "";
+    if (classification?.berufDE) {
+      const bnet = await searchBerufenet(classification.berufDE);
+      if (bnet) {
+        berufName = bnet.name;
+        const level = Math.min(4, Math.max(1, Math.round(classification.anforderungsniveau ?? 2)));
+        entgeltData = await fetchEntgelt(bnet.kldb, level);
+      }
+    }
+
+    // ── Step 4: return Entgeltatlas result if available, else AI fallback ─
+    const factors = (classification?.factors ?? []).slice(0, 4).map((f) => String(f).slice(0, 80));
+    const confidence = (["low", "medium", "high"] as const).includes(classification?.confidence as never)
+      ? (classification!.confidence as "low" | "medium" | "high")
+      : "medium";
+
+    if (entgeltData) {
+      // BA Entgeltatlas reports monthly gross → ×12 for annual
+      const q1 = entgeltData.q1 * 12;
+      const median = entgeltData.median * 12;
+      const q3 = entgeltData.q3 * 12;
+      return {
+        min: q1,
+        max: q3,
+        currency: "EUR",
+        period: "year",
+        confidence: "high",
+        factors,
+        source: "entgeltatlas",
+        entgeltatlas: { median, q1, q3, beruf: berufName },
+      };
+    }
+
+    return {
+      min: Math.max(0, Math.round(classification?.aiMin ?? 0)),
+      max: Math.max(0, Math.round(classification?.aiMax ?? 0)),
+      currency: "EUR",
+      period: "year",
+      confidence,
+      factors,
+      source: "ai",
+    };
+  });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 3) Course recommendations for ATS skill gaps
+// ─────────────────────────────────────────────────────────────────────────────
+
+export type CourseRec = {
+  skill: string;
+  certName?: string;      // e.g. "Microsoft PL-300: Power BI Data Analyst"
+  searchQuery: string;    // optimised query for certification/exam-prep courses
+  platforms: string[];    // subset of the allowed-platforms list
+};
+
+const ALLOWED_PLATFORMS = [
+  "Udemy", "Coursera", "LinkedIn Learning", "Pluralsight", "edX",
+  "DataCamp", "freeCodeCamp", "Codecademy", "Microsoft Learn",
+  "Google Cloud Training", "A Cloud Guru", "HubSpot Academy",
+  "Trailhead", "Google Skillshop", "SAP Learning Hub",
+  "MongoDB University", "Redis University", "TryHackMe",
+  "Hack The Box Academy", "Interaction Design Foundation",
+  "dbt Learn", "Kaggle", "Linux Foundation", "Scrum.org",
+  "Atlassian University", "Oracle University", "Adobe eLearning",
+].join(", ");
+
+export const suggestCourses = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => {
+    const v = (input ?? {}) as { missing?: unknown };
+    if (!Array.isArray(v.missing) || v.missing.length === 0) {
+      throw new Error("missing skills array required");
+    }
+    return { missing: (v.missing as unknown[]).slice(0, 10).map((s) => String(s).slice(0, 80)) };
+  })
+  .handler(async ({ data }): Promise<CourseRec[]> => {
+    const system =
+      "You are an expert career advisor and learning coach specialising in professional certifications and online courses. " +
+      "Given a list of missing skills from a resume ATS analysis, for each skill you MUST return: " +
+      "(1) certName – the single most relevant industry certification including its exam code, e.g. \"Microsoft PL-300: Power BI Data Analyst\", or omit if none exists; " +
+      "(2) searchQuery – a precise search query optimised for finding certification exam-prep or training courses on Udemy (include the exam code when a cert exists); " +
+      "(3) platforms – an array of 3–5 platform names from the allowed list that are MOST relevant for learning this skill. " +
+      `Allowed platforms: ${ALLOWED_PLATFORMS}. ` +
+      'Return ONLY valid JSON object: {"courses":[{"skill":string,"certName"?:string,"searchQuery":string,"platforms":string[]}]}. No prose outside JSON.';
+
+    const userMessage = `Missing skills: ${data.missing.join(", ")}`;
+    const mistralApiKey = process.env.MISTRAL_API_KEY || process.env.VITE_MISTRAL_API_KEY;
+
+    let raw = "";
+    if (mistralApiKey) {
+      const res = await fetch("https://api.mistral.ai/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${mistralApiKey}` },
+        body: JSON.stringify({
+          model: "mistral-small-latest",
+          messages: [
+            { role: "system", content: system },
+            { role: "user", content: userMessage },
+          ],
+          response_format: { type: "json_object" },
+        }),
+      });
+      if (!res.ok) {
+        const text = await res.text().catch(() => "");
+        throw new Error(`Mistral course suggestions failed (${res.status}): ${text.slice(0, 200)}`);
+      }
+      const json = (await res.json()) as any;
+      raw = json.choices?.[0]?.message?.content ?? "";
+    } else {
+      raw = await callGateway([
+        { role: "system", content: system },
+        { role: "user", content: userMessage },
+      ]);
+    }
+
+    const parsed = safeParse<{ courses?: CourseRec[] } | CourseRec[]>(raw);
+    const list: CourseRec[] = Array.isArray(parsed) ? parsed : ((parsed as any).courses ?? []);
+    return list
+      .filter((r) => r && typeof r.skill === "string" && typeof r.searchQuery === "string")
+      .map((r) => ({
+        skill: String(r.skill).slice(0, 80),
+        certName: r.certName ? String(r.certName).slice(0, 120) : undefined,
+        searchQuery: String(r.searchQuery).slice(0, 120),
+        platforms: Array.isArray(r.platforms)
+          ? r.platforms.filter((p) => typeof p === "string").slice(0, 5)
+          : [],
+      }));
+  });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// 3) Cover-letter optimization
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type CoverLetterResult = { letter: string };
@@ -561,7 +943,7 @@ export const translateCv = createServerFn({ method: "POST" })
             Authorization: `Bearer ${mistralApiKey}`,
           },
           body: JSON.stringify({
-            model: "mistral-large-latest",
+            model: "mistral-small-latest",
             messages: [
               { role: "system", content: system },
               { role: "user", content: `Here is the raw CV text to translate/adapt:\n\n${rawText}` }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, Sparkles, ExternalLink, Plus, Check, Landmark, Briefcase, Globe } from "lucide-react";
+import { Loader2, Sparkles, ScanSearch, ExternalLink, Plus, Check, Landmark, Briefcase, Globe } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -250,7 +250,7 @@ export function JobSearchDialog({ open, onOpenChange }: { open: boolean; onOpenC
               );
             })}
             <Button onClick={handleSearch} disabled={loading} className="ml-auto gap-1.5">
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScanSearch className="h-4 w-4" />}
               {loading ? t("search.searching") : t("search.searchBtn")}
             </Button>
           </div>

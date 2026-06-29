@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Building2, ExternalLink, Sparkles, Trash2, MapPin, Mail, Phone, Linkedin, Pencil, Check, X, UserPlus, Video, CalendarClock } from "lucide-react";
+import { Building2, ExternalLink, Sparkles, Trash2, MapPin, Mail, Phone, Linkedin, Pencil, Check, X, UserPlus, Video, CalendarClock, Users, Send } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,9 @@ import { type Job, useJobs } from "@/lib/jobs";
 import { useI18n } from "@/lib/i18n";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
+import { useThreads } from "@/lib/threads";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 type ContactDraft = {
   interviewerName: string;
@@ -31,6 +34,11 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
   const { removeJob, updateJob } = useJobs();
   const navigate = useNavigate();
   const open = !!job;
+  const { categories, createPost } = useThreads();
+  const [shareCategoryId, setShareCategoryId] = useState("");
+  const [shareTitle, setShareTitle] = useState("");
+  const [shareComment, setShareComment] = useState("");
+  const [sharePopoverOpen, setSharePopoverOpen] = useState(false);
 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<ContactDraft>(() => (job ? emptyDraft(job) : emptyDraft({} as Job)));
@@ -178,9 +186,11 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
             <span className="inline-flex items-center rounded-full bg-primary-soft px-2.5 py-1 font-semibold text-primary">
               {job.status}
             </span>
-            <span className="inline-flex items-center rounded-full bg-primary-soft px-2.5 py-1 font-semibold text-primary">
-              {t("kanban.ats")} · {job.atsScore}%
-            </span>
+            {job.atsScore != null && (
+              <span className="inline-flex items-center rounded-full bg-primary-soft px-2.5 py-1 font-semibold text-primary">
+                {t("kanban.ats")} · {job.atsScore}%
+              </span>
+            )}
           </div>
           <DialogTitle className="mt-2 text-xl">{job.title}</DialogTitle>
           {job.url && (
@@ -423,15 +433,92 @@ export function JobDetailDialog({ job, onOpenChange }: { job: Job | null; onOpen
             <Button variant="ghost" onClick={handleDelete} className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive">
               <Trash2 className="h-4 w-4" /> {t("jobdetail.delete")}
             </Button>
-            <Button
-              onClick={() => {
-                onOpenChange(false);
-                navigate({ to: "/workstation", search: { jobId: job.id } as never });
-              }}
-              className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover w-full sm:w-auto"
-            >
-              <Sparkles className="h-4 w-4" /> {t("kanban.openWorkstation")}
-            </Button>
+            <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+              <Popover open={sharePopoverOpen} onOpenChange={setSharePopoverOpen}>
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className="gap-1.5 w-full sm:w-auto">
+                    <Users className="h-4 w-4" /> {t("community.shareJob")}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-80 p-4" align="end">
+                  <div className="space-y-4">
+                    <div>
+                      <h4 className="font-semibold text-sm">Create a Forum Post</h4>
+                      <p className="text-xs text-muted-foreground">Share this job and discuss it with others.</p>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-xs">Category</Label>
+                      <Select value={shareCategoryId} onValueChange={setShareCategoryId}>
+                        <SelectTrigger className="w-full text-sm">
+                          <SelectValue placeholder="Select category..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {categories.map(c => (
+                            <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-xs">Post Title</Label>
+                      <Input 
+                        value={shareTitle}
+                        onChange={(e) => setShareTitle(e.target.value)}
+                        placeholder="e.g. Any advice for this role?"
+                        className="text-sm"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-xs">Context (optional)</Label>
+                      <Textarea 
+                        value={shareComment}
+                        onChange={(e) => setShareComment(e.target.value)}
+                        placeholder="Provide some background..."
+                        className="text-sm resize-none h-20"
+                      />
+                    </div>
+                    <Button 
+                      className="w-full gap-1.5" 
+                      onClick={() => {
+                        if (!shareCategoryId) {
+                          toast.error("Please select a category first.");
+                          return;
+                        }
+                        if (!shareTitle) {
+                          toast.error("Please provide a post title.");
+                          return;
+                        }
+                        createPost(shareCategoryId, shareTitle, shareComment, [], undefined, undefined, {
+                          type: "job_share",
+                          job: {
+                            jobId: job.id,
+                            jobTitle: job.title,
+                            companyName: job.company,
+                            status: job.status,
+                          }
+                        });
+                        setSharePopoverOpen(false);
+                        setShareTitle("");
+                        setShareComment("");
+                        toast.success("Job posted to the forum!");
+                      }}
+                    >
+                      <Send className="h-4 w-4" /> Post
+                    </Button>
+                  </div>
+                </PopoverContent>
+              </Popover>
+
+              <Button
+                onClick={() => {
+                  onOpenChange(false);
+                  navigate({ to: "/workstation", search: { jobId: job.id } as never });
+                }}
+                className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover w-full sm:w-auto"
+              >
+                <Sparkles className="h-4 w-4" /> {t("kanban.openWorkstation")}
+              </Button>
+            </div>
           </div>
 
           <section className="border-t pt-4">

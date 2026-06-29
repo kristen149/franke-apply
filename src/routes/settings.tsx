@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { Check, Sparkles, Trash2, Shield } from "lucide-react";
+import { Check, Sparkles, Trash2, Shield, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +12,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { toast } from "sonner";
 import { loadPayPalSdk } from "@/lib/paypal";
 import { createPayPalOrder, capturePayPalOrder } from "@/utils/payments.functions";
@@ -28,12 +29,19 @@ function SettingsPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
 
-  const features = ["feature.unlimited", "feature.din", "feature.intel", "feature.pdf"] as const;
+  const features = [
+    "feature.unlimited",
+    "feature.din",
+    "feature.ats",
+    "feature.salary",
+    "feature.search",
+    "feature.cancel"
+  ] as const;
   const isPremium = user?.plan === "premium";
 
   useEffect(() => {
     if (isPremium) return;
-    
+
     let isMounted = true;
     const clientId = import.meta.env.VITE_PAYPAL_CLIENT_ID || "sb";
 
@@ -132,6 +140,14 @@ function SettingsPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-4xl px-4 py-8 md:px-8">
+        <Alert className="mb-6 bg-blue-50 text-blue-900 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-900/50">
+          <Info className="h-4 w-4 !text-blue-600 dark:!text-blue-400" />
+          <AlertTitle className="font-semibold text-blue-950 dark:text-blue-200">Under Active Development</AlertTitle>
+          <AlertDescription className="text-blue-800/90 dark:text-blue-300/90 leading-relaxed">
+            We’re still improving our product. If you'd like to suggest or promote new features, please visit the <Link to="/support" className="font-medium underline underline-offset-4 hover:text-blue-950 dark:hover:text-blue-100 transition-colors">Support & Feedback</Link> section and share your ideas with us. To support us and unlock more AI features, you can subscribe for €7.99/month and enjoy unlimited AI ATS checks.
+          </AlertDescription>
+        </Alert>
+
         <h1 className="text-2xl font-bold tracking-tight md:text-3xl">{t("settings.title")}</h1>
 
         <div className="mt-8 grid gap-4 md:grid-cols-2">
@@ -159,9 +175,12 @@ function SettingsPage() {
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-primary">
                 <Sparkles className="h-3.5 w-3.5" /> {t("settings.premium")}
               </div>
-              <div className="mt-3 flex items-baseline gap-1">
-                <span className="text-4xl font-bold">€14.99</span>
-                <span className="text-sm text-muted-foreground">{t("settings.month")}</span>
+              <div className="mt-3 flex flex-col gap-1">
+                <div className="text-sm text-muted-foreground line-through decoration-red-500/50 decoration-2 font-medium">€14.99</div>
+                <div className="flex items-baseline gap-1">
+                  <span className="text-4xl font-bold">€7.99</span>
+                  <span className="text-sm text-muted-foreground">{t("settings.month")}</span>
+                </div>
               </div>
               <ul className="mt-5 space-y-2.5">
                 {features.map((f) => (

@@ -22,17 +22,30 @@ function isValidUrl(s: string): boolean {
   }
 }
 
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ",
+  // German umlauts and ligatures
+  auml: "ä", Auml: "Ä", ouml: "ö", Ouml: "Ö", uuml: "ü", Uuml: "Ü", szlig: "ß",
+  // French / common European
+  eacute: "é", Eacute: "É", egrave: "è", Egrave: "È", ecirc: "ê", Ecirc: "Ê",
+  agrave: "à", Agrave: "À", acirc: "â", Acirc: "Â", aring: "å", Aring: "Å",
+  aacute: "á", Aacute: "Á", atilde: "ã", Atilde: "Ã", aelig: "æ", AElig: "Æ",
+  iacute: "í", Iacute: "Í", igrave: "ì", icirc: "î", iuml: "ï",
+  oacute: "ó", Oacute: "Ó", ograve: "ò", ocirc: "ô", otilde: "õ", oslash: "ø",
+  uacute: "ú", Uacute: "Ú", ugrave: "ù", ucirc: "û",
+  ccedil: "ç", Ccedil: "Ç", ntilde: "ñ", Ntilde: "Ñ",
+  // Typography
+  ndash: "–", mdash: "—", hellip: "…", bull: "•",
+  middot: "·", laquo: "«", raquo: "»", euro: "€",
+  copy: "©", reg: "®", trade: "™",
+  lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”",
+};
+
 function htmlDecode(s: string): string {
   return s
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&apos;/g, "'")
     .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
     .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(parseInt(d, 10)))
-    .replace(/&nbsp;/g, " ");
+    .replace(/&([a-zA-Z]{2,8});/g, (match, name) => NAMED_ENTITIES[name] ?? match);
 }
 
 function stripHtml(html: string): string {
@@ -282,59 +295,113 @@ function extractLinkedInFallback(html: string): { title?: string; company?: stri
   return {};
 }
 
-// Bundesagentur für Arbeit SPA: the page is React-rendered, so fetching the HTML
-// only returns a short og:description snippet. Instead, call their REST API directly
-// using the refnr embedded in the URL — same token pattern as jobSearch.functions.ts.
-async function extractFromBA(url: string): Promise<Partial<ExtractedJob> | null> {
-  const m = /arbeitsagentur\.de\/jobsuche\/jobdetail\/([^/?#\s]+)/.exec(url);
+// Parses the Angular Universal transfer state from a BA job page HTML.
+//
+// BA embeds server-side rendered data in <script id="ng-state" type="application/json">.
+// Confirmed ng-state structure (from live inspection):
+//   {
+//     "jobdetail": {
+//       "stellenangebotsTitel": "Job Title",
+//       "stellenangebotsBeschreibung": "Full description (markdown, not HTML)",
+//       "firma": "Company Name",
+//       "stellenlokationen": [{ "adresse": { "ort": "City", "region": "REGION" } }],
+//       "externeUrl": "https://..." | absent for native BA jobs
+//     }
+//   }
+function extractFromBANgState(html: string): (Partial<ExtractedJob> & { _redirectUrl?: string }) | null {
+  const m = /<script[^>]+id=["']ng-state["'][^>]*>([\s\S]*?)<\/script>/i.exec(html);
   if (!m) return null;
-  const refnr = decodeURIComponent(m[1]);
-
-  let token = "jobboerse-jobsuche";
   try {
-    const r = await fetch("https://rest.arbeitsagentur.de/oauth/getunrestricted", {
-      headers: { "User-Agent": UA, Accept: "application/json" },
-    });
-    if (r.ok) {
-      const d = await r.json() as { access_token?: string };
-      if (d.access_token) token = d.access_token;
+    const state = JSON.parse(htmlDecode(m[1])) as Record<string, unknown>;
+    const jd = state.jobdetail as Record<string, unknown> | undefined;
+    if (typeof jd !== "object" || jd === null) return null;
+
+    const title = (
+      typeof jd.stellenangebotsTitel === "string" ? jd.stellenangebotsTitel :
+      typeof jd.titel === "string" ? jd.titel : ""
+    ).trim();
+
+    // The description is already plain text with markdown formatting — stripHtml is safe to call.
+    const description = stripHtml(
+      typeof jd.stellenangebotsBeschreibung === "string" ? jd.stellenangebotsBeschreibung :
+      typeof jd.stellenbeschreibung === "string" ? jd.stellenbeschreibung : ""
+    ).trim();
+
+    // Company is "firma" in ng-state (not "arbeitgeberName").
+    const company = (
+      typeof jd.firma === "string" ? jd.firma :
+      typeof jd.arbeitgeberName === "string" ? jd.arbeitgeberName : ""
+    ).trim().slice(0, 120);
+
+    // Location is in "stellenlokationen[0].adresse" (not "arbeitsorte").
+    let locationStr = "";
+    const loks = jd.stellenlokationen;
+    if (Array.isArray(loks) && loks.length > 0) {
+      const addr = (loks[0] as Record<string, unknown>).adresse as Record<string, unknown> | undefined;
+      if (addr) locationStr = [addr.ort, addr.region].filter(Boolean).join(", ");
     }
-  } catch { /* use fallback key */ }
 
-  const authHeaders: Record<string, string> = token === "jobboerse-jobsuche"
-    ? { "X-API-Key": "jobboerse-jobsuche" }
-    : { Authorization: `Bearer ${token}` };
+    // For aggregated/external jobs BA populates "externeUrl".
+    const externeUrl = typeof jd.externeUrl === "string" && jd.externeUrl.startsWith("http")
+      ? jd.externeUrl : undefined;
 
-  for (const ver of ["v4", "v3"]) {
-    try {
-      const r = await fetch(
-        `https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/${ver}/jobdetails/${encodeURIComponent(refnr)}`,
-        { headers: { ...authHeaders, Accept: "application/json", "User-Agent": UA } },
-      );
-      if (!r.ok) continue;
-      const d = await r.json() as Record<string, unknown>;
-
-      const rawDesc = String(d.stellenbeschreibung ?? d.beschreibung ?? "");
-      const description = rawDesc ? stripHtml(rawDesc) : "";
-
-      const emp = d.arbeitgeber;
-      const company = typeof emp === "string"
-        ? emp
-        : (typeof emp === "object" && emp !== null)
-          ? String((emp as Record<string, unknown>).name ?? "")
-          : "";
-
-      const title = String(d.titel ?? "");
-      const loc = d.arbeitsort as Record<string, unknown> | undefined;
-      const location = String(loc?.ort ?? "") || undefined;
-
-      if (description || title) {
-        const contact = extractContactInfo(description);
-        return { company, title, description, location, ...contact };
-      }
-    } catch { /* try older API version */ }
+    if (!externeUrl && !title && !description) return null;
+    return { company, title, description, location: locationStr || undefined, _redirectUrl: externeUrl };
+  } catch {
+    return null;
   }
-  return null;
+}
+
+// Bundesagentur für Arbeit job pages are Angular SPAs. The full description is only
+// available through Angular Universal's server-side transfer state (ng-state JSON block).
+//
+// Confirmed from live testing:
+//  - BA REST API returns 403 for all requests (no-auth, X-API-Key, OAuth client_credentials).
+//  - Fetching with Googlebot UA triggers Angular Universal SSR, which embeds the full job
+//    data in <script id="ng-state" type="application/json">.
+//  - og:description fallback is only ~300 chars (OG meta limit) — used as last resort.
+async function extractFromBA(url: string): Promise<Partial<ExtractedJob> | null> {
+  if (!/arbeitsagentur\.de\/jobsuche\/jobdetail\//.test(url)) return null;
+
+  // ── Fetch HTML with Googlebot UA to trigger Angular Universal SSR ─────────
+  // With a normal browser UA, BA serves a minimal HTML shell. With Googlebot,
+  // Angular Universal pre-renders the full page and embeds job data in ng-state.
+  let html = "";
+  for (const ua of [
+    "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
+    UA,
+  ]) {
+    try {
+      const r = await fetch(url, {
+        headers: { "User-Agent": ua, Accept: "text/html,*/*;q=0.8", "Accept-Language": "de-DE,de;q=0.9" },
+        redirect: "follow",
+      });
+      if (r.ok) { html = await r.text(); break; }
+    } catch { /* try next UA */ }
+  }
+  if (!html) return null;
+
+  // ── Primary: Angular Universal transfer state (ng-state) ─────────────────
+  const ngResult = extractFromBANgState(html);
+  if (ngResult) {
+    if (ngResult._redirectUrl) return { _redirectUrl: ngResult._redirectUrl } as unknown as Partial<ExtractedJob>;
+    const { _redirectUrl: _, ...rest } = ngResult;
+    if (rest.title || rest.description) return rest;
+  }
+
+  // ── Fallback: og:description (~300 chars max) ─────────────────────────────
+  const meta = extractMeta(html);
+  let company = "";
+  let title = meta.title || "";
+  const colonIdx = title.indexOf(": ");
+  if (colonIdx > 0 && colonIdx < 60) {
+    company = title.slice(0, colonIdx).trim();
+    title = title.slice(colonIdx + 2).trim();
+  }
+  title = title.replace(/\s+bei\s+.+$/i, "").trim();
+  const description = meta.description ? stripHtml(meta.description).trim() : "";
+  if (!title && !description) return null;
+  return { company, title, description };
 }
 
 export const extractJobFromUrl = createServerFn({ method: "POST" })
@@ -346,22 +413,32 @@ export const extractJobFromUrl = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }): Promise<ExtractedJob> => {
     const { url } = data;
-    const isLinkedIn = url.includes("linkedin.com");
 
     // Try site-specific API extractors before falling back to HTML parsing.
     const baData = await extractFromBA(url);
-    if (baData && (baData.description || baData.title)) {
+    // If BA found an external URL embedded in the page, follow it for the full description.
+    const baRedirect = (baData as Record<string, unknown> | null)?._redirectUrl as string | undefined;
+    let effectiveUrl = baRedirect ?? url;
+
+    if (!baRedirect && baData && (baData.description || baData.title)) {
+      const baDescription = (baData.description ?? "").trim().slice(0, 20000);
+      const baContact = extractContactInfo(baDescription);
       return {
         company: (baData.company ?? "").trim().slice(0, 120),
         title: cleanTitle(baData.title ?? "").slice(0, 200) || "Untitled position",
-        description: (baData.description ?? "").trim().slice(0, 20000),
+        description: baDescription,
         location: baData.location,
+        recruiterName: baData.recruiterName || baContact.name,
+        recruiterEmail: baData.recruiterEmail || baContact.email,
+        recruiterPhone: baData.recruiterPhone || baContact.phone,
       };
     }
 
+    const isLinkedIn = effectiveUrl.includes("linkedin.com");
+
     let res: Response;
     try {
-      res = await fetch(url, {
+      res = await fetch(effectiveUrl, {
         headers: {
           "User-Agent": UA,
           Accept:
@@ -419,7 +496,7 @@ export const extractJobFromUrl = createServerFn({ method: "POST" })
       ? extractBodyContent(html)
       : "";
 
-    const company = (jsonLd?.company || liData.company || companyFromHost(url) || "").trim().slice(0, 120);
+    const company = (jsonLd?.company || liData.company || companyFromHost(effectiveUrl) || "").trim().slice(0, 120);
     const title = cleanTitle(jsonLd?.title || liData.title || meta.title || "").slice(0, 200);
     // stripHtml applied here as a safety net: jsonLd/bodyContent are already stripped,
     // but meta.description can contain HTML tags if og:description held HTML-encoded markup

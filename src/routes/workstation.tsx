@@ -3,9 +3,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import {
-  ArrowLeft, Upload, FileText, Sparkles, Copy, Download, Loader2,
-  UserSearch, CheckCircle2, AlertCircle, Wand2, Lock, X,
-  Plus, Trash, Printer, UploadCloud, Globe, Palette, Layout, User
+  ArrowLeft, Upload, FileText, Sparkles, Copy, Download, Loader2, SearchAlert, Info,
+  UserSearch, CheckCircle2, AlertCircle, Wand2, Lock, X, Pencil,
+  Plus, Trash, Printer, UploadCloud, Globe, Palette, Layout, User, ExternalLink, BookOpen, TrendingUp
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,15 +16,16 @@ import { AppShell } from "@/components/AppShell";
 import { PaywallModal } from "@/components/PaywallModal";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
-import { useJobs } from "@/lib/jobs";
+import { useJobs, ATS_FREE_LIMIT } from "@/lib/jobs";
+import { supabase } from "@/lib/supabase";
 import {
-  analyzeAts, generateCoverLetter, translateCv,
-  type UploadedFile, type AtsResult, type CVStructure
+  analyzeAts, suggestCourses, generateCoverLetter, translateCv, estimateSalary,
+  type UploadedFile, type AtsResult, type CVStructure, type CourseRec, type SalaryResult
 } from "@/lib/aiWorkstation.functions";
+import { buildCourseUrl } from "@/lib/courseRecommendations";
 import { downloadCoverLetterPdf } from "@/lib/coverLetterPdf";
 import { toast } from "sonner";
 import { CVTranslatorWorkspace } from "@/components/CVTranslatorWorkspace";
-
 const searchSchema = z.object({ jobId: z.string().optional() });
 
 export const Route = createFileRoute("/workstation")({
@@ -46,6 +47,85 @@ async function fileToUpload(f: File): Promise<UploadedFile> {
   return { name: f.name, mimeType: f.type || "application/octet-stream", data: btoa(bin) };
 }
 
+const ATS_CACHE_PREFIX = "fa_ats_";
+const SALARY_CACHE_PREFIX = "fa_salary_";
+
+async function hashInputs(cvData: string, jd: string, lang: string): Promise<string> {
+  const buffer = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`${lang}::${jd}::${cvData}`),
+  );
+  return Array.from(new Uint8Array(buffer))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+type AtsCacheEntry = { ats: AtsResult; courses: CourseRec[] };
+
+function getAtsCache(hash: string): AtsCacheEntry | null {
+  try {
+    const raw = localStorage.getItem(ATS_CACHE_PREFIX + hash);
+    return raw ? (JSON.parse(raw) as AtsCacheEntry) : null;
+  } catch {
+    return null;
+  }
+}
+
+function setAtsCache(hash: string, ats: AtsResult, courses: CourseRec[]) {
+  try {
+    localStorage.setItem(ATS_CACHE_PREFIX + hash, JSON.stringify({ ats, courses }));
+  } catch {
+    // Quota exceeded — clear old ATS entries and retry once
+    try {
+      Object.keys(localStorage)
+        .filter((k) => k.startsWith(ATS_CACHE_PREFIX))
+        .forEach((k) => localStorage.removeItem(k));
+      localStorage.setItem(ATS_CACHE_PREFIX + hash, JSON.stringify({ ats, courses }));
+    } catch {
+      // silently skip
+    }
+  }
+}
+
+async function hashSalaryInputs(title: string, company: string, jd: string, lang: string): Promise<string> {
+  const buffer = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(`salary::${lang}::${title}::${company}::${jd}`),
+  );
+  return Array.from(new Uint8Array(buffer))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+function getSalaryCache(hash: string): SalaryResult | null {
+  try {
+    const raw = localStorage.getItem(SALARY_CACHE_PREFIX + hash);
+    return raw ? (JSON.parse(raw) as SalaryResult) : null;
+  } catch {
+    return null;
+  }
+}
+
+function setSalaryCache(hash: string, result: SalaryResult) {
+  try {
+    localStorage.setItem(SALARY_CACHE_PREFIX + hash, JSON.stringify(result));
+  } catch {
+    try {
+      Object.keys(localStorage)
+        .filter((k) => k.startsWith(SALARY_CACHE_PREFIX))
+        .forEach((k) => localStorage.removeItem(k));
+      localStorage.setItem(SALARY_CACHE_PREFIX + hash, JSON.stringify(result));
+    } catch {
+      // silently skip
+    }
+  }
+}
+
+function formatSalaryRange(min: number, max: number): string {
+  const fmt = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  return `€${fmt.format(min)} – €${fmt.format(max)}`;
+}
+
 function WorkstationPage() {
   const { t, lang } = useI18n();
   const { user } = useAuth();
@@ -62,17 +142,69 @@ function WorkstationPage() {
   const [analyzing, setAnalyzing] = useState(false);
   const [refine, setRefine] = useState("");
   const [paywall, setPaywall] = useState(false);
+  const [atsUsed, setAtsUsed] = useState(0);
+  const [salaryUsed, setSalaryUsed] = useState(0);
+  const [hasCommunityPost, setHasCommunityPost] = useState(false);
+
+  // Load this month's usage counters and community-bonus flag from Supabase on mount.
+  useEffect(() => {
+    if (!user || user.plan !== "free") return;
+    const month = new Date().toISOString().slice(0, 7);
+    Promise.all([
+      supabase.from("usage_counters").select("ats_count, salary_count").eq("user_id", user.id).eq("month", month).maybeSingle(),
+      supabase.from("profiles").select("has_community_post").eq("id", user.id).single(),
+    ]).then(([counters, profile]) => {
+      if (counters.data) {
+        setAtsUsed(counters.data.ats_count ?? 0);
+        setSalaryUsed(counters.data.salary_count ?? 0);
+      }
+      setHasCommunityPost(profile.data?.has_community_post ?? false);
+    });
+  }, [user?.id, user?.plan]);
+
+  // Base limit is 3; first community post grants +1 permanently.
+  const freeLimit = ATS_FREE_LIMIT + (hasCommunityPost ? 1 : 0);
   const [ats, setAts] = useState<AtsResult | null>(null);
+  const [courseRecs, setCourseRecs] = useState<CourseRec[]>([]);
+  const [loadingCourses, setLoadingCourses] = useState(false);
+  const [salary, setSalary] = useState<SalaryResult | null>(null);
+  const [estimatingSalary, setEstimatingSalary] = useState(false);
   const [activeTab, setActiveTab] = useState<"coverletter" | "translator">("coverletter");
+  const [editingContact, setEditingContact] = useState(false);
+  const [contactDraft, setContactDraft] = useState({ name: "", email: "", phone: "" });
   const isFree = user?.plan === "free";
 
+  const openContactEdit = () => {
+    setContactDraft({
+      name: job?.interviewerName ?? "",
+      email: job?.interviewerEmail ?? "",
+      phone: job?.interviewerPhone ?? "",
+    });
+    setEditingContact(true);
+  };
+
+  const saveContact = () => {
+    if (!job) return;
+    updateJob(job.id, {
+      interviewerName: contactDraft.name.trim() || undefined,
+      interviewerEmail: contactDraft.email.trim() || undefined,
+      interviewerPhone: contactDraft.phone.trim() || undefined,
+    });
+    setEditingContact(false);
+  };
+
   const runAts = useServerFn(analyzeAts);
+  const runSuggestCourses = useServerFn(suggestCourses);
   const runGenerate = useServerFn(generateCoverLetter);
+  const runEstimateSalary = useServerFn(estimateSalary);
 
   useEffect(() => {
     setJd(job?.description ?? "");
     setAts(null);
+    setCourseRecs([]);
+    setSalary(null);
     setLetter("");
+    setEditingContact(false);
   }, [job?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -81,14 +213,67 @@ function WorkstationPage() {
     }
   }, [job?.description]);
 
+  // Dynamic ATS summary re-sync when user switches language
+  useEffect(() => {
+    if (ats && resume && jd.trim().length >= 30) {
+      hashInputs(resume.data, jd.trim(), lang).then((hash) => {
+        const cached = getAtsCache(hash);
+        if (cached) {
+          setAts(cached.ats);
+          setCourseRecs(cached.courses);
+        } else {
+          runAts({ data: { resume, jobDescription: jd, lang } })
+            .then((result) => {
+              setAts(result);
+              setAtsCache(hash, result, courseRecs);
+            })
+            .catch(() => {});
+        }
+      });
+    }
+  }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const analyze = async () => {
     if (!resume) { toast.error(t("ws.needResume")); return; }
     if (!jd.trim() || jd.trim().length < 30) { toast.error(t("ws.needJd")); return; }
+    if (isFree && atsUsed >= freeLimit) { setPaywall(true); return; }
+
+    const hash = await hashInputs(resume.data, jd.trim(), lang);
+    const cached = getAtsCache(hash);
+    if (cached) {
+      setAts(cached.ats);
+      setCourseRecs(cached.courses);
+      if (job) updateJob(job.id, { atsScore: cached.ats.score });
+      toast.success(t("ws.atsDone"));
+      return;
+    }
+
     setAnalyzing(true);
+    setCourseRecs([]);
     try {
       const result = await runAts({ data: { resume, jobDescription: jd, lang } });
       setAts(result);
+      if (job) updateJob(job.id, { atsScore: result.score });
       toast.success(t("ws.atsDone"));
+      let courses: CourseRec[] = [];
+      if (result.missing.length > 0) {
+        setLoadingCourses(true);
+        try {
+          courses = await runSuggestCourses({ data: { missing: result.missing } });
+          setCourseRecs(courses);
+        } catch (e) {
+          toast.error(e instanceof Error ? e.message : "Course suggestions failed");
+        } finally {
+          setLoadingCourses(false);
+        }
+      }
+      setAtsCache(hash, result, courses);
+      if (isFree && user) {
+        const month = new Date().toISOString().slice(0, 7);
+        supabase.rpc("increment_ats_count", { p_month: month }).then(({ data }) => {
+          if (data != null) setAtsUsed(data as number);
+        });
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "ATS analysis failed");
     } finally {
@@ -96,7 +281,41 @@ function WorkstationPage() {
     }
   };
 
+  const estimateSal = async () => {
+    if (!jd.trim() || jd.trim().length < 30) { toast.error(t("ws.needJd")); return; }
+    if (isFree && salaryUsed >= freeLimit) { setPaywall(true); return; }
+
+    const hash = await hashSalaryInputs(job?.title ?? "", job?.company ?? "", jd.trim(), lang);
+    const cached = getSalaryCache(hash);
+    if (cached) {
+      setSalary(cached);
+      if (job) updateJob(job.id, { salaryMin: cached.min, salaryMax: cached.max, salaryCurrency: cached.currency, salaryPeriod: cached.period, salaryConfidence: cached.confidence, salarySource: cached.source });
+      toast.success(t("ws.salary.done"));
+      return;
+    }
+
+    setEstimatingSalary(true);
+    try {
+      const result = await runEstimateSalary({ data: { title: job?.title ?? "", company: job?.company ?? "", jobDescription: jd, lang } });
+      setSalary(result);
+      if (job) updateJob(job.id, { salaryMin: result.min, salaryMax: result.max, salaryCurrency: result.currency, salaryPeriod: result.period, salaryConfidence: result.confidence, salarySource: result.source });
+      setSalaryCache(hash, result);
+      if (isFree && user) {
+        const month = new Date().toISOString().slice(0, 7);
+        supabase.rpc("increment_salary_count", { p_month: month }).then(({ data }) => {
+          if (data != null) setSalaryUsed(data as number);
+        });
+      }
+      toast.success(t("ws.salary.done"));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Salary estimation failed");
+    } finally {
+      setEstimatingSalary(false);
+    }
+  };
+
   const generate = async () => {
+    if (isFree) { setPaywall(true); return; }
     if (!jd.trim() || jd.trim().length < 30) { toast.error(t("ws.needJd")); return; }
     setGenerating(true);
     try {
@@ -149,10 +368,10 @@ function WorkstationPage() {
             <div className="grid gap-6 lg:grid-cols-2">
               {/* LEFT */}
               <div className="space-y-4">
-                <Card title={t("ws.left.title")}>
+                <Card title={t("ws.left.title")} data-tour="jd-section">
                   <Label className="text-xs font-medium text-muted-foreground">{t("ws.jdLabel")}</Label>
                   <Textarea
-                    rows={6}
+                    rows={10}
                     value={jd}
                     onChange={(e) => {
                       const val = e.target.value;
@@ -162,53 +381,126 @@ function WorkstationPage() {
                       }
                     }}
                     placeholder={t("ws.jdPlaceholder")}
+                    data-tour="jd-textarea"
                     className="mt-1.5"
                   />
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <Dropzone label={t("ws.uploadResume")} hint={t("ws.dropHint")} file={resume} onFile={setResume} />
+                    <div data-tour="resume-dropzone">
+                      <Dropzone label={t("ws.uploadResume")} hint={t("ws.dropHint")} file={resume} onFile={setResume} />
+                    </div>
                     <Dropzone label={t("ws.uploadCL")} hint={t("ws.dropHint")} file={coverLetter} onFile={setCoverLetter} />
                   </div>
                   <p className="mt-2 text-[11px] text-muted-foreground">{t("ws.fileTypes")}</p>
                 </Card>
 
-                <Card title={t("ws.intel.title")} icon={<UserSearch className="h-4 w-4 text-primary" />}>
-                  <div className="flex items-start gap-3 rounded-xl bg-primary-soft/50 p-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground font-semibold">
-                      {(job?.interviewerName ?? "HR").slice(0, 2).toUpperCase()}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-medium uppercase tracking-wider text-primary">{t("ws.intel.found")}</span>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber/10 px-2 py-0.5 text-[10px] font-medium text-amber">
-                          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber" />
-                          {t("ws.intel.status")}
-                        </span>
+                <Card title={t("ws.intel.title")}>
+                  {editingContact ? (
+                    <div className="space-y-3">
+                      <div className="grid gap-2">
+                        <div>
+                          <Label className="text-xs text-muted-foreground">Name</Label>
+                          <Input
+                            value={contactDraft.name}
+                            onChange={(e) => setContactDraft((d) => ({ ...d, name: e.target.value }))}
+                            placeholder="e.g. Anna Becker"
+                            className="mt-1 h-8 text-sm"
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-xs text-muted-foreground">Email</Label>
+                          <Input
+                            type="email"
+                            value={contactDraft.email}
+                            onChange={(e) => setContactDraft((d) => ({ ...d, email: e.target.value }))}
+                            placeholder="e.g. hr@company.com"
+                            className="mt-1 h-8 text-sm"
+                          />
+                        </div>
+                        <div>
+                          <Label className="text-xs text-muted-foreground">Phone</Label>
+                          <Input
+                            type="tel"
+                            value={contactDraft.phone}
+                            onChange={(e) => setContactDraft((d) => ({ ...d, phone: e.target.value }))}
+                            placeholder="e.g. +49 89 1234567"
+                            className="mt-1 h-8 text-sm"
+                          />
+                        </div>
                       </div>
-                      <div className="mt-0.5 font-semibold text-foreground">
-                        {job?.interviewerName ?? t("ws.intel.fallback")}
-                      </div>
-                      {job?.interviewerRole && (
-                        <div className="text-sm text-muted-foreground">{job.interviewerRole}</div>
-                      )}
-                      {job?.interviewerEmail && (
-                        <a
-                          href={`mailto:${job.interviewerEmail}`}
-                          className="mt-1 inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                      <div className="flex justify-end gap-2">
+                        <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setEditingContact(false)}>
+                          Cancel
+                        </Button>
+                        <Button
+                          size="sm"
+                          className="h-7 text-xs bg-primary text-primary-foreground hover:bg-primary-hover"
+                          disabled={!contactDraft.email.trim() && !contactDraft.phone.trim()}
+                          onClick={saveContact}
                         >
-                          {job.interviewerEmail}
-                        </a>
-                      )}
+                          Save
+                        </Button>
+                      </div>
                     </div>
-                  </div>
+                  ) : (job?.interviewerEmail || job?.interviewerPhone) ? (
+                    <div className="flex items-center gap-3 rounded-xl bg-primary-soft/50 p-4">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground font-semibold">
+                        {(job?.interviewerName ?? "HR").slice(0, 2).toUpperCase()}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-medium uppercase tracking-wider text-primary">{t("ws.intel.found")}</span>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber/10 px-2 py-0.5 text-[10px] font-medium text-amber">
+                            <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber" />
+                            {t("ws.intel.status")}
+                          </span>
+                        </div>
+                        {job?.interviewerName && (
+                          <div className="mt-0.5 font-semibold text-foreground">{job.interviewerName}</div>
+                        )}
+                        {job?.interviewerRole && (
+                          <div className="text-sm text-muted-foreground">{job.interviewerRole}</div>
+                        )}
+                        <div className="mt-1 flex flex-col gap-0.5">
+                          {job?.interviewerEmail && (
+                            <a href={`mailto:${job.interviewerEmail}`} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+                              {job.interviewerEmail}
+                            </a>
+                          )}
+                          {job?.interviewerPhone && (
+                            <a href={`tel:${job.interviewerPhone.replace(/\s+/g, "")}`} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+                              {job.interviewerPhone}
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                      <button onClick={openContactEdit} className="shrink-0 rounded-lg p-2 text-muted-foreground hover:text-foreground hover:bg-muted">
+                        <Pencil className="h-5 w-5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed bg-surface p-5 text-center">
+                      <UserSearch className="h-6 w-6 text-muted-foreground/50" />
+                      <p className="text-sm font-medium text-muted-foreground">{t("ws.intel.notFound")}</p>
+                      <p className="text-xs text-muted-foreground/70">{t("ws.intel.notFoundHint")}</p>
+                      <Button size="sm" variant="outline" className="mt-1 h-7 gap-1.5 text-xs" onClick={openContactEdit}>
+                        <Plus className="h-3 w-3" /> Add contact
+                      </Button>
+                    </div>
+                  )}
                 </Card>
 
                 <Card title={t("ws.ats.title")}>
                   {!ats && !analyzing ? (
                     <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-surface p-6 text-center">
                       <p className="text-sm text-muted-foreground">{t("ws.atsEmpty")}</p>
-                      <Button size="sm" onClick={analyze} disabled={!resume || !jd.trim()} className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover">
+                      <Button data-tour="run-ats-btn" size="sm" onClick={analyze} disabled={!resume || !jd.trim()} className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover">
                         <Sparkles className="h-3.5 w-3.5" /> {t("ws.runAts")}
                       </Button>
+                      {isFree && (
+                        <p className="text-[11px] text-muted-foreground">
+                          {Math.max(0, freeLimit - atsUsed)} of {freeLimit} free analyses remaining
+                        </p>
+                      )}
                     </div>
                   ) : analyzing ? (
                     <div className="flex items-center justify-center gap-2 rounded-xl bg-surface p-8 text-sm text-muted-foreground">
@@ -216,48 +508,253 @@ function WorkstationPage() {
                     </div>
                   ) : ats ? (
                     <>
-                      <div className="flex items-center gap-6">
-                        <RadialScore value={ats.score} />
-                        <div className="flex-1 space-y-3">
-                          <div>
-                            <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-amber">
-                              <CheckCircle2 className="h-3.5 w-3.5" /> {t("ws.ats.matched")}
-                            </div>
-                            <div className="flex flex-wrap gap-1.5">
-                              {ats.matched.length === 0 && <span className="text-xs text-muted-foreground">—</span>}
-                              {ats.matched.map((k) => (
-                                <span key={k} className="rounded-full bg-amber/10 px-2 py-0.5 text-xs font-medium text-amber">{k}</span>
-                              ))}
-                            </div>
-                          </div>
-                          <div>
-                            <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-destructive">
-                              <AlertCircle className="h-3.5 w-3.5" /> {t("ws.ats.missing")}
-                            </div>
-                            <div className="flex flex-wrap gap-1.5">
-                              {ats.missing.length === 0 && <span className="text-xs text-muted-foreground">—</span>}
-                              {ats.missing.map((k) => (
-                                <span key={k} className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">{k}</span>
-                              ))}
+                      {/* Match Score Header with status indicator & animated progress bar matching index.tsx */}
+                      <div className="rounded-xl border bg-surface p-4 shadow-sm space-y-3">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-4">
+                            <RadialScore value={ats.score} />
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${ats.score >= 80
+                                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 ring-1 ring-emerald-200/60"
+                                  : ats.score >= 60
+                                    ? "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 ring-1 ring-amber-300/60"
+                                    : "bg-destructive/10 text-destructive ring-1 ring-destructive/20"
+                                  }`}>
+                                  {ats.score >= 80 ? t("ws.ats.strongMatch") : ats.score >= 60 ? t("ws.ats.moderateMatch") : t("ws.ats.needsOptimization")}
+                                </span>
+                              </div>
+                              <p className="mt-1 text-xs text-muted-foreground">{t("ws.ats.comparisonDesc")}</p>
                             </div>
                           </div>
                         </div>
+
+                        {/* Animated progress bar matching index.tsx */}
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
+                          <div
+                            className="h-full bg-gradient-to-r from-primary via-[#f08434] to-amber-500 transition-all duration-1000"
+                            style={{ width: `${Math.min(100, Math.max(0, ats.score))}%` }}
+                          />
+                        </div>
                       </div>
-                      {ats.summary && (
-                        <p className="mt-4 rounded-lg bg-surface p-3 text-xs leading-relaxed text-foreground/80">{ats.summary}</p>
+
+                      {/* Elevated Sub-cards Grid layout */}
+                      <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        {/* Matched Keywords Sub-card */}
+                        <div className="rounded-2xl border border-border/70 bg-card/90 backdrop-blur p-5 shadow-xs space-y-3.5 relative overflow-hidden">
+                          <div className="pointer-events-none absolute top-0 right-0 h-24 w-24 rounded-full bg-emerald-500/10 blur-xl" />
+                          <div className="flex items-center justify-between relative z-10">
+                            <div className="flex items-center gap-2">
+                              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                                <CheckCircle2 className="h-4 w-4" />
+                              </div>
+                              <span className="text-xs font-bold text-foreground tracking-tight">{t("ws.ats.matched")}</span>
+                            </div>
+                            <span className="flex h-5 min-w-[22px] items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 px-2 text-xs font-black">
+                              {ats.matched.length}
+                            </span>
+                          </div>
+
+                          <div className="space-y-2 relative z-10">
+                            {ats.matched.length === 0 ? (
+                              <span className="text-xs text-muted-foreground">—</span>
+                            ) : (
+                              <div className="flex flex-wrap gap-2">
+                                {ats.matched.map((k) => {
+                                  const isLong = k.length > 20 || (k.includes(" ") && k.length > 12);
+                                  return isLong ? (
+                                    <div key={k} className="w-full flex items-start gap-2.5 p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20 text-xs font-medium text-emerald-900 dark:text-emerald-200 shadow-2xs">
+                                      <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+                                      <span className="leading-relaxed">{k}</span>
+                                    </div>
+                                  ) : (
+                                    <span key={k} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 text-xs font-semibold shadow-2xs">
+                                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                                      {k}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Missing Keywords / Skill Gaps Sub-card */}
+                        <div className="rounded-2xl border border-border/70 bg-card/90 backdrop-blur p-5 shadow-xs space-y-3.5 relative overflow-hidden">
+                          <div className="pointer-events-none absolute top-0 right-0 h-24 w-24 rounded-full bg-amber-500/10 blur-xl" />
+                          <div className="flex items-center justify-between relative z-10">
+                            <div className="flex items-center gap-2">
+                              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                                <SearchAlert className="h-4 w-4" />
+                              </div>
+                              <span className="text-xs font-bold text-foreground tracking-tight">{t("ws.ats.missing")}</span>
+                            </div>
+                            <span className="flex h-5 min-w-[22px] items-center justify-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 px-2 text-xs font-black">
+                              {ats.missing.length}
+                            </span>
+                          </div>
+
+                          <div className="space-y-2 relative z-10">
+                            {ats.missing.length === 0 ? (
+                              <span className="text-xs text-muted-foreground">—</span>
+                            ) : (
+                              <div className="flex flex-wrap gap-2">
+                                {ats.missing.map((k) => {
+                                  const isLong = k.length > 20 || (k.includes(" ") && k.length > 12);
+                                  return isLong ? (
+                                    <div key={k} className="w-full flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/5 border border-amber-500/20 text-xs font-medium text-amber-900 dark:text-amber-200 shadow-2xs">
+                                      <AlertCircle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
+                                      <span className="leading-relaxed">{k}</span>
+                                    </div>
+                                  ) : (
+                                    <span key={k} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 text-xs font-semibold shadow-2xs">
+                                      <AlertCircle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
+                                      {k}
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {ats.missing.length > 0 && (
+                        <div className="mt-4 p-3.5 rounded-2xl bg-card/80 backdrop-blur border border-border/70 shadow-2xs flex items-center gap-3 text-xs text-muted-foreground font-medium">
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary shadow-2xs">
+                            <Info className="h-4 w-4 text-primary" />
+                          </div>
+                          <p className="leading-relaxed">
+                            <span className="font-bold text-foreground">{t("ws.ats.proTip")}</span> {t("ws.ats.proTipText")}
+                          </p>
+                        </div>
                       )}
-                      <div className="mt-3 flex justify-end">
-                        <Button size="sm" variant="ghost" onClick={analyze} disabled={analyzing} className="gap-1.5 text-xs">
-                          <Wand2 className="h-3 w-3" /> {t("ws.atsRecalc")}
+
+                      {ats.summary && (
+                        <div className="mt-4 rounded-xl border bg-surface p-3.5 space-y-1.5">
+                          <p className="text-xs font-bold text-foreground">{t("ws.ats.profileOverview")}</p>
+                          <p className="text-xs leading-relaxed text-muted-foreground">{ats.summary}</p>
+                        </div>
+                      )}
+                      {(loadingCourses || courseRecs.length > 0) && (
+                        <div className="mt-4 space-y-3">
+                          <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground/80">
+                            <BookOpen className="h-3.5 w-3.5 text-primary" /> {t("ws.ats.courses")}
+                          </div>
+                          {loadingCourses ? (
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground p-3 rounded-lg border bg-surface">
+                              <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" /> {t("ws.ats.coursesLoading")}
+                            </div>
+                          ) : (
+                            <div className="space-y-2">
+                              {courseRecs.map((rec) => (
+                                <div key={rec.skill} className="rounded-xl border border-border bg-surface p-3 space-y-1.5">
+                                  <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-xs font-semibold text-foreground">{rec.skill}</span>
+                                    {rec.certName && (
+                                      <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                                        {rec.certName}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {rec.platforms.map((platform) => (
+                                      <a
+                                        key={platform}
+                                        href={buildCourseUrl(platform, rec.searchQuery)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-0.5 text-xs text-foreground/70 hover:border-primary hover:text-primary transition-colors shadow-xs"
+                                      >
+                                        {platform} <ExternalLink className="h-2.5 w-2.5" />
+                                      </a>
+                                    ))}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                      <div className="mt-4 flex justify-end">
+                        <Button size="sm" variant="ghost" onClick={analyze} disabled={analyzing} className="gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+                          <Wand2 className="h-3.5 w-3.5" /> {t("ws.atsRecalc")}
                         </Button>
                       </div>
                     </>
                   ) : null}
                 </Card>
 
-                <Button onClick={generate} disabled={generating} size="lg" className="w-full gap-2 bg-primary text-primary-foreground hover:bg-primary-hover">
-                  {generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                  {coverLetter ? t("ws.optimize") : t("ws.generate")}
+                <Card title={t("ws.salary.title")}>
+                  {!salary && !estimatingSalary ? (
+                    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-surface p-6 text-center">
+                      <p className="text-sm text-muted-foreground">{t("ws.salary.empty")}</p>
+                      <Button size="sm" onClick={estimateSal} disabled={!jd.trim()} className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover">
+                        <TrendingUp className="h-3.5 w-3.5" /> {t("ws.salary.estimate")}
+                      </Button>
+                      {isFree && (
+                        <p className="text-[11px] text-muted-foreground">
+                          {Math.max(0, freeLimit - salaryUsed)} of {freeLimit} free estimates remaining
+                        </p>
+                      )}
+                    </div>
+                  ) : estimatingSalary ? (
+                    <div className="flex items-center justify-center gap-2 rounded-xl bg-surface p-8 text-sm text-muted-foreground">
+                      <Loader2 className="h-4 w-4 animate-spin" /> {t("ws.salary.estimating")}
+                    </div>
+                  ) : salary ? (
+                    <>
+                      {/* Salary range */}
+                      <div className="rounded-xl bg-surface p-4 text-center">
+                        <div className="text-2xl font-bold tracking-tight text-foreground">
+                          {formatSalaryRange(salary.min, salary.max)}
+                        </div>
+                        <div className="mt-0.5 text-xs text-muted-foreground">
+                          {salary.period === "month" ? t("ws.salary.month") : t("ws.salary.year")}
+                        </div>
+                        {salary.entgeltatlas && (
+                          <div className="mt-1.5 text-xs text-muted-foreground">
+                            {t("ws.salary.median")}: <span className="font-semibold text-foreground">{formatSalaryRange(salary.entgeltatlas.median, salary.entgeltatlas.median).split(" – ")[0]}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Insight note — combines source, matched profession, and factors */}
+                      <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                        {salary.source === "jd" && t("ws.salary.noteJd")}
+                        {salary.source === "entgeltatlas" && (
+                          <>
+                            {t("ws.salary.noteEntgeltatlas")}
+                            {salary.entgeltatlas?.beruf && <>  {salary.entgeltatlas.beruf}</>}
+                            {salary.factors.length > 0 && <> {salary.factors.join(", ")}</>}
+                          </>
+                        )}
+                        {salary.source === "ai" && (
+                          <>
+                            {t("ws.salary.noteAi")}
+                            {salary.factors.length > 0 && <> {salary.factors.join(", ")}</>}
+                          </>
+                        )}
+                      </p>
+
+                      <div className="mt-3 flex items-center gap-1.5">
+                        <span className="text-[11px] text-muted-foreground">{t("ws.salary.confidence")}</span>
+                        <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-semibold tracking-wide ${salary.confidence === "high"
+                          ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
+                          : salary.confidence === "medium"
+                            ? "bg-sky-50 text-sky-700 ring-1 ring-sky-200"
+                            : "bg-amber-50 text-amber-700 ring-1 ring-amber-200"
+                          }`}>
+                          {salary.confidence === "high" ? t("ws.salary.confidenceHigh") : salary.confidence === "medium" ? t("ws.salary.confidenceMedium") : t("ws.salary.confidenceLow")}
+                        </span>
+                      </div>
+                    </>
+                  ) : null}
+                </Card>
+
+                <Button data-tour="generate-cl-btn" onClick={generate} disabled={generating} size="lg" className="w-full gap-2 bg-primary text-primary-foreground hover:bg-primary-hover">
+                  {isFree ? <Lock className="h-4 w-4" /> : generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                  {isFree ? "Premium Feature - Upgrade to Generate" : coverLetter ? t("ws.optimize") : t("ws.generate")}
                 </Button>
               </div>
 
@@ -354,7 +851,22 @@ function WorkstationPage() {
           </TabsContent>
 
           <TabsContent value="translator">
-            <CVTranslatorWorkspace />
+            {isFree ? (
+              <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed bg-surface py-20 text-center">
+                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft">
+                  <Lock className="h-5 w-5 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-foreground">CV Translator is a Premium feature</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Upgrade to translate and reformat your CV into German DIN standards.</p>
+                </div>
+                <Button size="sm" onClick={() => setPaywall(true)} className="bg-primary text-primary-foreground hover:bg-primary-hover">
+                  {t("usage.upgrade")}
+                </Button>
+              </div>
+            ) : (
+              <CVTranslatorWorkspace />
+            )}
           </TabsContent>
         </Tabs>
       </div>
@@ -364,9 +876,9 @@ function WorkstationPage() {
   );
 }
 
-function Card({ title, children, icon }: { title: string; children: React.ReactNode; icon?: React.ReactNode }) {
+function Card({ title, children, icon, "data-tour": dataTour }: { title: string; children: React.ReactNode; icon?: React.ReactNode; "data-tour"?: string }) {
   return (
-    <div className="rounded-2xl border bg-card p-5 shadow-soft">
+    <div className="rounded-2xl border bg-card p-5 shadow-soft" data-tour={dataTour}>
       <div className="mb-3 flex items-center gap-2">
         {icon}
         <h2 className="text-sm font-semibold text-foreground">{title}</h2>
@@ -404,7 +916,7 @@ function Dropzone({
         <div className="rounded-full bg-card p-2 shadow-soft group-hover:bg-primary-soft">
           {busy ? <Loader2 className="h-4 w-4 animate-spin text-primary" />
             : file ? <FileText className="h-4 w-4 text-primary" />
-            : <Upload className="h-4 w-4 text-muted-foreground group-hover:text-primary" />}
+              : <Upload className="h-4 w-4 text-muted-foreground group-hover:text-primary" />}
         </div>
         <div className="text-xs font-semibold text-foreground">{label}</div>
         <div className="text-[11px] text-muted-foreground line-clamp-1 max-w-[180px]">{file?.name ?? hint}</div>

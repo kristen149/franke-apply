@@ -67,7 +67,7 @@ export async function createOrderOnPayPal(): Promise<string> {
         {
           amount: {
             currency_code: "EUR",
-            value: "14.99",
+            value: "7.99",
           },
           description: "frankeApply Premium Subscription (Monthly)",
         },

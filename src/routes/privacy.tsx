@@ -24,7 +24,6 @@ function PrivacyPage() {
           <div className="flex gap-4 text-sm text-muted-foreground">
             <Link to="/pricing" className="hover:text-foreground">Pricing</Link>
             <Link to="/terms" className="hover:text-foreground">Terms</Link>
-            <Link to="/refunds" className="hover:text-foreground">Refunds</Link>
           </div>
         </div>
       </header>
@@ -36,7 +35,7 @@ function PrivacyPage() {
 
         <div className="prose prose-slate mt-8 max-w-none space-y-6 text-sm leading-relaxed text-foreground/85">
           <section>
-            <h2 className="text-lg font-semibold text-foreground">1. Who we are (Controller)</h2>
+            <h2 className="text-lg font-semibold text-foreground">1. Who we are</h2>
             <p>
               <strong>Franke Personal</strong> ("we", "us") operates frankeApply, a job-application
               tracking and AI cover-letter workspace tailored to the German market. Franke Personal
@@ -45,7 +44,7 @@ function PrivacyPage() {
               (BDSG).
             </p>
             <p>
-              Privacy contact: <a href="mailto:privacy@frankeapply.com" className="text-primary underline">privacy@frankeapply.com</a>.
+              Privacy contact: <a href="mailto:tran@frankepersonal.de" className="text-primary underline">tran@frankepersonal.de</a>.
               We respond to privacy requests within 30 days as required by Art. 12(3) GDPR.
             </p>
           </section>
@@ -67,7 +66,7 @@ function PrivacyPage() {
               We process your data on the basis of <strong>Art. 6(1)(b) GDPR</strong> (performance
               of contract — providing the service you signed up for), <strong>Art. 6(1)(a) GDPR</strong>{" "}
               (your explicit consent during signup) for optional features such as AI optimization,
-              <strong> Art. 6(1)(c) GDPR</strong> (legal obligation — e.g. tax and invoicing
+              <strong> Art. 6(1)(c) GDPR</strong> (legal obligation - e.g. tax and invoicing
               requirements relating to subscription purchases) and <strong>Art. 6(1)(f) GDPR</strong>{" "}
               (legitimate interest in service security and fraud prevention).
             </p>
@@ -149,7 +148,7 @@ function PrivacyPage() {
             <h2 className="text-lg font-semibold text-foreground">10. Contact</h2>
             <p>
               For any privacy request, write to{" "}
-              <a href="mailto:privacy@frankeapply.com" className="text-primary underline">privacy@frankeapply.com</a>.
+              <a href="mailto:tran@frankepersonal.de" className="text-primary underline">tran@frankepersonal.de</a>.
             </p>
           </section>
         </div>

@@ -11,31 +11,31 @@ export const Route = createFileRoute("/pricing")({
       {
         name: "description",
         content:
-          "frankeApply pricing: start free, upgrade to Premium for €14.99/month for unlimited applications and AI cover letters.",
+          "frankeApply pricing: start free, upgrade to Premium for €7.99/month for unlimited applications and AI cover letters.",
       },
       { property: "og:title", content: "Pricing — frankeApply" },
       {
         property: "og:description",
-        content: "Start free. Upgrade to Premium for €14.99/month.",
+        content: "Start free. Upgrade to Premium for €7.99/month.",
       },
     ],
   }),
 });
 
 const freeFeatures = [
-  "Track up to 5 job applications",
-  "Kanban board with stages",
-  "Basic résumé storage",
-  "GDPR-compliant data handling",
+  "Track up unlimited job applications with kanban board",
+  "Join the career community to share experience",
+  "Analyze up to 5 ATS scores with skill recommendations",
+  "Access salary insights for up to 5 applications",
 ];
 
 const premiumFeatures = [
-  "Unlimited job applications",
-  "AI-generated cover letters tailored to each job",
-  "ATS compatibility scoring",
-  "AI job search across boards",
-  "Priority email support",
-  "Cancel anytime — 14-day money-back guarantee",
+  "AI-generated cover letters tailored to each position",
+  "Unlimited ATS compatibility scoring",
+  "Unlimited salary insights for each position",
+  "AI job search across Germany",
+  "Automatic German English CV translation",
+  "Cancel anytime",
 ];
 
 function PricingPage() {
@@ -47,7 +47,6 @@ function PricingPage() {
           <div className="flex items-center gap-4 text-sm text-muted-foreground">
             <Link to="/terms" className="hover:text-foreground">Terms</Link>
             <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
-            <Link to="/refunds" className="hover:text-foreground">Refunds</Link>
             <Link to="/auth">
               <Button size="sm">Sign in</Button>
             </Link>
@@ -75,7 +74,6 @@ function PricingPage() {
             </p>
             <div className="mt-6 flex items-baseline gap-1">
               <span className="text-4xl font-bold">€0</span>
-              <span className="text-sm text-muted-foreground">/ forever</span>
             </div>
             <ul className="mt-6 space-y-3 text-sm">
               {freeFeatures.map((f) => (
@@ -96,15 +94,17 @@ function PricingPage() {
               Most popular
             </div>
             <h2 className="flex items-center gap-2 text-lg font-semibold">
-              <Sparkles className="h-4 w-4 text-primary" />
               Premium
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Unlimited applications and AI for serious job seekers.
             </p>
-            <div className="mt-6 flex items-baseline gap-1">
-              <span className="text-4xl font-bold">€14.99</span>
-              <span className="text-sm text-muted-foreground">/ month</span>
+            <div className="mt-6 flex flex-col gap-1">
+              <div className="text-sm text-muted-foreground line-through decoration-red-500/50 decoration-2 font-medium">€14.99</div>
+              <div className="flex items-baseline gap-1">
+                <span className="text-4xl font-bold">€7.99</span>
+                <span className="text-sm text-muted-foreground">/ month</span>
+              </div>
             </div>
             <ul className="mt-6 space-y-3 text-sm">
               {premiumFeatures.map((f) => (
@@ -134,15 +134,14 @@ function PricingPage() {
           <div>
             <h3 className="text-base font-semibold text-foreground">Can I cancel anytime?</h3>
             <p className="mt-1">
-              Yes. Cancel from Settings or via your PayPal account settings at any time — you keep
+              Yes. Cancel from Settings or via your PayPal account settings at any time. You keep
               access until the end of the current paid period.
             </p>
           </div>
           <div>
-            <h3 className="text-base font-semibold text-foreground">What about refunds?</h3>
+            <h3 className="text-base font-semibold text-foreground">Need help or support?</h3>
             <p className="mt-1">
-              We offer a 14-day money-back guarantee. See our{" "}
-              <Link to="/refunds" className="text-primary underline">Refund Policy</Link>.
+              If you have any billing or technical questions, feel free to contact our team anytime at <strong>tran@frankepersonal.de</strong>.
             </p>
           </div>
         </section>
@@ -154,7 +153,6 @@ function PricingPage() {
           <div className="flex gap-4">
             <Link to="/terms" className="hover:text-foreground">Terms</Link>
             <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
-            <Link to="/refunds" className="hover:text-foreground">Refunds</Link>
           </div>
         </div>
       </footer>

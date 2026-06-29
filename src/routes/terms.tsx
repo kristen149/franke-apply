@@ -20,7 +20,6 @@ function TermsPage() {
           <div className="flex gap-4 text-sm text-muted-foreground">
             <Link to="/pricing" className="hover:text-foreground">Pricing</Link>
             <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
-            <Link to="/refunds" className="hover:text-foreground">Refunds</Link>
           </div>
         </div>
       </header>
@@ -94,12 +93,9 @@ function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-foreground">6. Refunds</h2>
+            <h2 className="text-lg font-semibold text-foreground">6. Subscriptions &amp; Digital Access</h2>
             <p>
-              We offer a 14-day money-back guarantee on subscription purchases — see our{" "}
-              <Link to="/refunds" className="text-primary underline">Refund Policy</Link>. Refund
-              requests are processed via PayPal by contacting our support team at{" "}
-              <a href="mailto:support@frankeapply.com" className="text-primary underline">support@frankeapply.com</a>.
+              Due to the immediate digital availability and AI generation resources provided upon subscription, all purchases are final and non-refundable unless required by applicable mandatory law. Subscriptions can be cancelled at any time to prevent future billing cycles.
             </p>
           </section>
 
