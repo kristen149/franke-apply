@@ -448,6 +448,8 @@ export const debugAtsParser = createServerFn({ method: "POST" })
     };
 
     // Step 1: Try pdfjs-dist direct extraction (same as extractTextFromPdf Strategy 1)
+    // Polyfill browser DOM APIs for serverless
+    ensureDomPolyfills();
     let pdfjsText = "";
     let pdfjsError: string | undefined;
     try {
@@ -1088,6 +1090,50 @@ export interface CVStructure {
   }[];
 }
 
+/** Polyfill browser DOM APIs required by pdfjs-dist in serverless/Node environments */
+function ensureDomPolyfills() {
+  if (typeof globalThis === "undefined") return;
+  if (typeof (globalThis as any).DOMMatrix === "undefined") {
+    (globalThis as any).DOMMatrix = class DOMMatrix {
+      a = 1; b = 0; c = 0; d = 1; e = 0; f = 0;
+      m11 = 1; m12 = 0; m13 = 0; m14 = 0;
+      m21 = 0; m22 = 1; m23 = 0; m24 = 0;
+      m31 = 0; m32 = 0; m33 = 1; m34 = 0;
+      m41 = 0; m42 = 0; m43 = 0; m44 = 1;
+      is2D = true; isIdentity = true;
+      constructor(init?: any) {
+        if (Array.isArray(init) && init.length >= 6) {
+          this.a = this.m11 = init[0]; this.b = this.m12 = init[1];
+          this.c = this.m21 = init[2]; this.d = this.m22 = init[3];
+          this.e = this.m41 = init[4]; this.f = this.m42 = init[5];
+          this.isIdentity = false;
+        }
+      }
+      multiply() { return new (globalThis as any).DOMMatrix(); }
+      translate() { return new (globalThis as any).DOMMatrix(); }
+      scale() { return new (globalThis as any).DOMMatrix(); }
+      rotate() { return new (globalThis as any).DOMMatrix(); }
+      inverse() { return new (globalThis as any).DOMMatrix(); }
+      transformPoint(p: any) { return p || { x: 0, y: 0, z: 0, w: 1 }; }
+      toFloat64Array() { return new Float64Array(16); }
+      static fromMatrix() { return new (globalThis as any).DOMMatrix(); }
+      static fromFloat64Array() { return new (globalThis as any).DOMMatrix(); }
+    };
+  }
+  if (typeof (globalThis as any).Path2D === "undefined") {
+    (globalThis as any).Path2D = class Path2D {
+      addPath() {} closePath() {} moveTo() {} lineTo() {}
+      bezierCurveTo() {} quadraticCurveTo() {} arc() {} arcTo() {} ellipse() {} rect() {}
+    };
+  }
+  if (typeof (globalThis as any).ImageData === "undefined") {
+    (globalThis as any).ImageData = class ImageData {
+      data: Uint8ClampedArray; width: number; height: number;
+      constructor(w: number, h: number) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); }
+    };
+  }
+}
+
 function cleanPdfMetadata(raw: string): string {
   return raw
     .replace(/%PDF-[0-9.]+/g, " ")
@@ -1126,6 +1172,9 @@ function isQualityText(text: string): boolean {
 
 async function extractTextFromPdf(dataBase64: string): Promise<string> {
   const buffer = Buffer.from(dataBase64, "base64");
+
+  // Polyfill browser DOM APIs required by pdfjs-dist in serverless/Node environments
+  ensureDomPolyfills();
 
   // Strategy 1: Use pdfjs-dist directly with workers disabled (serverless-safe)
   try {
