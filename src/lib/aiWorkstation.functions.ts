@@ -447,41 +447,22 @@ export const debugAtsParser = createServerFn({ method: "POST" })
       base64Length: data.resume.data.length,
     };
 
-    // Step 1: Try pdfjs-dist direct extraction (same as extractTextFromPdf Strategy 1)
-    // Polyfill browser DOM APIs for serverless
-    ensureDomPolyfills();
-    let pdfjsText = "";
-    let pdfjsError: string | undefined;
+    // Step 1: Try unpdf extraction (same as extractTextFromPdf Strategy 1)
+    let unpdfText = "";
+    let unpdfError: string | undefined;
     try {
-      const pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs");
-      (pdfjsLib as any).GlobalWorkerOptions.workerSrc = "";
-      const uint8 = new Uint8Array(buffer);
-      const doc = await pdfjsLib.getDocument({
-        data: uint8,
-        useWorkerFetch: false,
-        isEvalSupported: false,
-        useSystemFonts: true,
-        disableFontFace: true,
-      }).promise;
-      const pages: string[] = [];
-      for (let i = 1; i <= doc.numPages; i++) {
-        const page = await doc.getPage(i);
-        const content = await page.getTextContent();
-        const pageText = content.items
-          .filter((item: any) => typeof item.str === "string")
-          .map((item: any) => item.str)
-          .join(" ");
-        if (pageText.trim()) pages.push(pageText);
-      }
-      pdfjsText = pages.join("\n\n");
+      const { extractText, getDocumentProxy } = await import("unpdf");
+      const pdf = await getDocumentProxy(new Uint8Array(buffer));
+      const { text } = await extractText(pdf, { mergePages: true });
+      unpdfText = text || "";
     } catch (e: any) {
-      pdfjsError = String(e?.message || e);
+      unpdfError = String(e?.message || e);
     }
 
-    const pdfjsQuality = isQualityText(pdfjsText);
-    const pdfParseStatus: "success" | "empty" | "error" = pdfjsError
+    const unpdfQuality = isQualityText(unpdfText);
+    const pdfParseStatus: "success" | "empty" | "error" = unpdfError
       ? "error"
-      : pdfjsQuality
+      : unpdfQuality
         ? "success"
         : "empty";
 
@@ -506,7 +487,7 @@ export const debugAtsParser = createServerFn({ method: "POST" })
     }
 
     // Select best text
-    const selectedText = pdfjsQuality ? pdfjsText : (isQualityText(fallbackText) ? fallbackText : "");
+    const selectedText = unpdfQuality ? unpdfText : (isQualityText(fallbackText) ? fallbackText : "");
     const qualityCheckPassed = selectedText.length > 20;
 
     const isDE = data.lang === "DE";
@@ -608,9 +589,9 @@ export const debugAtsParser = createServerFn({ method: "POST" })
       fileMeta,
       pdfParseResult: {
         status: pdfParseStatus,
-        error: pdfjsError,
-        textLength: pdfjsText.length,
-        sample: pdfjsText.slice(0, 400),
+        error: unpdfError,
+        textLength: unpdfText.length,
+        sample: unpdfText.slice(0, 400),
       },
       fallbackResult: {
         textLength: fallbackText.length,
@@ -1173,37 +1154,15 @@ function isQualityText(text: string): boolean {
 async function extractTextFromPdf(dataBase64: string): Promise<string> {
   const buffer = Buffer.from(dataBase64, "base64");
 
-  // Polyfill browser DOM APIs required by pdfjs-dist in serverless/Node environments
-  ensureDomPolyfills();
-
-  // Strategy 1: Use pdfjs-dist directly with workers disabled (serverless-safe)
+  // Strategy 1: Use unpdf (lightweight, platform-agnostic serverless pdf text extractor)
   try {
-    const pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs");
-    // Disable worker to avoid "No such module '_libs/pdf.worker.mjs'" in serverless
-    (pdfjsLib as any).GlobalWorkerOptions.workerSrc = "";
-    const uint8 = new Uint8Array(buffer);
-    const doc = await pdfjsLib.getDocument({
-      data: uint8,
-      useWorkerFetch: false,
-      isEvalSupported: false,
-      useSystemFonts: true,
-      disableFontFace: true,
-    }).promise;
-    const pages: string[] = [];
-    for (let i = 1; i <= doc.numPages; i++) {
-      const page = await doc.getPage(i);
-      const content = await page.getTextContent();
-      const pageText = content.items
-        .filter((item: any) => typeof item.str === "string")
-        .map((item: any) => item.str)
-        .join(" ");
-      if (pageText.trim()) pages.push(pageText);
-    }
-    const fullText = pages.join("\n\n");
-    if (isQualityText(fullText)) return fullText;
-    console.warn("pdfjs-dist extracted text failed quality check, length:", fullText.length);
+    const { extractText, getDocumentProxy } = await import("unpdf");
+    const pdf = await getDocumentProxy(new Uint8Array(buffer));
+    const { text } = await extractText(pdf, { mergePages: true });
+    if (isQualityText(text || "")) return text || "";
+    console.warn("unpdf extracted text failed quality check, length:", (text || "").length);
   } catch (e) {
-    console.warn("pdfjs-dist direct extraction failed:", e);
+    console.warn("unpdf extraction failed:", e);
   }
 
   // Strategy 2: Fall back to pdf-parse (may work in some runtimes)
@@ -1243,7 +1202,6 @@ async function extractTextFromPdf(dataBase64: string): Promise<string> {
     // silently fail
   }
 
-  // Return empty string — caller should detect this and use Gemini's native PDF reading
   return "";
 }
 

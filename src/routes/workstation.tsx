@@ -998,7 +998,7 @@ function WorkstationPage() {
                 {/* PDF Parse Result */}
                 <div className={`rounded-xl border p-3 space-y-1 ${debugData.pdfParseResult.status === "success" ? "bg-emerald-500/10 border-emerald-500/30" : "bg-amber-500/10 border-amber-500/30"}`}>
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-foreground">2. Production `pdfjs-dist` Text Extraction</span>
+                    <span className="font-bold text-foreground">2. Production `unpdf` Text Extraction</span>
                     <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${debugData.pdfParseResult.status === "success" ? "bg-emerald-500 text-white" : "bg-amber-500 text-white"}`}>
                       {debugData.pdfParseResult.status}
                     </span>
