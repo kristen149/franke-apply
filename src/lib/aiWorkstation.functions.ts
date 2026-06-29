@@ -51,197 +51,216 @@ async function callGateway(messages: { role: string; content: ContentPart[] | st
     );
   }
 
-  // 1) Use native Google Gemini API if GEMINI_API_KEY is provided
-  if (geminiApiKey) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${geminiApiKey}`;
+  const errors: string[] = [];
 
-
-    // Extract system instruction
-    const systemMsg = messages.find((m) => m.role === "system");
-    const systemInstruction = systemMsg
-      ? {
-        parts: [
-          {
-            text:
-              typeof systemMsg.content === "string"
-                ? systemMsg.content
-                : systemMsg.content.map((p) => (p.type === "text" ? p.text : "")).join("\n"),
-          },
-        ],
-      }
-      : undefined;
-
-    // Convert messages for Gemini (native API supports direct base64 PDF upload!)
-    const contents = messages
-      .filter((m) => m.role !== "system")
-      .map((m) => {
-        const role = m.role === "assistant" ? "model" : "user";
-        const parts: any[] = [];
-
+  // 1) Use Mistral API as primary provider if MISTRAL_API_KEY is provided
+  if (mistralApiKey) {
+    try {
+      const url = "https://api.mistral.ai/v1/chat/completions";
+      const formattedMessages = messages.map((m) => {
         if (typeof m.content === "string") {
-          parts.push({ text: m.content });
-        } else {
-          for (const p of m.content) {
-            if (p.type === "text") {
-              parts.push({ text: p.text });
-            } else if (p.type === "file") {
-              const match = p.file.file_data.match(/^data:([^;]+);base64,(.+)$/);
-              if (match) {
-                parts.push({
-                  inlineData: {
-                    mimeType: match[1],
-                    data: match[2],
-                  },
-                });
+          return m;
+        }
+
+        let textContent = "";
+        for (const p of m.content) {
+          if (p.type === "text") {
+            textContent += p.text + "\n";
+          } else if (p.type === "file") {
+            textContent += `[File Attached: ${p.file.filename}]\n`;
+          }
+        }
+        return {
+          role: m.role,
+          content: textContent.trim(),
+        };
+      });
+
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${mistralApiKey}`,
+        },
+        body: JSON.stringify({
+          model: "mistral-small-latest",
+          messages: formattedMessages,
+          response_format: { type: "json_object" },
+        }),
+      });
+
+      if (!res.ok) {
+        const text = await res.text().catch(() => "");
+        throw new Error(`Mistral API ${res.status}: ${text.slice(0, 250)}`);
+      }
+
+      const json = (await res.json()) as any;
+      const content = json.choices?.[0]?.message?.content;
+      if (!content) throw new Error("Empty AI response from Mistral");
+      return content;
+    } catch (err: any) {
+      console.error("Mistral API call failed, falling back to next provider:", err);
+      errors.push(err?.message || String(err));
+    }
+  }
+
+  // 2) Use native Google Gemini API as fallback if GEMINI_API_KEY is provided
+  if (geminiApiKey) {
+    try {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${geminiApiKey}`;
+
+      const systemMsg = messages.find((m) => m.role === "system");
+      const systemInstruction = systemMsg
+        ? {
+          parts: [
+            {
+              text:
+                typeof systemMsg.content === "string"
+                  ? systemMsg.content
+                  : systemMsg.content.map((p) => (p.type === "text" ? p.text : "")).join("\n"),
+            },
+          ],
+        }
+        : undefined;
+
+      const contents = messages
+        .filter((m) => m.role !== "system")
+        .map((m) => {
+          const role = m.role === "assistant" ? "model" : "user";
+          const parts: any[] = [];
+
+          if (typeof m.content === "string") {
+            parts.push({ text: m.content });
+          } else {
+            for (const p of m.content) {
+              if (p.type === "text") {
+                parts.push({ text: p.text });
+              } else if (p.type === "file") {
+                const match = p.file.file_data.match(/^data:([^;]+);base64,(.+)$/);
+                if (match) {
+                  parts.push({
+                    inlineData: {
+                      mimeType: match[1],
+                      data: match[2],
+                    },
+                  });
+                }
               }
             }
           }
-        }
 
-        return { role, parts };
+          return { role, parts };
+        });
+
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          contents,
+          systemInstruction,
+          generationConfig: {
+            responseMimeType: "application/json",
+          },
+        }),
       });
 
-    const res = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        contents,
-        systemInstruction,
-        generationConfig: {
-          responseMimeType: "application/json",
-        },
-      }),
-    });
+      if (!res.ok) {
+        const text = await res.text().catch(() => "");
+        throw new Error(`Gemini API ${res.status}: ${text.slice(0, 250)}`);
+      }
 
-    if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      throw new Error(`Gemini API ${res.status}: ${text.slice(0, 250)}`);
+      const json = (await res.json()) as any;
+      const content = json.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!content) throw new Error("Empty AI response from Gemini");
+      return content;
+    } catch (err: any) {
+      console.error("Gemini API call failed, falling back to next provider:", err);
+      errors.push(err?.message || String(err));
     }
-
-    const json = (await res.json()) as any;
-    const content = json.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!content) throw new Error("Empty AI response from Gemini");
-    return content;
   }
 
-  // 2) Use OpenAI API if OPENAI_API_KEY is provided
+  // 3) Use OpenAI API if OPENAI_API_KEY is provided
   if (openaiApiKey) {
-    const url = "https://api.openai.com/v1/chat/completions";
-    const formattedMessages = messages.map((m) => {
-      if (typeof m.content === "string") {
-        return m;
-      }
-
-      let textContent = "";
-      for (const p of m.content) {
-        if (p.type === "text") {
-          textContent += p.text + "\n";
-        } else if (p.type === "file") {
-          textContent += `[File Attached: ${p.file.filename} (PDF format. Note: direct PDF parsing is not supported on this endpoint. Please upload a plain text resume or use a Gemini API key for native PDF parsing)]\n`;
+    try {
+      const url = "https://api.openai.com/v1/chat/completions";
+      const formattedMessages = messages.map((m) => {
+        if (typeof m.content === "string") {
+          return m;
         }
-      }
-      return {
-        role: m.role,
-        content: textContent.trim(),
-      };
-    });
 
-    const res = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${openaiApiKey}`,
-      },
-      body: JSON.stringify({
-        model: "gpt-4o-mini",
-        messages: formattedMessages,
-        response_format: { type: "json_object" },
-      }),
-    });
-
-    if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      throw new Error(`OpenAI API ${res.status}: ${text.slice(0, 250)}`);
-    }
-
-    const json = (await res.json()) as any;
-    const content = json.choices?.[0]?.message?.content;
-    if (!content) throw new Error("Empty AI response from OpenAI");
-    return content;
-  }
-
-  // 3) Use Mistral API if MISTRAL_API_KEY is provided
-  if (mistralApiKey) {
-    const url = "https://api.mistral.ai/v1/chat/completions";
-    const formattedMessages = messages.map((m) => {
-      if (typeof m.content === "string") {
-        return m;
-      }
-
-      let textContent = "";
-      for (const p of m.content) {
-        if (p.type === "text") {
-          textContent += p.text + "\n";
-        } else if (p.type === "file") {
-          textContent += `[File Attached: ${p.file.filename} (PDF format. Note: direct PDF parsing is not supported on this endpoint. Please upload a plain text resume or use a Gemini API key for native PDF parsing)]\n`;
+        let textContent = "";
+        for (const p of m.content) {
+          if (p.type === "text") {
+            textContent += p.text + "\n";
+          } else if (p.type === "file") {
+            textContent += `[File Attached: ${p.file.filename}]\n`;
+          }
         }
+        return {
+          role: m.role,
+          content: textContent.trim(),
+        };
+      });
+
+      const res = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${openaiApiKey}`,
+        },
+        body: JSON.stringify({
+          model: "gpt-4o-mini",
+          messages: formattedMessages,
+          response_format: { type: "json_object" },
+        }),
+      });
+
+      if (!res.ok) {
+        const text = await res.text().catch(() => "");
+        throw new Error(`OpenAI API ${res.status}: ${text.slice(0, 250)}`);
       }
-      return {
-        role: m.role,
-        content: textContent.trim(),
-      };
-    });
 
-    const res = await fetch(url, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${mistralApiKey}`,
-      },
-      body: JSON.stringify({
-        model: "mistral-small-latest",
-        messages: formattedMessages,
-        response_format: { type: "json_object" },
-      }),
-    });
-
-    if (!res.ok) {
-      const text = await res.text().catch(() => "");
-      throw new Error(`Mistral API ${res.status}: ${text.slice(0, 250)}`);
+      const json = (await res.json()) as any;
+      const content = json.choices?.[0]?.message?.content;
+      if (!content) throw new Error("Empty AI response from OpenAI");
+      return content;
+    } catch (err: any) {
+      console.error("OpenAI API call failed, falling back to next provider:", err);
+      errors.push(err?.message || String(err));
     }
-
-    const json = (await res.json()) as any;
-    const content = json.choices?.[0]?.message?.content;
-    if (!content) throw new Error("Empty AI response from Mistral");
-    return content;
   }
 
   // 4) Fall back to the default Lovable AI Gateway
-  const res = await fetch(GATEWAY_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Lovable-API-Key": apiKey ?? "",
-    },
-    body: JSON.stringify({
-      model: MODEL,
-      messages,
-      response_format: { type: "json_object" },
-    }),
-  });
+  try {
+    const res = await fetch(GATEWAY_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Lovable-API-Key": apiKey ?? "",
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        messages,
+        response_format: { type: "json_object" },
+      }),
+    });
 
-  if (res.status === 429) throw new Error("Lovable AI rate limit reached. Try again in a minute.");
-  if (res.status === 402) throw new Error("Lovable AI credits exhausted. Add credits in Settings → Plans & credits.");
-  if (!res.ok) {
-    const text = await res.text().catch(() => "");
-    throw new Error(`Lovable AI ${res.status}: ${text.slice(0, 250)}`);
+    if (res.status === 429) throw new Error("Lovable AI rate limit reached. Try again in a minute.");
+    if (res.status === 402) throw new Error("Lovable AI credits exhausted. Add credits in Settings → Plans & credits.");
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      throw new Error(`Lovable AI ${res.status}: ${text.slice(0, 250)}`);
+    }
+    const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+    const content = json.choices?.[0]?.message?.content;
+    if (!content) throw new Error("Empty AI response");
+    return content;
+  } catch (err: any) {
+    errors.push(err?.message || String(err));
+    throw new Error(`All AI providers failed. Details: ${errors.join(" | ")}`);
   }
-  const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-  const content = json.choices?.[0]?.message?.content;
-  if (!content) throw new Error("Empty AI response");
-  return content;
 }
 
 function safeParse<T>(raw: string): T {

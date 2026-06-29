@@ -49,6 +49,7 @@ async function fileToUpload(f: File): Promise<UploadedFile> {
 
 const ATS_CACHE_PREFIX = "fa_ats_";
 const SALARY_CACHE_PREFIX = "fa_salary_";
+const JOB_ATS_CACHE_PREFIX = "fa_job_ats_";
 
 async function hashInputs(cvData: string, jd: string, lang: string): Promise<string> {
   const buffer = await crypto.subtle.digest(
@@ -81,6 +82,30 @@ function setAtsCache(hash: string, ats: AtsResult, courses: CourseRec[]) {
         .filter((k) => k.startsWith(ATS_CACHE_PREFIX))
         .forEach((k) => localStorage.removeItem(k));
       localStorage.setItem(ATS_CACHE_PREFIX + hash, JSON.stringify({ ats, courses }));
+    } catch {
+      // silently skip
+    }
+  }
+}
+
+function getJobAtsCache(jobId: string): AtsCacheEntry | null {
+  try {
+    const raw = localStorage.getItem(JOB_ATS_CACHE_PREFIX + jobId);
+    return raw ? (JSON.parse(raw) as AtsCacheEntry) : null;
+  } catch {
+    return null;
+  }
+}
+
+function setJobAtsCache(jobId: string, ats: AtsResult, courses: CourseRec[]) {
+  try {
+    localStorage.setItem(JOB_ATS_CACHE_PREFIX + jobId, JSON.stringify({ ats, courses }));
+  } catch {
+    try {
+      Object.keys(localStorage)
+        .filter((k) => k.startsWith(JOB_ATS_CACHE_PREFIX))
+        .forEach((k) => localStorage.removeItem(k));
+      localStorage.setItem(JOB_ATS_CACHE_PREFIX + jobId, JSON.stringify({ ats, courses }));
     } catch {
       // silently skip
     }
@@ -200,11 +225,44 @@ function WorkstationPage() {
 
   useEffect(() => {
     setJd(job?.description ?? "");
-    setAts(null);
-    setCourseRecs([]);
-    setSalary(null);
     setLetter("");
     setEditingContact(false);
+
+    if (job?.id) {
+      // 1. Restore ATS result and courses for this job if previously cached
+      const jobAts = getJobAtsCache(job.id);
+      if (jobAts) {
+        setAts(jobAts.ats);
+        setCourseRecs(jobAts.courses);
+      } else {
+        setAts(null);
+        setCourseRecs([]);
+      }
+
+      // 2. Restore Salary estimate for this job from cache or job properties
+      hashSalaryInputs(job.title ?? "", job.company ?? "", job.description ?? "", lang).then((hash) => {
+        const cachedSal = getSalaryCache(hash);
+        if (cachedSal) {
+          setSalary(cachedSal);
+        } else if (job.salaryMin != null && job.salaryMax != null) {
+          setSalary({
+            min: job.salaryMin,
+            max: job.salaryMax,
+            currency: job.salaryCurrency || "EUR",
+            period: job.salaryPeriod || "year",
+            confidence: job.salaryConfidence || "medium",
+            factors: [],
+            source: job.salarySource || "ai",
+          });
+        } else {
+          setSalary(null);
+        }
+      });
+    } else {
+      setAts(null);
+      setCourseRecs([]);
+      setSalary(null);
+    }
   }, [job?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -221,11 +279,13 @@ function WorkstationPage() {
         if (cached) {
           setAts(cached.ats);
           setCourseRecs(cached.courses);
+          if (job) setJobAtsCache(job.id, cached.ats, cached.courses);
         } else {
           runAts({ data: { resume, jobDescription: jd, lang } })
             .then((result) => {
               setAts(result);
               setAtsCache(hash, result, courseRecs);
+              if (job) setJobAtsCache(job.id, result, courseRecs);
             })
             .catch(() => {});
         }
@@ -243,7 +303,10 @@ function WorkstationPage() {
     if (cached) {
       setAts(cached.ats);
       setCourseRecs(cached.courses);
-      if (job) updateJob(job.id, { atsScore: cached.ats.score });
+      if (job) {
+        updateJob(job.id, { atsScore: cached.ats.score });
+        setJobAtsCache(job.id, cached.ats, cached.courses);
+      }
       toast.success(t("ws.atsDone"));
       return;
     }
@@ -268,6 +331,7 @@ function WorkstationPage() {
         }
       }
       setAtsCache(hash, result, courses);
+      if (job) setJobAtsCache(job.id, result, courses);
       if (isFree && user) {
         const month = new Date().toISOString().slice(0, 7);
         supabase.rpc("increment_ats_count", { p_month: month }).then(({ data }) => {
