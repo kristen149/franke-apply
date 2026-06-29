@@ -297,14 +297,14 @@ export const analyzeAts = createServerFn({ method: "POST" })
     let raw = "";
 
     if (mistralApiKey) {
-      let resumeText = "";
-      if (data.resume.mimeType === "application/pdf" || /\.pdf$/i.test(data.resume.name)) {
-        resumeText = await extractTextFromPdf(data.resume.data);
-      } else {
-        resumeText = decodeBase64Text(data.resume.data);
-      }
-
       try {
+        let resumeText = "";
+        if (data.resume.mimeType === "application/pdf" || /\.pdf$/i.test(data.resume.name)) {
+          resumeText = await extractTextFromPdf(data.resume.data);
+        } else {
+          resumeText = decodeBase64Text(data.resume.data);
+        }
+
         const url = "https://api.mistral.ai/v1/chat/completions";
         const res = await fetch(url, {
           method: "POST",
@@ -330,7 +330,7 @@ export const analyzeAts = createServerFn({ method: "POST" })
         const json = await res.json() as any;
         raw = json.choices?.[0]?.message?.content || "";
       } catch (e) {
-        console.error("Mistral ATS analysis error, falling back to callGateway:", e);
+        console.error("Mistral / PDF ATS analysis error, falling back to callGateway:", e);
         const userParts: ContentPart[] = [
           ...buildFilePart(data.resume, "RÉSUMÉ"),
           { type: "text", text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` },
@@ -864,14 +864,14 @@ export const translateCv = createServerFn({ method: "POST" })
   })
   .handler(async ({ data }): Promise<CVStructure> => {
     let rawText = "";
-    if (data.file.mimeType === "application/pdf" || /\.pdf$/i.test(data.file.name)) {
-      rawText = await extractTextFromPdf(data.file.data);
-    } else {
-      rawText = decodeBase64Text(data.file.data);
-    }
-
-    if (!rawText.trim()) {
-      throw new Error("Extracted text is empty. Could not read CV content.");
+    try {
+      if (data.file.mimeType === "application/pdf" || /\.pdf$/i.test(data.file.name)) {
+        rawText = await extractTextFromPdf(data.file.data);
+      } else {
+        rawText = decodeBase64Text(data.file.data);
+      }
+    } catch (e) {
+      console.warn("PDF extraction failed in translateCv, falling back to callGateway native file upload:", e);
     }
 
     const isDE = data.targetLang === "DE";
@@ -932,8 +932,8 @@ export const translateCv = createServerFn({ method: "POST" })
 
     let rawResponse = "";
 
-    // Prioritize Mistral AI if key is configured
-    if (mistralApiKey) {
+    // Prioritize Mistral AI if key is configured and rawText extracted
+    if (mistralApiKey && rawText.trim()) {
       try {
         const url = "https://api.mistral.ai/v1/chat/completions";
         const res = await fetch(url, {
@@ -961,17 +961,22 @@ export const translateCv = createServerFn({ method: "POST" })
         rawResponse = json.choices?.[0]?.message?.content || "";
       } catch (e) {
         console.error("Mistral CV translate error, falling back to callGateway:", e);
-        // Fall back if Mistral fails
+        const userContent: ContentPart[] = rawText.trim()
+          ? [{ type: "text", text: `Here is the raw CV text to translate/adapt:\n\n${rawText}` }]
+          : buildFilePart(data.file, "CV");
         rawResponse = await callGateway([
           { role: "system", content: system },
-          { role: "user", content: `Here is the raw CV text to translate/adapt:\n\n${rawText}` },
+          { role: "user", content: userContent },
         ]);
       }
     } else {
-      // Use general callGateway if Mistral key is not present
+      // Use general callGateway (handles native PDF file payloads)
+      const userContent: ContentPart[] = rawText.trim()
+        ? [{ type: "text", text: `Here is the raw CV text to translate/adapt:\n\n${rawText}` }]
+        : buildFilePart(data.file, "CV");
       rawResponse = await callGateway([
         { role: "system", content: system },
-        { role: "user", content: `Here is the raw CV text to translate/adapt:\n\n${rawText}` },
+        { role: "user", content: userContent },
       ]);
     }
 
