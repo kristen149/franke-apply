@@ -1,11 +1,11 @@
 const getEnv = (key: string): string => {
-  const value = process.env[key];
+  const value = process.env[key] || (typeof import.meta !== "undefined" && (import.meta as any).env?.[key]);
   if (!value) throw new Error(`${key} is not configured`);
   return value;
 };
 
 export function getPayPalBaseUrl(): string {
-  const env = process.env.PAYPAL_ENV || "sandbox";
+  const env = process.env.PAYPAL_ENV || (typeof import.meta !== "undefined" && (import.meta as any).env?.PAYPAL_ENV) || "sandbox";
   return env === "live"
     ? "https://api-m.paypal.com"
     : "https://api-m.sandbox.paypal.com";
@@ -18,12 +18,14 @@ export async function getPayPalAccessToken(): Promise<string> {
     return cachedToken.token;
   }
 
-  const clientId = process.env.VITE_PAYPAL_CLIENT_ID || "sb";
+  const clientId = process.env.VITE_PAYPAL_CLIENT_ID || (typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_PAYPAL_CLIENT_ID) || "sb";
   const clientSecret = getEnv("PAYPAL_SECRET_KEY");
   const baseUrl = getPayPalBaseUrl();
 
-  // Basic auth header using native btoa for compatibility
-  const auth = btoa(`${clientId}:${clientSecret}`);
+  // Basic auth header robustly encoded for server environment
+  const auth = typeof Buffer !== "undefined"
+    ? Buffer.from(`${clientId}:${clientSecret}`).toString("base64")
+    : btoa(`${clientId}:${clientSecret}`);
 
   const response = await fetch(`${baseUrl}/v1/oauth2/token`, {
     method: "POST",
