@@ -170,11 +170,14 @@ function WorkstationPage() {
   const [atsUsed, setAtsUsed] = useState(0);
   const [salaryUsed, setSalaryUsed] = useState(0);
   const [hasCommunityPost, setHasCommunityPost] = useState(false);
+  const [refBonus, setRefBonus] = useState(0);
 
-  // Load this month's usage counters and community-bonus flag from Supabase on mount.
+  // Load this month's usage counters, community-bonus flag, and referral credits.
   useEffect(() => {
     if (!user || user.plan !== "free") return;
     const month = new Date().toISOString().slice(0, 7);
+    const storedRef = parseInt(localStorage.getItem(`fa.ref_credits.${user.id}`) ?? "0", 10);
+    setRefBonus(storedRef);
     Promise.all([
       supabase.from("usage_counters").select("ats_count, salary_count").eq("user_id", user.id).eq("month", month).maybeSingle(),
       supabase.from("profiles").select("has_community_post").eq("id", user.id).single(),
@@ -183,12 +186,15 @@ function WorkstationPage() {
         setAtsUsed(counters.data.ats_count ?? 0);
         setSalaryUsed(counters.data.salary_count ?? 0);
       }
-      setHasCommunityPost(profile.data?.has_community_post ?? false);
+      if (profile.data?.has_community_post) {
+        setHasCommunityPost(true);
+        localStorage.setItem(`fa.has_comm.${user.id}`, "true");
+      }
     });
   }, [user?.id, user?.plan]);
 
-  // Base limit is 3; first community post grants +1 permanently.
-  const freeLimit = ATS_FREE_LIMIT + (hasCommunityPost ? 1 : 0);
+  // Base limit is 3; community post grants +1, referrals grant +1 per successful invite.
+  const freeLimit = ATS_FREE_LIMIT + (hasCommunityPost ? 1 : 0) + refBonus;
   const [ats, setAts] = useState<AtsResult | null>(null);
   const [courseRecs, setCourseRecs] = useState<CourseRec[]>([]);
   const [loadingCourses, setLoadingCourses] = useState(false);
@@ -580,9 +586,11 @@ function WorkstationPage() {
                         <Button data-tour="run-ats-btn" size="sm" onClick={analyze} disabled={!resume || !jd.trim()} className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover">
                           <Sparkles className="h-3.5 w-3.5" /> {t("ws.runAts")}
                         </Button>
-                        <Button size="sm" variant="outline" onClick={handleRunDebug} disabled={!resume} className="gap-1.5 text-xs border-dashed border-amber-500/50 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10">
-                          <Bug className="h-3.5 w-3.5" /> Inspect ATS Debug Log
-                        </Button>
+                        {import.meta.env.DEV && (
+                          <Button size="sm" variant="outline" onClick={handleRunDebug} disabled={!resume} className="gap-1.5 text-xs border-dashed border-amber-500/50 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10">
+                            <Bug className="h-3.5 w-3.5" /> Inspect ATS Debug Log
+                          </Button>
+                        )}
                       </div>
                       {isFree && (
                         <p className="text-[11px] text-muted-foreground">
@@ -765,9 +773,11 @@ function WorkstationPage() {
                         </div>
                       )}
                       <div className="mt-4 flex items-center justify-end gap-2">
-                        <Button size="sm" variant="ghost" onClick={handleRunDebug} disabled={!resume} className="gap-1.5 text-xs text-amber-600 dark:text-amber-400 hover:bg-amber-500/10">
-                          <Bug className="h-3.5 w-3.5" /> Inspect Debug Log
-                        </Button>
+                        {import.meta.env.DEV && (
+                          <Button size="sm" variant="ghost" onClick={handleRunDebug} disabled={!resume} className="gap-1.5 text-xs text-amber-600 dark:text-amber-400 hover:bg-amber-500/10">
+                            <Bug className="h-3.5 w-3.5" /> Inspect Debug Log
+                          </Button>
+                        )}
                         <Button size="sm" variant="ghost" onClick={analyze} disabled={analyzing} className="gap-1.5 text-xs text-muted-foreground hover:text-foreground">
                           <Wand2 className="h-3.5 w-3.5" /> {t("ws.atsRecalc")}
                         </Button>

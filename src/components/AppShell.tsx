@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { LayoutGrid, Sparkles, Settings, LogOut, Lock, Menu, Users, Bell, LifeBuoy } from "lucide-react";
+import { LayoutGrid, Sparkles, Settings, LogOut, Lock, Menu, Users, Bell, LifeBuoy, Gift } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { ATS_FREE_LIMIT } from "@/lib/jobs";
 import { useI18n } from "@/lib/i18n";
@@ -37,12 +37,16 @@ export function AppShell({ children }: { children: ReactNode }) {
     { to: "/", icon: LayoutGrid, label: t("nav.dashboard") },
     { to: "/workstation", icon: Sparkles, label: t("nav.workstation") },
     { to: "/community", icon: Users, label: t("nav.community") },
+    { to: "/referrals", icon: Gift, label: t("nav.referrals") },
     { to: "/support", icon: LifeBuoy, label: "Support & Feedback" },
     { to: "/settings", icon: Settings, label: t("nav.settings") },
   ];
 
   const isFree = user.plan === "free";
   const atsUsed = user ? parseInt(localStorage.getItem(`fa.ats_count.${user.id}`) ?? "0", 10) : 0;
+  const refBonus = user ? parseInt(localStorage.getItem(`fa.ref_credits.${user.id}`) ?? "0", 10) : 0;
+  const commBonus = user ? (localStorage.getItem(`fa.has_comm.${user.id}`) === "true" ? 1 : 0) : 0;
+  const totalFreeSlots = ATS_FREE_LIMIT + refBonus + commBonus;
 
   const userNotifications = notifications.filter(n => n.userId === user.id).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   const unreadCount = userNotifications.filter(n => !n.isRead).length;
@@ -97,9 +101,9 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
               <div className={`overflow-hidden transition-all duration-300 ${!isMobile ? "max-h-0 opacity-0 group-hover:max-h-40 group-hover:opacity-100" : ""}`}>
                 <div className="text-sm font-semibold text-foreground whitespace-nowrap mt-1">
-                  {t("usage.slots", { used: atsUsed, total: ATS_FREE_LIMIT })}
+                  {t("usage.slots", { used: atsUsed, total: totalFreeSlots })}
                 </div>
-                <Progress value={(atsUsed / ATS_FREE_LIMIT) * 100} className="mt-2 h-1.5" />
+                <Progress value={(atsUsed / totalFreeSlots) * 100} className="mt-2 h-1.5" />
                 <Button
                   size="sm"
                   className="mt-3 w-full bg-primary text-primary-foreground hover:bg-primary-hover whitespace-nowrap"

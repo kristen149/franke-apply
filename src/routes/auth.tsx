@@ -31,9 +31,14 @@ function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "", terms: false });
+  const [refCode, setRefCode] = useState("");
 
   useEffect(() => {
     if (user) navigate({ to: "/" });
+    if (typeof window !== "undefined") {
+      const p = new URLSearchParams(window.location.search).get("ref");
+      if (p) setRefCode(p);
+    }
   }, [user, navigate]);
 
   const handleGoogle = async () => {
@@ -65,7 +70,7 @@ function AuthPage() {
         await login(form.email, form.password);
         navigate({ to: "/" });
       } else {
-        await signup(form.email, form.password, form.name);
+        await signup(form.email, form.password, form.name, refCode);
         toast.success(lang === "DE" ? "Konto erstellt! Bitte überprüfen Sie Ihre E-Mails zur Bestätigung." : "Account created! Check your email to confirm before logging in.");
         setTab("login");
         setForm((f) => ({ ...f, password: "", confirm: "" }));

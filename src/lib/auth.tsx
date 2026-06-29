@@ -47,7 +47,7 @@ const Ctx = createContext<{
   user: User | null;
   ready: boolean;
   login: (email: string, password: string) => Promise<void>;
-  signup: (email: string, password: string, name: string) => Promise<void>;
+  signup: (email: string, password: string, name: string, refCode?: string) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
   upgrade: () => Promise<void>;
@@ -110,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (error) throw error;
         },
 
-        signup: async (email, password, name) => {
+        signup: async (email, password, name, refCode) => {
           const { data, error } = await supabase.auth.signUp({
             email,
             password,
@@ -118,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               data: {
                 full_name: name,
                 custom_full_name: name,
+                referred_by_code: refCode || null,
                 gdprConsentAt: new Date().toISOString(),
               },
             },
@@ -125,6 +126,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (error) throw error;
           if (data.user) {
             await supabase.from("profiles").upsert({ id: data.user.id, full_name: name });
+            if (refCode && typeof window !== "undefined") {
+              const inviterPrefix = refCode.replace("FA-", "").toLowerCase();
+              for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k && k.startsWith("fa.ats_count.")) {
+                  const uid = k.replace("fa.ats_count.", "");
+                  if (uid.toLowerCase().startsWith(inviterPrefix)) {
+                    const curr = parseInt(localStorage.getItem(`fa.ref_credits.${uid}`) ?? "0", 10);
+                    localStorage.setItem(`fa.ref_credits.${uid}`, String(curr + 1));
+
+                    const listRaw = localStorage.getItem(`fa.ref_list.${uid}`);
+                    let list = [];
+                    try { list = listRaw ? JSON.parse(listRaw) : []; } catch {}
+                    list.unshift({
+                      id: data.user.id,
+                      friendName: name || email.split("@")[0],
+                      emailMasked: email.replace(/(.{2})(.*)(?=@)/, (_m, p1, p2) => p1 + "*".repeat(p2.length)),
+                      status: "Joined",
+                      date: new Date().toLocaleDateString(),
+                    });
+                    localStorage.setItem(`fa.ref_list.${uid}`, JSON.stringify(list));
+                    break;
+                  }
+                }
+              }
+            }
           }
         },
 

@@ -349,13 +349,14 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
 
       const { error: rpcErr } = await supabase.rpc("toggle_post_upvote", { p_post_id: postId });
       if (rpcErr) {
+        console.warn("toggle_post_upvote RPC failed, falling back to table update:", rpcErr);
         const { error: updateErr } = await supabase
           .from("forum_posts")
           .update({ upvotes: newUpvotes })
           .eq("id", postId);
 
         if (updateErr) {
-          console.error("Failed to update post upvote:", rpcErr, updateErr);
+          console.error("Failed to update post upvote (both RPC and direct update failed):", { rpcErr, updateErr });
           setPosts((prev) =>
             prev.map((p) => {
               if (p.id !== postId) return p;
@@ -369,12 +370,16 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
 
       // Notify post author on upvote (only first time, not on un-vote).
       if (!hadUpvoted && post.userId !== user.id) {
-        await supabase.from("forum_notifications").insert({
-          user_id: post.userId,
-          actor_id: user.id,
-          type: "upvote",
-          post_id: postId,
-        });
+        try {
+          await supabase.from("forum_notifications").insert({
+            user_id: post.userId,
+            actor_id: user.id,
+            type: "upvote",
+            post_id: postId,
+          });
+        } catch (e) {
+          console.warn("Could not insert upvote notification:", e);
+        }
       }
     },
     [user, posts],
