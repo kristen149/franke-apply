@@ -305,6 +305,10 @@ export const analyzeAts = createServerFn({ method: "POST" })
           resumeText = decodeBase64Text(data.resume.data);
         }
 
+        if (!resumeText.trim()) {
+          throw new Error("PDF text extraction empty or failed, forcing callGateway native AI fallback.");
+        }
+
         const url = "https://api.mistral.ai/v1/chat/completions";
         const res = await fetch(url, {
           method: "POST",
@@ -837,8 +841,8 @@ async function extractTextFromPdf(dataBase64: string): Promise<string> {
       return result.text || "";
     }
   } catch (e) {
-    console.error("PDF parse error:", e);
-    throw new Error("Failed to parse PDF text. Please ensure it is a valid PDF.");
+    console.warn("pdf-parse error in production serverless environment:", e);
+    return "";
   }
 }
 
