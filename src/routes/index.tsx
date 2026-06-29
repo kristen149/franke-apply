@@ -401,17 +401,7 @@ function PublicLandingPage() {
                         Sources:
                       </span>
                       <label className="flex items-center gap-1.5 text-xs cursor-pointer">
-                        <Checkbox checked readOnly />
-                        <Landmark className="h-3.5 w-3.5 text-muted-foreground" />
-                        Bundesagentur für Arbeit
-                      </label>
-                      <label className="flex items-center gap-1.5 text-xs cursor-pointer">
-                        <Checkbox checked readOnly />
-                        <Briefcase className="h-3.5 w-3.5 text-muted-foreground" />
-                        Arbeitnow
-                      </label>
-                      <label className="flex items-center gap-1.5 text-xs cursor-pointer">
-                        <Checkbox checked readOnly />
+                        <Checkbox checked disabled />
                         <Globe className="h-3.5 w-3.5 text-muted-foreground" />
                         Company Portals
                       </label>

@@ -45,7 +45,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
       // Regular user: fetch only their own submissions.
       : supabase.from("feedback").select("*").eq("user_id", user.id).order("created_at", { ascending: false });
 
-    query.then(({ data, error }) => {
+    Promise.resolve(query).then(({ data, error }) => {
       if (!error && data) {
         setFeedbacks(
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
