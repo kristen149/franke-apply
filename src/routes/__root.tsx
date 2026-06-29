@@ -72,12 +72,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
       { property: "og:type", content: "website" },
       { name: "google-site-verification", content: "J5akqDSp_7JK4dP3MtXBEqkemPv16kG0IApmPKfCLP8" },
+      { name: "impact-site-verification", content: "5f40b858-7469-43e0-b49e-f999c0eeb26a" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" },
+    ],
+    scripts: [
+      {
+        children: `(function(i,m,p,a,c,t){c.ire_o=p;c[p]=c[p]||function(){(c[p].a=c[p].a||[]).push(arguments)};t=a.createElement(m);var z=a.getElementsByTagName(m)[0];t.async=1;t.src=i;z.parentNode.insertBefore(t,z)})('https://utt.impactcdn.com/P-A7439491-760b-4489-a0d5-13437b1d36c41.js','script','impactStat',document,window);impactStat('transformLinks');impactStat('trackImpression');`,
+      },
     ],
   }),
   shellComponent: RootShell,
