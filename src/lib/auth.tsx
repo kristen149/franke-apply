@@ -22,10 +22,12 @@ export type User = {
 const ADMIN_EMAIL = "minhawa2000@gmail.com";
 const STORAGE_KEYS = ["fa.jobs", "fa.lang"];
 
-function mapUser(su: SupabaseUser): User {
+function mapUser(su: SupabaseUser, dbProfile?: { full_name?: string } | null): User {
   const meta = su.user_metadata ?? {};
   const email = su.email ?? "";
   const fullName =
+    dbProfile?.full_name ||
+    (meta.custom_full_name as string | undefined) ||
     (meta.full_name as string | undefined) ||
     (meta.name as string | undefined) ||
     email.split("@")[0];
@@ -67,9 +69,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [ready, setReady] = useState(false);
 
+  const loadUser = async (su: SupabaseUser) => {
+    try {
+      const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", su.id).maybeSingle();
+      setUser(mapUser(su, profile));
+    } catch {
+      setUser(mapUser(su));
+    }
+  };
+
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
-      if (data?.user) setUser(mapUser(data.user));
+      if (data?.user) loadUser(data.user);
       setReady(true);
     });
 
@@ -78,8 +89,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
       } else {
         supabase.auth.getUser().then(({ data }) => {
-          if (data?.user) setUser(mapUser(data.user));
-          else if (session?.user) setUser(mapUser(session.user));
+          if (data?.user) loadUser(data.user);
+          else if (session?.user) loadUser(session.user);
         });
       }
       setReady(true);
@@ -100,17 +111,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         },
 
         signup: async (email, password, name) => {
-          const { error } = await supabase.auth.signUp({
+          const { data, error } = await supabase.auth.signUp({
             email,
             password,
             options: {
               data: {
                 full_name: name,
+                custom_full_name: name,
                 gdprConsentAt: new Date().toISOString(),
               },
             },
           });
           if (error) throw error;
+          if (data.user) {
+            await supabase.from("profiles").upsert({ id: data.user.id, full_name: name });
+          }
         },
 
         loginWithGoogle: async () => {
@@ -130,7 +145,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         upgrade: async () => {
           const { data, error } = await supabase.auth.updateUser({ data: { plan: "premium" } });
-          if (!error && data.user) setUser(mapUser(data.user));
+          if (!error && data.user) await loadUser(data.user);
         },
 
         updateProfile: async (patch) => {
@@ -140,11 +155,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
           const prevMeta = current.user.user_metadata ?? {};
           const newProfile = { ...(prevMeta.profile ?? {}), ...(patch.profile ?? {}) };
-          const newFullName = patch.fullName?.trim() || prevMeta.full_name;
+          const newFullName = patch.fullName?.trim() || prevMeta.custom_full_name || prevMeta.full_name;
 
           const { data, error } = await supabase.auth.updateUser({
             data: {
               full_name: newFullName,
+              custom_full_name: newFullName,
               profile: newProfile,
             },
           });
@@ -155,7 +171,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             full_name: newFullName,
           });
 
-          if (data.user) setUser(mapUser(data.user));
+          if (data.user) await loadUser(data.user);
         },
 
         deleteAccount: async () => {
