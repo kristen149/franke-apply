@@ -442,11 +442,11 @@ export const debugAtsParser = createServerFn({ method: "POST" })
         .filter((s) => s.trim().length > 1)
         .join(" ");
       if (extracted.trim().length > 30) {
-        fallbackText = extracted;
+        fallbackText = cleanPdfMetadata(extracted);
       } else {
         const printable = raw.replace(/[^\x20-\x7E\n\r\t]/g, " ");
         const words = printable.split(/\s+/).filter((w) => w.length > 2 && /[a-zA-Z]/.test(w));
-        fallbackText = words.join(" ").slice(0, 15000);
+        fallbackText = cleanPdfMetadata(words.join(" ")).slice(0, 15000);
       }
     } catch {
       fallbackText = "";
@@ -991,6 +991,39 @@ export interface CVStructure {
   }[];
 }
 
+// Global polyfills for serverless environments (Node.js / Netlify / Vercel Edge)
+if (typeof globalThis !== "undefined") {
+  if (typeof (globalThis as any).DOMMatrix === "undefined") {
+    (globalThis as any).DOMMatrix = class DOMMatrix {
+      a = 1; b = 0; c = 0; d = 1; e = 0; f = 0;
+      constructor(init?: any) {
+        if (Array.isArray(init) && init.length >= 6) {
+          this.a = init[0]; this.b = init[1]; this.c = init[2];
+          this.d = init[3]; this.e = init[4]; this.f = init[5];
+        }
+      }
+      multiply() { return this; }
+      translate() { return this; }
+      scale() { return this; }
+      rotate() { return this; }
+      inverse() { return this; }
+    };
+  }
+  if (typeof (globalThis as any).Path2D === "undefined") {
+    (globalThis as any).Path2D = class Path2D {};
+  }
+}
+
+function cleanPdfMetadata(raw: string): string {
+  return raw
+    .replace(/%PDF-[0-9.]+/g, " ")
+    .replace(/\/([A-Z][a-zA-Z0-9]+)\b/g, " ")
+    .replace(/\b(obj|endobj|stream|endstream|xref|trailer|startxref|Catalog|Pages|Metadata|StructTreeRoot|MarkInfo|ViewerPreferences|Outlines|OutputIntents|CreationDate|ModDate|Keywords|Author|Producer|Creator|Length|Filter|FlateDecode)\b/gi, " ")
+    .replace(/\b[0-9]+\s+[0-9]+\s+R\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 async function extractTextFromPdf(dataBase64: string): Promise<string> {
   const buffer = Buffer.from(dataBase64, "base64");
   try {
@@ -1018,11 +1051,12 @@ async function extractTextFromPdf(dataBase64: string): Promise<string> {
       .map((m) => m.replace(/^\(/, "").replace(/\)\s*T[jJ]$/, "").replace(/\\([()])/g, "$1"))
       .filter((s) => s.trim().length > 1)
       .join(" ");
-    if (extracted.trim().length > 30) return extracted;
+    if (extracted.trim().length > 30) return cleanPdfMetadata(extracted);
 
     const printable = raw.replace(/[^\x20-\x7E\n\r\t]/g, " ");
     const words = printable.split(/\s+/).filter((w) => w.length > 2 && /[a-zA-Z]/.test(w));
-    return words.join(" ").slice(0, 15000);
+    const cleaned = cleanPdfMetadata(words.join(" "));
+    return cleaned.slice(0, 15000);
   } catch {
     return "";
   }
