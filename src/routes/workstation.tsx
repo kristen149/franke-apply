@@ -998,7 +998,7 @@ function WorkstationPage() {
                 {/* PDF Parse Result */}
                 <div className={`rounded-xl border p-3 space-y-1 ${debugData.pdfParseResult.status === "success" ? "bg-emerald-500/10 border-emerald-500/30" : "bg-amber-500/10 border-amber-500/30"}`}>
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-foreground">2. Production `pdf-parse` Execution Status</span>
+                    <span className="font-bold text-foreground">2. Production `pdfjs-dist` Text Extraction</span>
                     <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${debugData.pdfParseResult.status === "success" ? "bg-emerald-500 text-white" : "bg-amber-500 text-white"}`}>
                       {debugData.pdfParseResult.status}
                     </span>
@@ -1023,6 +1023,21 @@ function WorkstationPage() {
                       {debugData.fallbackResult.sample}...
                     </div>
                   )}
+                </div>
+
+                {/* Quality Check */}
+                <div className={`rounded-xl border p-3 space-y-1 ${debugData.qualityCheckPassed ? "bg-emerald-500/10 border-emerald-500/30" : "bg-red-500/10 border-red-500/30"}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="font-bold text-foreground">3.5 Text Quality Validation</span>
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${debugData.qualityCheckPassed ? "bg-emerald-500 text-white" : "bg-red-500 text-white"}`}>
+                      {debugData.qualityCheckPassed ? "PASSED" : "FAILED → Using Gemini Native PDF"}
+                    </span>
+                  </div>
+                  <p className="text-muted-foreground text-[11px]">
+                    {debugData.qualityCheckPassed
+                      ? "Extracted text passed quality checks (real words ratio, no PDF noise). Sending text to Mistral AI."
+                      : "Extracted text failed quality checks (too much PDF metadata/XML noise). Falling back to Gemini native PDF reading — Gemini reads the raw PDF file directly without text extraction."}
+                  </p>
                 </div>
 
                 {/* Provider & AI Execution */}

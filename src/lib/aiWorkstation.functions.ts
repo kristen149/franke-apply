@@ -317,16 +317,20 @@ export const analyzeAts = createServerFn({ method: "POST" })
       `summary = 2-3 concise sentences of objective feedback written in ${isDE ? "GERMAN (Deutsch)" : "ENGLISH"}. No prose outside JSON.`;
 
     let resumeText = "";
-    if (data.resume.mimeType === "application/pdf" || /\.pdf$/i.test(data.resume.name)) {
+    const isPdf = data.resume.mimeType === "application/pdf" || /\.pdf$/i.test(data.resume.name);
+    if (isPdf) {
       resumeText = await extractTextFromPdf(data.resume.data);
     } else {
       resumeText = decodeBase64Text(data.resume.data);
     }
 
     const mistralApiKey = process.env.MISTRAL_API_KEY || process.env.VITE_MISTRAL_API_KEY;
+    const geminiApiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
+    const hasCleanText = resumeText.trim().length > 20;
     let raw = "";
 
-    if (mistralApiKey && resumeText.trim().length > 20) {
+    // Strategy A: Mistral with properly extracted text (fastest, cheapest)
+    if (mistralApiKey && hasCleanText) {
       try {
         const url = "https://api.mistral.ai/v1/chat/completions";
         const res = await fetch(url, {
@@ -353,17 +357,46 @@ export const analyzeAts = createServerFn({ method: "POST" })
         const json = await res.json() as any;
         raw = json.choices?.[0]?.message?.content || "";
       } catch (e) {
-        console.error("Mistral ATS analysis error, falling back to callGateway:", e);
-        const userContent: ContentPart[] = resumeText.trim().length > 20
-          ? [{ type: "text", text: `RÉSUMÉ:\n${resumeText}\n\nJOB DESCRIPTION:\n${data.jobDescription}` }]
-          : [...buildFilePart(data.resume, "RÉSUMÉ"), { type: "text", text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` }];
-        raw = await callGateway([
-          { role: "system", content: system },
-          { role: "user", content: userContent },
-        ]);
+        console.error("Mistral ATS analysis error:", e);
       }
-    } else {
-      const userContent: ContentPart[] = resumeText.trim().length > 20
+    }
+
+    // Strategy B: Gemini with native PDF reading (reads the PDF directly — no text extraction needed)
+    if (!raw && geminiApiKey && isPdf) {
+      try {
+        console.log("Using Gemini native PDF reading (text extraction returned empty/garbage)");
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiApiKey}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents: [{
+              role: "user",
+              parts: [
+                { inlineData: { mimeType: "application/pdf", data: data.resume.data } },
+                { text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` },
+              ],
+            }],
+            generationConfig: { responseMimeType: "application/json" },
+          }),
+        });
+
+        if (!res.ok) {
+          const text = await res.text().catch(() => "");
+          throw new Error(`Gemini API ${res.status}: ${text.slice(0, 250)}`);
+        }
+
+        const json = await res.json() as any;
+        raw = json.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      } catch (e) {
+        console.error("Gemini native PDF reading failed:", e);
+      }
+    }
+
+    // Strategy C: callGateway (Lovable Gateway / OpenAI fallback) with file parts or extracted text
+    if (!raw) {
+      const userContent: ContentPart[] = hasCleanText
         ? [{ type: "text", text: `RÉSUMÉ:\n${resumeText}\n\nJOB DESCRIPTION:\n${data.jobDescription}` }]
         : [...buildFilePart(data.resume, "RÉSUMÉ"), { type: "text", text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` }];
 
@@ -372,6 +405,7 @@ export const analyzeAts = createServerFn({ method: "POST" })
         { role: "user", content: userContent },
       ]);
     }
+
     const parsed = safeParse<AtsResult>(raw);
     return {
       score: Math.max(0, Math.min(100, Math.round(parsed.score ?? 0))),
@@ -387,6 +421,7 @@ export type AtsDebugResult = {
   fallbackResult: { textLength: number; sample: string };
   selectedTextLength: number;
   selectedTextSample: string;
+  qualityCheckPassed: boolean;
   providerUsed: string;
   promptSent: { system: string; userSnippet: string };
   rawAiResponse: string;
@@ -412,27 +447,43 @@ export const debugAtsParser = createServerFn({ method: "POST" })
       base64Length: data.resume.data.length,
     };
 
-    let pdfParseStatus: "success" | "empty" | "error" = "empty";
-    let pdfParseError: string | undefined = undefined;
-    let pdfParseText = "";
-
+    // Step 1: Try pdfjs-dist direct extraction (same as extractTextFromPdf Strategy 1)
+    let pdfjsText = "";
+    let pdfjsError: string | undefined;
     try {
-      const pdfModule = await import("pdf-parse");
-      if (pdfModule.PDFParse) {
-        const parser = new pdfModule.PDFParse(new Uint8Array(buffer));
-        const res = await parser.getText();
-        pdfParseText = res.text || "";
-      } else {
-        const pdfParser = (pdfModule as any).default || (pdfModule as any);
-        const res = await pdfParser(buffer);
-        pdfParseText = res.text || "";
+      const pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs");
+      (pdfjsLib as any).GlobalWorkerOptions.workerSrc = "";
+      const uint8 = new Uint8Array(buffer);
+      const doc = await pdfjsLib.getDocument({
+        data: uint8,
+        useWorkerFetch: false,
+        isEvalSupported: false,
+        useSystemFonts: true,
+        disableFontFace: true,
+      }).promise;
+      const pages: string[] = [];
+      for (let i = 1; i <= doc.numPages; i++) {
+        const page = await doc.getPage(i);
+        const content = await page.getTextContent();
+        const pageText = content.items
+          .filter((item: any) => typeof item.str === "string")
+          .map((item: any) => item.str)
+          .join(" ");
+        if (pageText.trim()) pages.push(pageText);
       }
-      pdfParseStatus = pdfParseText.trim().length > 20 ? "success" : "empty";
+      pdfjsText = pages.join("\n\n");
     } catch (e: any) {
-      pdfParseStatus = "error";
-      pdfParseError = String(e?.message || e);
+      pdfjsError = String(e?.message || e);
     }
 
+    const pdfjsQuality = isQualityText(pdfjsText);
+    const pdfParseStatus: "success" | "empty" | "error" = pdfjsError
+      ? "error"
+      : pdfjsQuality
+        ? "success"
+        : "empty";
+
+    // Step 2: Regex fallback
     let fallbackText = "";
     try {
       const raw = buffer.toString("binary");
@@ -452,7 +503,9 @@ export const debugAtsParser = createServerFn({ method: "POST" })
       fallbackText = "";
     }
 
-    const selectedText = pdfParseText.trim().length > 20 ? pdfParseText : fallbackText;
+    // Select best text
+    const selectedText = pdfjsQuality ? pdfjsText : (isQualityText(fallbackText) ? fallbackText : "");
+    const qualityCheckPassed = selectedText.length > 20;
 
     const isDE = data.lang === "DE";
     const system =
@@ -467,12 +520,17 @@ export const debugAtsParser = createServerFn({ method: "POST" })
       'missing = important skills/keywords required by the JD but absent from the résumé (max 10). ' +
       `summary = 2-3 concise sentences of objective feedback written in ${isDE ? "GERMAN (Deutsch)" : "ENGLISH"}. No prose outside JSON.`;
 
-    const userMessage = `RÉSUMÉ:\n${selectedText}\n\nJOB DESCRIPTION:\n${data.jobDescription}`;
     const mistralApiKey = process.env.MISTRAL_API_KEY || process.env.VITE_MISTRAL_API_KEY;
-    let providerUsed = "Mistral AI";
+    const geminiApiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
+    let providerUsed = "";
     let rawAiResponse = "";
+    let userSnippet = "";
 
-    if (mistralApiKey && selectedText.trim().length > 20) {
+    // Strategy A: Mistral with clean text
+    if (mistralApiKey && qualityCheckPassed) {
+      const userMessage = `RÉSUMÉ:\n${selectedText}\n\nJOB DESCRIPTION:\n${data.jobDescription}`;
+      userSnippet = userMessage.slice(0, 500) + "...";
+      providerUsed = "Mistral AI (clean text)";
       try {
         const res = await fetch("https://api.mistral.ai/v1/chat/completions", {
           method: "POST",
@@ -486,16 +544,54 @@ export const debugAtsParser = createServerFn({ method: "POST" })
         if (!res.ok) throw new Error(`Mistral HTTP ${res.status}`);
         const json = await res.json() as any;
         rawAiResponse = json.choices?.[0]?.message?.content || "";
-      } catch {
-        providerUsed = "callGateway (Fallback)";
-        rawAiResponse = await callGateway([{ role: "system", content: system }, { role: "user", content: userMessage }]);
+      } catch (e: any) {
+        providerUsed += ` [FAILED: ${e?.message}]`;
       }
-    } else {
-      providerUsed = "callGateway (Native File/Fallback)";
-      rawAiResponse = await callGateway([
-        { role: "system", content: system },
-        { role: "user", content: selectedText.trim().length > 20 ? userMessage : [...buildFilePart(data.resume, "RÉSUMÉ"), { type: "text", text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` }] },
-      ]);
+    }
+
+    // Strategy B: Gemini native PDF reading
+    if (!rawAiResponse && geminiApiKey) {
+      providerUsed = "Gemini 2.0 Flash (native PDF reading)";
+      userSnippet = `[PDF sent as inlineData, ${buffer.length} bytes]\n\nJOB DESCRIPTION:\n${data.jobDescription.slice(0, 300)}...`;
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiApiKey}`;
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents: [{
+              role: "user",
+              parts: [
+                { inlineData: { mimeType: "application/pdf", data: data.resume.data } },
+                { text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` },
+              ],
+            }],
+            generationConfig: { responseMimeType: "application/json" },
+          }),
+        });
+        if (!res.ok) {
+          const errText = await res.text().catch(() => "");
+          throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 250)}`);
+        }
+        const json = await res.json() as any;
+        rawAiResponse = json.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      } catch (e: any) {
+        providerUsed += ` [FAILED: ${e?.message}]`;
+      }
+    }
+
+    // Strategy C: callGateway fallback
+    if (!rawAiResponse) {
+      providerUsed = "callGateway (Lovable/OpenAI Fallback)";
+      const userMessage = qualityCheckPassed
+        ? `RÉSUMÉ:\n${selectedText}\n\nJOB DESCRIPTION:\n${data.jobDescription}`
+        : "";
+      userSnippet = userMessage ? userMessage.slice(0, 500) + "..." : "[File parts sent via callGateway]";
+      const userContent: ContentPart[] = qualityCheckPassed
+        ? [{ type: "text", text: userMessage }]
+        : [...buildFilePart(data.resume, "RÉSUMÉ"), { type: "text", text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` }];
+      rawAiResponse = await callGateway([{ role: "system", content: system }, { role: "user", content: userContent }]);
     }
 
     let parsedResult: AtsResult | null = null;
@@ -510,9 +606,9 @@ export const debugAtsParser = createServerFn({ method: "POST" })
       fileMeta,
       pdfParseResult: {
         status: pdfParseStatus,
-        error: pdfParseError,
-        textLength: pdfParseText.length,
-        sample: pdfParseText.slice(0, 400),
+        error: pdfjsError,
+        textLength: pdfjsText.length,
+        sample: pdfjsText.slice(0, 400),
       },
       fallbackResult: {
         textLength: fallbackText.length,
@@ -520,10 +616,11 @@ export const debugAtsParser = createServerFn({ method: "POST" })
       },
       selectedTextLength: selectedText.length,
       selectedTextSample: selectedText.slice(0, 400),
+      qualityCheckPassed,
       providerUsed,
       promptSent: {
         system,
-        userSnippet: userMessage.slice(0, 500) + "...",
+        userSnippet,
       },
       rawAiResponse,
       parsedResult,
@@ -991,41 +1088,76 @@ export interface CVStructure {
   }[];
 }
 
-// Global polyfills for serverless environments (Node.js / Netlify / Vercel Edge)
-if (typeof globalThis !== "undefined") {
-  if (typeof (globalThis as any).DOMMatrix === "undefined") {
-    (globalThis as any).DOMMatrix = class DOMMatrix {
-      a = 1; b = 0; c = 0; d = 1; e = 0; f = 0;
-      constructor(init?: any) {
-        if (Array.isArray(init) && init.length >= 6) {
-          this.a = init[0]; this.b = init[1]; this.c = init[2];
-          this.d = init[3]; this.e = init[4]; this.f = init[5];
-        }
-      }
-      multiply() { return this; }
-      translate() { return this; }
-      scale() { return this; }
-      rotate() { return this; }
-      inverse() { return this; }
-    };
-  }
-  if (typeof (globalThis as any).Path2D === "undefined") {
-    (globalThis as any).Path2D = class Path2D {};
-  }
-}
-
 function cleanPdfMetadata(raw: string): string {
   return raw
     .replace(/%PDF-[0-9.]+/g, " ")
     .replace(/\/([A-Z][a-zA-Z0-9]+)\b/g, " ")
     .replace(/\b(obj|endobj|stream|endstream|xref|trailer|startxref|Catalog|Pages|Metadata|StructTreeRoot|MarkInfo|ViewerPreferences|Outlines|OutputIntents|CreationDate|ModDate|Keywords|Author|Producer|Creator|Length|Filter|FlateDecode)\b/gi, " ")
     .replace(/\b[0-9]+\s+[0-9]+\s+R\b/g, " ")
+    .replace(/<[?][^>]*[?]>/g, " ")
+    .replace(/<[a-zA-Z:][^>]*>/g, " ")
+    .replace(/<\/[a-zA-Z:]+>/g, " ")
+    .replace(/\(D:[0-9T+':]+\)/g, " ")
+    .replace(/\([A-Za-z0-9,]+\)/g, (m) => m.length > 30 ? " " : m)
     .replace(/\s+/g, " ")
     .trim();
 }
 
+/**
+ * Heuristic: does the extracted text look like actual human-written resume content
+ * rather than raw PDF binary structure / XMP metadata?
+ */
+function isQualityText(text: string): boolean {
+  if (text.trim().length < 40) return false;
+  const words = text.split(/\s+/);
+  if (words.length < 10) return false;
+  // Check ratio of real words (3+ alphabetic chars) vs noise tokens
+  const realWords = words.filter((w) => /^[a-zA-ZäöüÄÖÜßéèêàâôûîïçñ\-']+$/.test(w) && w.length >= 3);
+  const ratio = realWords.length / words.length;
+  if (ratio < 0.25) return false;
+  // Reject if dominated by PDF structural tokens
+  const pdfNoise = (text.match(/\b(obj|endobj|stream|endstream|xref|Catalog|StructTreeRoot|MarkInfo|FlateDecode|pdfjs|xpacket)\b/gi) || []).length;
+  if (pdfNoise > 5) return false;
+  // Reject if dominated by XML tags
+  const xmlTags = (text.match(/<[a-zA-Z][^>]*>/g) || []).length;
+  if (xmlTags > 10) return false;
+  return true;
+}
+
 async function extractTextFromPdf(dataBase64: string): Promise<string> {
   const buffer = Buffer.from(dataBase64, "base64");
+
+  // Strategy 1: Use pdfjs-dist directly with workers disabled (serverless-safe)
+  try {
+    const pdfjsLib = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    // Disable worker to avoid "No such module '_libs/pdf.worker.mjs'" in serverless
+    (pdfjsLib as any).GlobalWorkerOptions.workerSrc = "";
+    const uint8 = new Uint8Array(buffer);
+    const doc = await pdfjsLib.getDocument({
+      data: uint8,
+      useWorkerFetch: false,
+      isEvalSupported: false,
+      useSystemFonts: true,
+      disableFontFace: true,
+    }).promise;
+    const pages: string[] = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const page = await doc.getPage(i);
+      const content = await page.getTextContent();
+      const pageText = content.items
+        .filter((item: any) => typeof item.str === "string")
+        .map((item: any) => item.str)
+        .join(" ");
+      if (pageText.trim()) pages.push(pageText);
+    }
+    const fullText = pages.join("\n\n");
+    if (isQualityText(fullText)) return fullText;
+    console.warn("pdfjs-dist extracted text failed quality check, length:", fullText.length);
+  } catch (e) {
+    console.warn("pdfjs-dist direct extraction failed:", e);
+  }
+
+  // Strategy 2: Fall back to pdf-parse (may work in some runtimes)
   try {
     const pdfModule = await import("pdf-parse");
     let text = "";
@@ -1038,12 +1170,12 @@ async function extractTextFromPdf(dataBase64: string): Promise<string> {
       const result = await pdfParser(buffer);
       text = result.text || "";
     }
-    if (text.trim().length > 20) return text;
+    if (isQualityText(text)) return text;
   } catch (e) {
-    console.warn("pdf-parse error in production serverless environment:", e);
+    console.warn("pdf-parse fallback also failed:", e);
   }
 
-  // Fallback text extraction for serverless environments where pdf-parse binary dependencies fail
+  // Strategy 3: Binary regex extraction for compressed PDFs (last resort)
   try {
     const raw = buffer.toString("binary");
     const matches = raw.match(/\(([^()\\]|\\[\s\S])*\)\s*T[jJ]/g) || [];
@@ -1051,15 +1183,19 @@ async function extractTextFromPdf(dataBase64: string): Promise<string> {
       .map((m) => m.replace(/^\(/, "").replace(/\)\s*T[jJ]$/, "").replace(/\\([()])/g, "$1"))
       .filter((s) => s.trim().length > 1)
       .join(" ");
-    if (extracted.trim().length > 30) return cleanPdfMetadata(extracted);
+    const cleaned = cleanPdfMetadata(extracted);
+    if (isQualityText(cleaned)) return cleaned;
 
     const printable = raw.replace(/[^\x20-\x7E\n\r\t]/g, " ");
     const words = printable.split(/\s+/).filter((w) => w.length > 2 && /[a-zA-Z]/.test(w));
-    const cleaned = cleanPdfMetadata(words.join(" "));
-    return cleaned.slice(0, 15000);
+    const cleaned2 = cleanPdfMetadata(words.join(" ")).slice(0, 15000);
+    if (isQualityText(cleaned2)) return cleaned2;
   } catch {
-    return "";
+    // silently fail
   }
+
+  // Return empty string — caller should detect this and use Gemini's native PDF reading
+  return "";
 }
 
 function decodeBase64Text(dataBase64: string): string {
