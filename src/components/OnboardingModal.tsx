@@ -214,7 +214,6 @@ export function OnboardingModal({ onDone }: { onDone: () => void }) {
                 style={{
                   width: i === step ? "20px" : "6px",
                   background: i <= step ? current.accent : "#E5E7EB",
-                  focusRingColor: current.accent,
                 }}
               />
             ))}

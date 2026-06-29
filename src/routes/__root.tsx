@@ -65,7 +65,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "description", content: "Automated job application tracker & AI cover letter generator optimized for the German market" },
       { property: "og:title", content: "frankeApply - Land your next job in Germany" },
       { property: "og:description", content: "Automated job application tracker & AI cover letter generator optimized for the German market" },
-      { name: "twitter:title", content: "frankeApply - Land your next role in Germany" },
+      { name: "twitter:title", content: "frankeApply - Land your next job in Germany" },
       { name: "twitter:description", content: "Automated job application tracker & AI cover letter generator optimized for the German market" },
       { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/9fc89d49-e832-460d-be43-6afc88b05162" },
       { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/9fc89d49-e832-460d-be43-6afc88b05162" },
