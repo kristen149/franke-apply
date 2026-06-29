@@ -63,7 +63,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "frankeApply - Land your next job in Germany" },
       { name: "description", content: "Automated job application tracker & AI cover letter generator optimized for the German market" },
-      { property: "og:title", content: "frankeApply - Land your next role in Germany" },
+      { property: "og:title", content: "frankeApply - Land your next job in Germany" },
       { property: "og:description", content: "Automated job application tracker & AI cover letter generator optimized for the German market" },
       { name: "twitter:title", content: "frankeApply - Land your next role in Germany" },
       { name: "twitter:description", content: "Automated job application tracker & AI cover letter generator optimized for the German market" },
