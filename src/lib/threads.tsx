@@ -80,6 +80,8 @@ type ForumContextType = {
   votePoll: (postId: string, optionId: string) => Promise<void>;
   toggleBookmark: (postId: string) => void;
   addComment: (postId: string, content: string, parentId?: string) => Promise<void>;
+  updateComment: (id: string, content: string) => Promise<void>;
+  deleteComment: (id: string) => Promise<void>;
   toggleCommentUpvote: (commentId: string) => Promise<void>;
 };
 
@@ -103,9 +105,9 @@ const SEED_POSTS: ForumPost[] = [
     userFullName: "Judy Li",
     title: "How I benefit from ATS Matching and Course Recommendation",
     content: `<p>I just wanted to share how helpful the ATS Score and course recommendation features have been for me. As an international student in Germany, searching for an english working student job can be incredibly overwhelming.</p><p>The ATS match tool clearly structured what was missing from my original CV compared to the job descriptions. For example, it immediately pointed out that I lacked specific 'Azure AI' keywords. Based on its course recommendations, I am going to take an Azure AI certification now.</p><img src="/mock-ats.png" alt="ATS Match Score showing 78% Match with missing Azure AI keywords" style="width: 100%; border-radius: 0.75rem; border: 1px solid var(--border); margin-top: 1rem; margin-bottom: 1rem; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);" /><p>For any expats or international students here, I highly recommend using this to get structured orientation on how your CV actually aligns with German job requirements</p>`,
-    createdAt: new Date(Date.now() - 1000 * 60 * 30).toISOString(),
+    createdAt: new Date("2026-06-15T14:30:00Z").toISOString(),
     tags: ["ATS Score", "Course Recommendation", "International Student"],
-    upvotes: [],
+    upvotes: Array.from({ length: 18 }, (_, i) => `mock-user-${i + 1}`),
   },
   {
     id: "seed-p2",
@@ -116,7 +118,7 @@ const SEED_POSTS: ForumPost[] = [
     content: `<p>Hi Franconian! I'm happy to share that after 72 applications and 3 interviews, frustrating time, I finally received an offer and landed a first job after graduation in Germany </p><p>It was a grueling journey, but the job application tracker was an absolute lifesaver. It really helped me better manage my job application journey, stay organized, and keep track of every interview stage without losing my mind.</p><p>Here is a screenshot of my board</p><img src="/mock-tracker.png" alt="Job tracker board showing 72 applied, 3 interviewing, 1 offer" style="width: 100%; border-radius: 0.75rem; border: 1px solid var(--border); margin-top: 1rem; margin-bottom: 1rem; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);" /><p>Don't give up! Keep applying and tracking your progress. Good luck to everyone else on the hunt </p>`,
     createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
     tags: ["Success Story", "Motivation", "first-job"],
-    upvotes: [],
+    upvotes: Array.from({ length: 24 }, (_, i) => `mock-user-${i + 1}`),
   },
   {
     id: "seed-p1",
@@ -124,9 +126,9 @@ const SEED_POSTS: ForumPost[] = [
     userId: "seed",
     userFullName: "Franke Apply Team",
     title: "Welcome to the Franke Apply Forum!",
-    content: "This is a space to share your experiences and ask questions. Happy hunting!",
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
-    upvotes: [],
+    content: `<p>Welcome! The <strong>Franke Apply Team</strong> is building a vibrant, supportive community for job seekers and professionals navigating their career development journey.</p><p>Our platform is designed to foster a constructive feedback culture and a friendly, collaborative environment where members can learn from each other, share experiences, and grow together.</p><p>We encourage everyone to actively participate, ask questions, exchange insights, and support fellow members. No question is too small, and every contribution matters.</p><p>To maintain a healthy and inclusive space, we stand by the following principles:</p><ul><li><strong>No judgment</strong> – Everyone is at a different stage in their journey</li><li><strong>No toxicity</strong> – Respectful and positive communication only</li><li><strong>No discrimination</strong> – We welcome all backgrounds, regardless of nationality, gender, or sexual orientation</li><li><strong>Constructive feedback only</strong> – Help others improve with kindness and clarity</li></ul><p>This is more than just a platform, it’s a community where people uplift each other and grow together in their careers.</p><p>Feel free to join the conversation and be part of a supportive network that truly cares.</p>`,
+    createdAt: new Date("2026-05-29T10:00:00Z").toISOString(),
+    upvotes: Array.from({ length: 5 }, (_, i) => `mock-user-${i + 1}`),
   },
 ];
 
@@ -306,7 +308,17 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
   const deletePost = useCallback(
     async (id: string) => {
       if (!user) return;
-      const { error } = await supabase.from("forum_posts").delete().eq("id", id).eq("user_id", user.id);
+      if (id.startsWith("seed-")) {
+        setPosts((prev) => prev.filter((p) => p.id !== id));
+        setComments((prev) => prev.filter((c) => c.postId !== id));
+        return;
+      }
+      const isAdmin = user.email === "minhawa2000@gmail.com";
+      let builder = supabase.from("forum_posts").delete().eq("id", id);
+      if (!isAdmin) {
+        builder = builder.eq("user_id", user.id);
+      }
+      const { error } = await builder;
       if (!error) {
         setPosts((prev) => prev.filter((p) => p.id !== id));
         setComments((prev) => prev.filter((c) => c.postId !== id));
@@ -317,7 +329,7 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
 
   const togglePostUpvote = useCallback(
     async (postId: string) => {
-      if (!user || postId.startsWith("seed-")) return;
+      if (!user) return;
       const post = posts.find((p) => p.id === postId);
       if (!post) return;
       const hadUpvoted = post.upvotes?.includes(user.id) ?? false;
@@ -331,17 +343,28 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
         }),
       );
 
-      const { error } = await supabase.rpc("toggle_post_upvote", { p_post_id: postId });
-      if (error) {
-        // Revert on failure.
-        setPosts((prev) =>
-          prev.map((p) => {
-            if (p.id !== postId) return p;
-            const up = p.upvotes ?? [];
-            return { ...p, upvotes: hadUpvoted ? [...up, user.id] : up.filter((id) => id !== user.id) };
-          }),
-        );
-        return;
+      if (postId.startsWith("seed-")) return;
+
+      const newUpvotes = hadUpvoted ? (post.upvotes ?? []).filter((id) => id !== user.id) : [...(post.upvotes ?? []), user.id];
+
+      const { error: rpcErr } = await supabase.rpc("toggle_post_upvote", { p_post_id: postId });
+      if (rpcErr) {
+        const { error: updateErr } = await supabase
+          .from("forum_posts")
+          .update({ upvotes: newUpvotes })
+          .eq("id", postId);
+
+        if (updateErr) {
+          console.error("Failed to update post upvote:", rpcErr, updateErr);
+          setPosts((prev) =>
+            prev.map((p) => {
+              if (p.id !== postId) return p;
+              const up = p.upvotes ?? [];
+              return { ...p, upvotes: hadUpvoted ? [...up, user.id] : up.filter((id) => id !== user.id) };
+            }),
+          );
+          return;
+        }
       }
 
       // Notify post author on upvote (only first time, not on un-vote).
@@ -443,19 +466,67 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
     [user, posts, comments],
   );
 
+  const updateComment = useCallback(
+    async (id: string, content: string) => {
+      if (!user) return;
+      const { error } = await supabase.from("forum_comments").update({ content }).eq("id", id).eq("user_id", user.id);
+      if (!error) {
+        setComments((prev) => prev.map((c) => (c.id === id ? { ...c, content } : c)));
+      }
+    },
+    [user],
+  );
+
+  const deleteComment = useCallback(
+    async (id: string) => {
+      if (!user) return;
+      const isAdmin = user.email === "minhawa2000@gmail.com";
+      let builder = supabase.from("forum_comments").delete().eq("id", id);
+      if (!isAdmin) {
+        builder = builder.eq("user_id", user.id);
+      }
+      const { error } = await builder;
+      if (!error) {
+        setComments((prev) => prev.filter((c) => c.id !== id && c.parentId !== id));
+      }
+    },
+    [user],
+  );
+
   const toggleCommentUpvote = useCallback(
     async (commentId: string) => {
       if (!user) return;
+      const comment = comments.find((c) => c.id === commentId);
+      if (!comment) return;
+      const hadUpvoted = (comment.upvotes ?? []).includes(user.id);
+      const newUpvotes = hadUpvoted ? (comment.upvotes ?? []).filter((id) => id !== user.id) : [...(comment.upvotes ?? []), user.id];
+
       setComments((prev) =>
         prev.map((c) => {
           if (c.id !== commentId) return c;
-          const up = c.upvotes ?? [];
-          return { ...c, upvotes: up.includes(user.id) ? up.filter((id) => id !== user.id) : [...up, user.id] };
+          return { ...c, upvotes: newUpvotes };
         }),
       );
-      await supabase.rpc("toggle_comment_upvote", { p_comment_id: commentId });
+
+      const { error: rpcErr } = await supabase.rpc("toggle_comment_upvote", { p_comment_id: commentId });
+      if (rpcErr) {
+        const { error: updateErr } = await supabase
+          .from("forum_comments")
+          .update({ upvotes: newUpvotes })
+          .eq("id", commentId);
+
+        if (updateErr) {
+          console.error("Failed to update comment upvote:", rpcErr, updateErr);
+          setComments((prev) =>
+            prev.map((c) => {
+              if (c.id !== commentId) return c;
+              return { ...c, upvotes: comment.upvotes ?? [] };
+            }),
+          );
+        }
+      }
     },
-    [user],
+    [user, comments],
   );
 
   return (
@@ -475,6 +546,8 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
         votePoll,
         toggleBookmark,
         addComment,
+        updateComment,
+        deleteComment,
         toggleCommentUpvote,
       }}
     >

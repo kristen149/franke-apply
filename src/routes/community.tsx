@@ -261,7 +261,7 @@ function PostPoll({ post }: { post: ForumPost }) {
         })}
       </div>
       <div className="mt-3.5 text-xs text-muted-foreground flex justify-between items-center px-1">
-        <span className="font-medium">{totalVotes} {totalVotes === 1 ? t("community.vote") : t("community.votes")}</span>
+        <span className="font-medium">{totalVotes} {totalVotes <= 1 ? t("community.vote") : t("community.votes")}</span>
         {hasVoted && <span className="text-primary font-bold flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5" /> {t("community.youVoted")}</span>}
       </div>
     </div>
@@ -269,7 +269,7 @@ function PostPoll({ post }: { post: ForumPost }) {
 }
 
 function CategoryFeedView({ categoryId, onSelectPost, searchQuery, setSearchQuery }: { categoryId: string, onSelectPost: (id: string) => void, searchQuery: string, setSearchQuery: (q: string) => void }) {
-  const { categories, posts, comments, bookmarkedPosts, createPost, togglePostUpvote, toggleBookmark } = useThreads();
+  const { categories, posts, comments, bookmarkedPosts, createPost, deletePost, togglePostUpvote, toggleBookmark } = useThreads();
   const { user } = useAuth();
   const { t } = useI18n();
   const [feedFilter, setFeedFilter] = useState<"all" | "trending" | "polls">("all");
@@ -659,11 +659,28 @@ function CategoryFeedView({ categoryId, onSelectPost, searchQuery, setSearchQuer
                       </div>
                     </div>
 
-                    {isBookmarksTab && categoryName && (
-                      <Badge variant="outline" className="text-[10px] bg-secondary/50 border-border/60">
-                        {categoryName}
-                      </Badge>
-                    )}
+                    <div className="flex items-center gap-2">
+                      {isBookmarksTab && categoryName && (
+                        <Badge variant="outline" className="text-[10px] bg-secondary/50 border-border/60">
+                          {categoryName}
+                        </Badge>
+                      )}
+                      {(user?.id === post.userId || user?.email === "minhawa2000@gmail.com") && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (window.confirm("Are you sure you want to delete this post?")) {
+                              deletePost(post.id);
+                              toast.success("Post deleted.");
+                            }
+                          }}
+                          className="p-1.5 rounded-lg text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                          title="Delete Post"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   <h3 className="text-lg md:text-xl font-bold text-foreground mb-2 leading-snug group-hover:text-primary transition-colors">{post.title}</h3>
@@ -701,12 +718,12 @@ function CategoryFeedView({ categoryId, onSelectPost, searchQuery, setSearchQuer
                         : 'bg-secondary/70 hover:bg-primary/10 hover:text-primary text-muted-foreground'
                         }`}
                     >
-                      <ArrowUp className="h-3.5 w-3.5" /> {upvoteCount} {t("community.upvotes")}
+                      <ArrowUp className="h-3.5 w-3.5" /> {upvoteCount} {upvoteCount <= 1 ? t("community.upvote") : t("community.upvotes")}
                     </button>
 
                     <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-secondary/70 text-muted-foreground">
                       <MessageSquare className="h-3.5 w-3.5" />
-                      {commentCount} {commentCount === 1 ? t("community.comment") : t("community.comments")}
+                      {commentCount} {commentCount <= 1 ? t("community.comment") : t("community.comments")}
                     </div>
 
                     <button
@@ -731,7 +748,7 @@ function CategoryFeedView({ categoryId, onSelectPost, searchQuery, setSearchQuer
 }
 
 export function PostDetailView({ postId, onBack, onTagClick }: { postId: string; onBack: () => void; onTagClick: (tag: string) => void }) {
-  const { categories, posts, comments, bookmarkedPosts, addComment, updatePost, deletePost, togglePostUpvote, toggleCommentUpvote, toggleBookmark } = useThreads();
+  const { categories, posts, comments, bookmarkedPosts, addComment, updateComment, deleteComment, updatePost, deletePost, togglePostUpvote, toggleCommentUpvote, toggleBookmark } = useThreads();
   const { user } = useAuth();
   const { t } = useI18n();
 
@@ -747,6 +764,8 @@ export function PostDetailView({ postId, onBack, onTagClick }: { postId: string;
   const [reply, setReply] = useState("");
   const [replyToId, setReplyToId] = useState<string | null>(null);
   const [nestedReply, setNestedReply] = useState("");
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  const [editCommentContent, setEditCommentContent] = useState("");
   const scrollRef = useRef<HTMLDivElement>(null);
 
   if (!post) return <div className="p-8 text-center text-muted-foreground">{t("community.noDiscussions")}</div>;
@@ -838,7 +857,7 @@ export function PostDetailView({ postId, onBack, onTagClick }: { postId: string;
               </div>
             </div>
 
-            {user?.id === post.userId && (
+            {(user?.id === post.userId || user?.email === "minhawa2000@gmail.com") && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="sm" className="h-8 w-8 p-0 rounded-lg">
@@ -846,9 +865,11 @@ export function PostDetailView({ postId, onBack, onTagClick }: { postId: string;
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="rounded-xl border border-border/70 shadow-lg">
-                  <DropdownMenuItem onClick={() => { setEditTitle(post.title); setEditContent(post.content); setEditTags((post.tags || []).join(', ')); setIsEditing(true); }}>
-                    <Edit2 className="h-4 w-4 mr-2 text-primary" /> Edit Post
-                  </DropdownMenuItem>
+                  {user?.id === post.userId && (
+                    <DropdownMenuItem onClick={() => { setEditTitle(post.title); setEditContent(post.content); setEditTags((post.tags || []).join(', ')); setIsEditing(true); }}>
+                      <Edit2 className="h-4 w-4 mr-2 text-primary" /> Edit Post
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem className="text-destructive focus:bg-destructive/10 focus:text-destructive" onClick={handleDelete}>
                     <Trash2 className="h-4 w-4 mr-2" /> Delete Post
                   </DropdownMenuItem>
@@ -950,7 +971,7 @@ export function PostDetailView({ postId, onBack, onTagClick }: { postId: string;
                 : 'bg-secondary hover:bg-primary/10 hover:text-primary text-muted-foreground'
                 }`}
             >
-              <ArrowUp className="h-4 w-4" /> {(post.upvotes || []).length} {t("community.upvotes")}
+              <ArrowUp className="h-4 w-4" /> {(post.upvotes || []).length} {(post.upvotes || []).length <= 1 ? t("community.upvote") : t("community.upvotes")}
             </button>
             <button
               onClick={() => toggleBookmark(post.id)}
@@ -970,7 +991,7 @@ export function PostDetailView({ postId, onBack, onTagClick }: { postId: string;
           <div className="flex items-center justify-between px-2">
             <h3 className="font-extrabold text-lg text-foreground flex items-center gap-2">
               <MessageSquare className="h-5 w-5 text-primary" />
-              {postComments.length} {postComments.length === 1 ? t("community.comment") : t("community.comments")}
+              {postComments.length} {postComments.length <= 1 ? t("community.comment") : t("community.comments")}
             </h3>
           </div>
 
@@ -991,10 +1012,65 @@ export function PostDetailView({ postId, onBack, onTagClick }: { postId: string;
                       <span className="text-muted-foreground">•</span>
                       <span className="text-muted-foreground text-[11px]">{new Date(comment.createdAt).toLocaleDateString()}</span>
                     </div>
+                    {(user?.id === comment.userId || user?.email === "minhawa2000@gmail.com") && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="sm" className="h-7 w-7 p-0 rounded-lg">
+                            <MoreVertical className="h-3.5 w-3.5" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="rounded-xl border border-border/70 shadow-lg">
+                          {user?.id === comment.userId && (
+                            <DropdownMenuItem onClick={() => { setEditingCommentId(comment.id); setEditCommentContent(comment.content); }}>
+                              <Edit2 className="h-3.5 w-3.5 mr-2 text-primary" /> Edit
+                            </DropdownMenuItem>
+                          )}
+                          <DropdownMenuItem
+                            className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                            onClick={() => {
+                              if (window.confirm("Are you sure you want to delete this comment?")) {
+                                deleteComment(comment.id);
+                                toast.success("Comment deleted.");
+                              }
+                            }}
+                          >
+                            <Trash2 className="h-3.5 w-3.5 mr-2" /> Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
                   </div>
-                  <div className="text-xs md:text-sm leading-relaxed whitespace-pre-wrap break-words text-foreground/90 pl-9 mb-3">
-                    {comment.content}
-                  </div>
+                  {editingCommentId === comment.id ? (
+                    <div className="pl-9 space-y-2 mb-3">
+                      <Textarea
+                        value={editCommentContent}
+                        onChange={(e) => setEditCommentContent(e.target.value)}
+                        className="min-h-[70px] bg-background border-border/70 text-xs rounded-xl"
+                      />
+                      <div className="flex justify-end gap-2">
+                        <Button type="button" variant="ghost" size="sm" onClick={() => setEditingCommentId(null)} className="h-7 text-xs rounded-lg">
+                          Cancel
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={!editCommentContent.trim()}
+                          onClick={() => {
+                            updateComment(comment.id, editCommentContent.trim());
+                            setEditingCommentId(null);
+                            toast.success("Comment updated.");
+                          }}
+                          className="h-7 text-xs bg-primary hover:bg-primary-hover rounded-lg text-primary-foreground"
+                        >
+                          Save
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-xs md:text-sm leading-relaxed whitespace-pre-wrap break-words text-foreground/90 pl-9 mb-3">
+                      {comment.content}
+                    </div>
+                  )}
                   <div className="pl-9 flex items-center gap-4">
                     <button
                       onClick={() => toggleCommentUpvote(comment.id)}
@@ -1051,19 +1127,76 @@ export function PostDetailView({ postId, onBack, onTagClick }: { postId: string;
                     <div className="absolute -left-4 md:-left-6 top-3 bottom-3 w-0.5 bg-primary/20 rounded-full" />
                     {level2Comments.map(child => (
                       <div key={child.id} className="bg-card/70 border border-border/60 rounded-2xl p-4 relative">
-                        <div className="flex items-center gap-2.5 mb-2 text-xs">
-                          <Avatar className="h-6 w-6">
-                            <AvatarFallback className="bg-secondary text-foreground text-[10px] font-bold">
-                              {child.userFullName.slice(0, 1).toUpperCase()}
-                            </AvatarFallback>
-                          </Avatar>
-                          <span className="font-bold text-foreground">{child.userFullName}</span>
-                          <span className="text-muted-foreground">•</span>
-                          <span className="text-muted-foreground text-[11px]">{new Date(child.createdAt).toLocaleDateString()}</span>
+                        <div className="flex items-center justify-between mb-2 text-xs">
+                          <div className="flex items-center gap-2.5">
+                            <Avatar className="h-6 w-6">
+                              <AvatarFallback className="bg-secondary text-foreground text-[10px] font-bold">
+                                {child.userFullName.slice(0, 1).toUpperCase()}
+                              </AvatarFallback>
+                            </Avatar>
+                            <span className="font-bold text-foreground">{child.userFullName}</span>
+                            <span className="text-muted-foreground">•</span>
+                            <span className="text-muted-foreground text-[11px]">{new Date(child.createdAt).toLocaleDateString()}</span>
+                          </div>
+                          {(user?.id === child.userId || user?.email === "minhawa2000@gmail.com") && (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="sm" className="h-6 w-6 p-0 rounded-lg">
+                                  <MoreVertical className="h-3.5 w-3.5" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="rounded-xl border border-border/70 shadow-lg">
+                                {user?.id === child.userId && (
+                                  <DropdownMenuItem onClick={() => { setEditingCommentId(child.id); setEditCommentContent(child.content); }}>
+                                    <Edit2 className="h-3.5 w-3.5 mr-2 text-primary" /> Edit
+                                  </DropdownMenuItem>
+                                )}
+                                <DropdownMenuItem
+                                  className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                                  onClick={() => {
+                                    if (window.confirm("Are you sure you want to delete this reply?")) {
+                                      deleteComment(child.id);
+                                      toast.success("Reply deleted.");
+                                    }
+                                  }}
+                                >
+                                  <Trash2 className="h-3.5 w-3.5 mr-2" /> Delete
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          )}
                         </div>
-                        <div className="text-xs leading-relaxed whitespace-pre-wrap break-words text-foreground/90 pl-8 mb-2">
-                          {child.content}
-                        </div>
+                        {editingCommentId === child.id ? (
+                          <div className="pl-8 space-y-2 mb-2">
+                            <Textarea
+                              value={editCommentContent}
+                              onChange={(e) => setEditCommentContent(e.target.value)}
+                              className="min-h-[60px] bg-background border-border/70 text-xs rounded-xl"
+                            />
+                            <div className="flex justify-end gap-2">
+                              <Button type="button" variant="ghost" size="sm" onClick={() => setEditingCommentId(null)} className="h-6 text-[11px] rounded-lg">
+                                Cancel
+                              </Button>
+                              <Button
+                                type="button"
+                                size="sm"
+                                disabled={!editCommentContent.trim()}
+                                onClick={() => {
+                                  updateComment(child.id, editCommentContent.trim());
+                                  setEditingCommentId(null);
+                                  toast.success("Reply updated.");
+                                }}
+                                className="h-6 text-[11px] bg-primary hover:bg-primary-hover rounded-lg text-primary-foreground"
+                              >
+                                Save
+                              </Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="text-xs leading-relaxed whitespace-pre-wrap break-words text-foreground/90 pl-8 mb-2">
+                            {child.content}
+                          </div>
+                        )}
                         <div className="pl-8">
                           <button
                             onClick={() => toggleCommentUpvote(child.id)}

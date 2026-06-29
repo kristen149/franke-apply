@@ -68,13 +68,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session?.user) setUser(mapUser(data.session.user));
+    supabase.auth.getUser().then(({ data }) => {
+      if (data?.user) setUser(mapUser(data.user));
       setReady(true);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ? mapUser(session.user) : null);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "SIGNED_OUT") {
+        setUser(null);
+      } else {
+        supabase.auth.getUser().then(({ data }) => {
+          if (data?.user) setUser(mapUser(data.user));
+          else if (session?.user) setUser(mapUser(session.user));
+        });
+      }
       setReady(true);
     });
 
@@ -127,16 +134,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         },
 
         updateProfile: async (patch) => {
-          const { data: current } = await supabase.auth.getUser();
-          const prevMeta = current.user?.user_metadata ?? {};
+          const { data: current, error: getUserErr } = await supabase.auth.getUser();
+          if (getUserErr || !current.user) {
+            throw new Error(getUserErr?.message || "User not authenticated");
+          }
+          const prevMeta = current.user.user_metadata ?? {};
           const newProfile = { ...(prevMeta.profile ?? {}), ...(patch.profile ?? {}) };
+          const newFullName = patch.fullName?.trim() || prevMeta.full_name;
+
           const { data, error } = await supabase.auth.updateUser({
             data: {
-              full_name: patch.fullName ?? prevMeta.full_name,
+              full_name: newFullName,
               profile: newProfile,
             },
           });
-          if (!error && data.user) setUser(mapUser(data.user));
+          if (error) throw error;
+
+          await supabase.from("profiles").upsert({
+            id: current.user.id,
+            full_name: newFullName,
+          });
+
+          if (data.user) setUser(mapUser(data.user));
         },
 
         deleteAccount: async () => {

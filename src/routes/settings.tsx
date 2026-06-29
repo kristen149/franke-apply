@@ -114,19 +114,39 @@ function SettingsPage() {
   const [city, setCity] = useState(user?.profile?.city ?? "");
   const [country, setCountry] = useState(user?.profile?.country ?? "Germany");
   const [confirmText, setConfirmText] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  const saveProfile = () => {
-    updateProfile({
-      fullName: fullName.trim() || user!.fullName,
-      profile: {
-        phone: phone.trim(),
-        addressLine: addressLine.trim(),
-        postalCode: postalCode.trim(),
-        city: city.trim(),
-        country: country.trim(),
-      },
-    });
-    toast.success(t("settings.profileSaved"));
+  useEffect(() => {
+    if (user) {
+      setFullName(user.fullName ?? "");
+      setPhone(user.profile?.phone ?? "");
+      setAddressLine(user.profile?.addressLine ?? "");
+      setPostalCode(user.profile?.postalCode ?? "");
+      setCity(user.profile?.city ?? "");
+      setCountry(user.profile?.country ?? "Germany");
+    }
+  }, [user]);
+
+  const saveProfile = async () => {
+    if (!user) return;
+    setSaving(true);
+    try {
+      await updateProfile({
+        fullName: fullName.trim() || user.fullName,
+        profile: {
+          phone: phone.trim(),
+          addressLine: addressLine.trim(),
+          postalCode: postalCode.trim(),
+          city: city.trim(),
+          country: country.trim(),
+        },
+      });
+      toast.success(t("settings.profileSaved"));
+    } catch (err: any) {
+      toast.error(err.message || "Failed to save profile");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const onDelete = () => {
@@ -258,8 +278,8 @@ function SettingsPage() {
               {t("settings.privacyNote")}{" "}
               <Link to="/privacy" className="text-primary underline">{t("settings.privacyPolicy")}</Link>.
             </p>
-            <Button onClick={saveProfile} className="bg-primary text-primary-foreground hover:bg-primary-hover">
-              {t("settings.save")}
+            <Button onClick={saveProfile} disabled={saving} className="bg-primary text-primary-foreground hover:bg-primary-hover">
+              {saving ? "Saving..." : t("settings.save")}
             </Button>
           </div>
         </section>
