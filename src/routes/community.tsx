@@ -319,6 +319,8 @@ function CategoryFeedView({ categoryId, onSelectPost, searchQuery, setSearchQuer
       return matchTitle || matchContent || matchTags;
     })
     .sort((a, b) => {
+      if (a.id === "seed-p1") return -1;
+      if (b.id === "seed-p1") return 1;
       if (feedFilter === "trending") {
         const votesA = a.upvotes?.length || 0;
         const votesB = b.upvotes?.length || 0;
@@ -660,6 +662,11 @@ function CategoryFeedView({ categoryId, onSelectPost, searchQuery, setSearchQuer
                     </div>
 
                     <div className="flex items-center gap-2">
+                      {post.id === "seed-p1" && (
+                        <Badge variant="outline" className="text-[10px] bg-primary/10 text-primary border-primary/30 font-bold gap-1">
+                          📌 Pinned Announcement
+                        </Badge>
+                      )}
                       {isBookmarksTab && categoryName && (
                         <Badge variant="outline" className="text-[10px] bg-secondary/50 border-border/60">
                           {categoryName}
