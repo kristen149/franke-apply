@@ -14,7 +14,7 @@ export type UploadedFile = {
   data: string;
 };
 
-function buildFilePart(file: UploadedFile, label: string): ContentPart[] {
+export function buildFilePart(file: UploadedFile, label: string): ContentPart[] {
   // PDF → use file part. Text-like → decode as plain text.
   if (file.mimeType === "application/pdf" || /\.pdf$/i.test(file.name)) {
     return [
@@ -39,7 +39,7 @@ function buildFilePart(file: UploadedFile, label: string): ContentPart[] {
   return [{ type: "text", text: `${label} (${file.name}):\n\n${text}` }];
 }
 
-async function callGateway(messages: { role: string; content: ContentPart[] | string }[]): Promise<string> {
+export async function callGateway(messages: { role: string; content: ContentPart[] | string }[]): Promise<string> {
   const apiKey = process.env.LOVABLE_API_KEY;
   const geminiApiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
   const openaiApiKey = process.env.OPENAI_API_KEY || process.env.VITE_OPENAI_API_KEY;
@@ -269,7 +269,7 @@ function safeParse<T>(raw: string): T {
   return JSON.parse(cleaned) as T;
 }
 
-const fileValidator = (f: unknown): UploadedFile => {
+export const fileValidator = (f: unknown): UploadedFile => {
   if (!f || typeof f !== "object") throw new Error("File required");
   const v = f as Record<string, unknown>;
   if (typeof v.name !== "string" || typeof v.mimeType !== "string" || typeof v.data !== "string") {
@@ -948,7 +948,13 @@ export const suggestCourses = createServerFn({ method: "POST" })
 // 3) Cover-letter optimization
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type CoverLetterResult = { letter: string };
+export type CoverLetterResult = { 
+  letter: string;
+  candidateName?: string;
+  candidateEmail?: string;
+  candidatePhone?: string;
+  candidateAddress?: string;
+};
 
 export const generateCoverLetter = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => {
@@ -965,11 +971,11 @@ export const generateCoverLetter = createServerFn({ method: "POST" })
     if (typeof v.jobDescription !== "string" || v.jobDescription.trim().length < 30) {
       throw new Error("A job description (min 30 characters) is required.");
     }
-    const mode = v.mode === "modern" || v.mode === "match" ? v.mode : "din";
+    const mode = v.mode === "modern" || v.mode === "match" || v.mode === "story" ? v.mode : "din";
     const lang = v.lang === "DE" ? "DE" : "EN";
     return {
       jobDescription: v.jobDescription.trim().slice(0, 12000),
-      mode: mode as "din" | "modern" | "match",
+      mode: mode as "din" | "modern" | "match" | "story",
       lang: lang as "EN" | "DE",
       company: typeof v.company === "string" ? v.company.slice(0, 120) : "",
       role: typeof v.role === "string" ? v.role.slice(0, 200) : "",
@@ -984,13 +990,15 @@ export const generateCoverLetter = createServerFn({ method: "POST" })
     const closing = isDE ? "Mit freundlichen Grüßen" : "With best regards,";
     const subjectLabel = isDE ? "Betreff:" : "Subject:";
 
-    const modeGuide: Record<"din" | "modern" | "match", string> = {
+    const modeGuide: Record<"din" | "modern" | "match" | "story", string> = {
       din:
-        `Formal DIN 5008-style tone. Start directly with the '${subjectLabel}' line, then '${greeting}', then 3-4 body paragraphs, then '${closing}' and the candidate's name on a new line.`,
+        `Formal DIN 5008-style tone. Start directly with the '${subjectLabel}' line, then '${greeting}', then 3-4 body paragraphs, then '${closing}'.`,
       modern:
         `Modern, warm tone. Start directly with '${greeting}', then short paragraphs and a bullet list of 3 strongest achievements, then '${closing}'.`,
       match:
         `Pure ATS-optimization mode: mirror keywords from the job description naturally in 3 short paragraphs. Open with '${greeting}' and close with '${closing}'.`,
+      story:
+        `Narrative storytelling tone. Start directly with an engaging hook or personal anecdote related to the job, followed by '${greeting}', then weave the candidate's achievements into a compelling narrative flow without rigid structures, closing with '${closing}'.`,
     };
 
     const system =
@@ -1001,22 +1009,52 @@ export const generateCoverLetter = createServerFn({ method: "POST" })
         : `Use English conventions: greeting "${greeting}", closing "${closing}", date format like "March 15, 2026". `) +
       `Mode: ${modeGuide[data.mode]} ` +
       (data.coverLetter
-        ? `EXISTING COVER LETTER PROVIDED: You MUST read the attached existing cover letter carefully and use it as the PRIMARY source for tone, voice, sentence rhythm, and the candidate's own phrasing. Preserve specific anecdotes, achievements, numbers, and personal motivation already written there. Rewrite ONLY to (a) sharpen alignment with this job's requirements, (b) tighten wordy passages, (c) fix grammar, and (d) translate into ${isDE ? "German" : "English"} if it is in another language. Do not throw the existing letter away and write a generic one; if a section is already strong, keep its substance. `
+        ? `EXISTING COVER LETTER PROVIDED (KEY REFERENCE): You MUST read the attached existing cover letter carefully and use it as your PRIMARY REFERENCE and baseline for the new letter. Keep the candidate's core anecdotes, achievements, metrics, tone, and personal motivation EXACTLY as written there. Your job is ONLY to adapt this existing letter to better fit the specific job description, tighten wordiness, fix grammar, or translate to ${isDE ? "German" : "English"}. Do NOT hallucinate or invent new achievements. Do NOT write a generic letter from scratch. If the existing letter has a strong section, keep its substance intact! `
         : "") +
       `Do NOT invent employers, degrees, certifications or metrics that aren't in the source materials. ` +
       `CONTENT FOCUS: This is a COVER LETTER, not a résumé. Do NOT list every job, education entry, or skill from the CV. Use the CV only as evidence to support 2-3 strong claims that match THIS job's requirements. Center the letter on motivation, fit, and the value the candidate brings, not a career history recap. ` +
       `LENGTH: Strictly fit on ONE A4 page. Aim for 220-320 words total (3-4 short paragraphs). Be concrete and concise. No bullet lists unless mode="modern" explicitly calls for them, and even then keep to 3 short bullets max. ` +
       `STYLE RULES (HARD): Never use the em-dash character "—" (U+2014) or the en-dash "–" (U+2013) anywhere in the letter. Use a comma, period, colon, semicolon, or parentheses instead. Avoid clichéd AI phrasing such as "in today's fast-paced world", "I am thrilled", "leverage synergies", "passionate about". Write like a thoughtful human professional, not a chatbot. ` +
-      `OUTPUT STRUCTURE (HARD): Do NOT include any of the following in the letter — they are rendered separately by the PDF template: sender name, sender address, sender phone/email, recipient company name, recipient address, "Personalabteilung"/"Hiring Team" line, place-and-date line (e.g. "Nürnberg, 22. Mai 2024" or "Munich, March 15, 2026"), or any standalone date. Begin the output directly with the subject line (Betreff/Subject), then the greeting, body, closing, and the candidate's name. Nothing else above or below. ` +
-      `Return ONLY valid JSON: {"letter": string}. The letter field contains the full plain-text letter with real line breaks.`;
+      `OUTPUT STRUCTURE (HARD): Do NOT include any of the following in the letter text — they are rendered separately by the PDF template: sender name, sender address, sender phone/email, recipient company name, recipient address, "Personalabteilung"/"Hiring Team" line, place-and-date line, or any standalone date. Begin the output directly with the subject line (Betreff/Subject), then the greeting, body, and closing. Do NOT append the candidate's name at the very end of the letter text (we will render the signature ourselves). ` +
+      `Also, extract the candidate's personal details from the resume or existing cover letter (if available). ` +
+      `Return ONLY valid JSON: {"letter": string, "candidateName": string, "candidateEmail": string, "candidatePhone": string, "candidateAddress": string}. If a detail is not found, leave it empty.`;
 
     const userParts: ContentPart[] = [];
     userParts.push({
       type: "text",
       text: `JOB DESCRIPTION (Company: ${data.company || "Unknown"}, Role: ${data.role || "Unknown"}):\n${data.jobDescription}`,
     });
-    if (data.resume) userParts.push(...buildFilePart(data.resume, "\n\nCANDIDATE RÉSUMÉ (background evidence only)"));
-    if (data.coverLetter) userParts.push(...buildFilePart(data.coverLetter, "\n\nEXISTING COVER LETTER — READ THIS CAREFULLY AND PRESERVE ITS VOICE & SPECIFIC CONTENT"));
+
+    if (data.resume) {
+      const isPdf = data.resume.mimeType === "application/pdf" || /\.pdf$/i.test(data.resume.name);
+      let text = "";
+      if (isPdf) {
+        text = await extractTextFromPdf(data.resume.data);
+      } else {
+        text = decodeBase64Text(data.resume.data);
+      }
+      if (text.trim().length > 20) {
+        userParts.push({ type: "text", text: `\n\nCANDIDATE RÉSUMÉ (background evidence only):\n${text}` });
+      } else {
+        userParts.push(...buildFilePart(data.resume, "\n\nCANDIDATE RÉSUMÉ (background evidence only)"));
+      }
+    }
+
+    if (data.coverLetter) {
+      const isPdf = data.coverLetter.mimeType === "application/pdf" || /\.pdf$/i.test(data.coverLetter.name);
+      let text = "";
+      if (isPdf) {
+        text = await extractTextFromPdf(data.coverLetter.data);
+      } else {
+        text = decodeBase64Text(data.coverLetter.data);
+      }
+      if (text.trim().length > 20) {
+        userParts.push({ type: "text", text: `\n\nEXISTING COVER LETTER — READ THIS CAREFULLY AND PRESERVE ITS VOICE & SPECIFIC CONTENT:\n${text}` });
+      } else {
+        userParts.push(...buildFilePart(data.coverLetter, "\n\nEXISTING COVER LETTER — READ THIS CAREFULLY AND PRESERVE ITS VOICE & SPECIFIC CONTENT"));
+      }
+    }
+
     if (data.refine) userParts.push({ type: "text", text: `\n\nADDITIONAL REFINEMENT INSTRUCTIONS:\n${data.refine}` });
 
     const raw = await callGateway([
@@ -1029,7 +1067,13 @@ export const generateCoverLetter = createServerFn({ method: "POST" })
       .replace(/\s*[—–]\s*/g, ", ")  // " — " → ", "
       .replace(/,\s*,/g, ",")         // collapse accidental double commas
       .slice(0, 8000);
-    return { letter: cleaned };
+    return { 
+      letter: cleaned,
+      candidateName: parsed.candidateName,
+      candidateEmail: parsed.candidateEmail,
+      candidatePhone: parsed.candidatePhone,
+      candidateAddress: parsed.candidateAddress,
+    };
   });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -1151,7 +1195,7 @@ function isQualityText(text: string): boolean {
   return true;
 }
 
-async function extractTextFromPdf(dataBase64: string): Promise<string> {
+export async function extractTextFromPdf(dataBase64: string): Promise<string> {
   const buffer = Buffer.from(dataBase64, "base64");
 
   // Strategy 1: Use unpdf (lightweight, platform-agnostic serverless pdf text extractor)
@@ -1205,7 +1249,7 @@ async function extractTextFromPdf(dataBase64: string): Promise<string> {
   return "";
 }
 
-function decodeBase64Text(dataBase64: string): string {
+export function decodeBase64Text(dataBase64: string): string {
   try {
     return atob(dataBase64);
   } catch {

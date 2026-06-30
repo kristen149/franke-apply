@@ -45,7 +45,7 @@ export function downloadCoverLetterPdf(opts: CoverLetterPdfOpts) {
 
   // Sender block (top-right, small)
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(9);
+  doc.setFontSize(10);
   doc.setTextColor(90, 90, 90);
   const senderLines = [
     applicantName,
@@ -64,7 +64,7 @@ export function downloadCoverLetterPdf(opts: CoverLetterPdfOpts) {
 
   // Recipient
   doc.setFont("helvetica", "normal");
-  doc.setFontSize(10.5);
+  doc.setFontSize(11.5);
   doc.setTextColor(20, 20, 20);
   if (company) {
     doc.text(company, marginL, y);
@@ -83,7 +83,7 @@ export function downloadCoverLetterPdf(opts: CoverLetterPdfOpts) {
     lang === "DE"
       ? today.toLocaleDateString("de-DE", { day: "2-digit", month: "long", year: "numeric" })
       : today.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-  doc.setFontSize(10);
+  doc.setFontSize(10.5);
   doc.setTextColor(80, 80, 80);
   doc.text(dateStr, pageW - marginR, y - 10, { align: "right" });
 
@@ -132,7 +132,7 @@ export function downloadCoverLetterPdf(opts: CoverLetterPdfOpts) {
   if (role) {
     y += 4;
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(11);
+    doc.setFontSize(12);
     doc.setTextColor(20, 20, 20);
     const label = lang === "DE" ? "Betreff: " : "Subject: ";
     const subj = label + (lang === "DE" ? `Bewerbung als ${role}` : `Application for ${role}`);
@@ -153,13 +153,13 @@ export function downloadCoverLetterPdf(opts: CoverLetterPdfOpts) {
 
   // Candidate type scales, from comfortable → tight. Pick the largest that fits.
   const scales = [
-    { fs: 11, lh: 5.2, pg: 3.5 },
+    { fs: 12.5, lh: 6.0, pg: 4.5 },
+    { fs: 12.0, lh: 5.8, pg: 4.2 },
+    { fs: 11.5, lh: 5.5, pg: 4.0 },
+    { fs: 11.0, lh: 5.2, pg: 3.5 },
     { fs: 10.5, lh: 5.0, pg: 3.2 },
-    { fs: 10, lh: 4.7, pg: 3.0 },
+    { fs: 10.0, lh: 4.7, pg: 3.0 },
     { fs: 9.5, lh: 4.4, pg: 2.6 },
-    { fs: 9, lh: 4.2, pg: 2.2 },
-    { fs: 8.5, lh: 3.9, pg: 2.0 },
-    { fs: 8, lh: 3.7, pg: 1.8 },
   ];
 
   const measure = (fs: number, lh: number, pg: number) => {

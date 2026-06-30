@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { LayoutGrid, Sparkles, Settings, LogOut, Lock, Menu, Users, Bell, LifeBuoy, Gift } from "lucide-react";
+import { LayoutGrid, Sparkles, Settings, LogOut, Lock, Menu, Users, Bell, LifeBuoy, Gift, MousePointerClick } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { ATS_FREE_LIMIT } from "@/lib/jobs";
 import { useI18n } from "@/lib/i18n";
@@ -36,6 +36,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const nav = [
     { to: "/", icon: LayoutGrid, label: t("nav.dashboard") },
     { to: "/workstation", icon: Sparkles, label: t("nav.workstation") },
+    { to: "/1ClickApply", icon: MousePointerClick, label: "1ClickApply" },
     { to: "/community", icon: Users, label: t("nav.community") },
     { to: "/referrals", icon: Gift, label: t("nav.referrals") },
     { to: "/support", icon: LifeBuoy, label: "Support & Feedback" },

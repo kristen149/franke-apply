@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import {
-  Upload, FileText, Loader2, Sparkles, Download, Lock,
-  Plus, Trash2, Globe, Palette, Layout, User, PlusCircle, Trash
+  Upload, FileText, Loader2, Sparkles, Download, Lock, Languages,
+  Plus, Trash2, Globe, Palette, Layout, User, PlusCircle, Trash,
+  ZoomIn, ZoomOut
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -13,9 +14,10 @@ import {
 } from "@/lib/aiWorkstation.functions";
 import { toast } from "sonner";
 import { useServerFn } from "@tanstack/react-start";
-import { downloadCvPdf } from "@/lib/cvPdf";
 import { useAuth } from "@/lib/auth";
 import { PaywallModal } from "@/components/PaywallModal";
+import html2canvas from "html2canvas";
+import { jsPDF } from "jspdf";
 
 type TemplateType = "din-a4" | "modern" | "classic" | "minimalist" | "europass";
 type AccentColorType = "indigo" | "emerald" | "blue" | "amber" | "slate" | "rose";
@@ -112,6 +114,7 @@ export function CVTranslatorWorkspace() {
   const [translatingCv, setTranslatingCv] = useState(false);
   const [cvData, setCvData] = useState<CVStructure | null>(null);
   const [uploadBusy, setUploadBusy] = useState(false);
+  const [zoom, setZoom] = useState(1);
 
   const runTranslateCv = useServerFn(translateCv);
   const photoInputRef = useRef<HTMLInputElement>(null);
@@ -161,22 +164,50 @@ export function CVTranslatorWorkspace() {
     reader.readAsDataURL(file);
   };
 
-  const handleExport = () => {
+  const handleExport = async () => {
     if (!cvData) return;
     if (isFree) {
       setPaywall(true);
       return;
     }
     try {
-      downloadCvPdf({
-        cvData,
-        templateStyle,
-        accentColor,
-        photo: cvPhoto,
-        lang: targetLang
+      const element = document.getElementById("cv-preview-a4");
+      if (!element) throw new Error("Preview element not found");
+
+      // Temporarily remove transform scaling
+      const parent = element.parentElement;
+      const oldTransform = parent?.style.transform;
+      if (parent && oldTransform) parent.style.transform = "none";
+      
+      // Wait for DOM to update
+      await new Promise(r => setTimeout(r, 50));
+
+      const canvas = await html2canvas(element, { 
+        scale: 2, 
+        useCORS: true,
+        backgroundColor: "#ffffff",
+        logging: false
       });
+
+      // Restore zoom transform
+      if (parent && oldTransform) parent.style.transform = oldTransform;
+
+      const imgData = canvas.toDataURL("image/jpeg", 1.0);
+      const pdf = new jsPDF({
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4"
+      });
+
+      const pdfWidth = 210;
+      const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+
+      pdf.addImage(imgData, "JPEG", 0, 0, pdfWidth, pdfHeight);
+      pdf.save(`${cvData.personalInfo.fullName.replace(/\s+/g, '_')}_CV.pdf`);
+      
       toast.success(t("ws.downloaded"));
     } catch (e) {
+      console.error(e);
       toast.error(e instanceof Error ? e.message : "Failed to download PDF");
     }
   };
@@ -361,6 +392,7 @@ export function CVTranslatorWorkspace() {
       `}</style>
 
       {/* Control Panel / Upload bar */}
+      {cvData && (
       <div className="no-print rounded-2xl border bg-card p-5 shadow-soft">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 items-end">
           {/* File input */}
@@ -410,12 +442,12 @@ export function CVTranslatorWorkspace() {
           <Button
             onClick={handleTranslate}
             disabled={translatingCv || !cvFile}
-            className="bg-primary text-primary-foreground hover:bg-primary-hover gap-1.5"
+            className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm transition-all"
           >
             {translatingCv ? (
               <><Loader2 className="h-4 w-4 animate-spin" /> {t("cv.translating")}</>
             ) : (
-              <><Sparkles className="h-4 w-4" /> {t("cv.translateBtn")}</>
+              <><Languages className="h-4 w-4" /> {t("cv.translateBtn")}</>
             )}
           </Button>
 
@@ -423,7 +455,7 @@ export function CVTranslatorWorkspace() {
             variant="outline"
             onClick={handleExport}
             disabled={!cvData}
-            className="gap-1.5"
+            className="gap-1.5 border-primary/20 hover:bg-primary/5 hover:text-primary transition-all shadow-sm"
           >
             {isFree ? <Lock className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
             {t("ws.download")}
@@ -470,11 +502,12 @@ export function CVTranslatorWorkspace() {
           </div>
         )}
       </div>
+      )}
 
       {cvData ? (
-        <div className="grid gap-6 lg:grid-cols-2 items-start">
+        <div className="grid gap-6 lg:grid-cols-2 items-start relative">
           {/* Left Column: Form Editor */}
-          <div className="no-print space-y-4 rounded-2xl border bg-card p-5 shadow-soft max-h-[80vh] overflow-y-auto">
+          <div className="no-print space-y-4 rounded-2xl border bg-card/60 backdrop-blur-xl border-white/20 dark:border-white/5 p-5 shadow-lg">
             <h2 className="text-sm font-semibold flex items-center gap-2 border-b pb-2">
               <User className="h-4 w-4 text-primary" /> Profile Editor
             </h2>
@@ -589,7 +622,7 @@ export function CVTranslatorWorkspace() {
               </div>
 
               {cvData.workExperience.map((exp, idx) => (
-                <div key={idx} className="p-3 bg-secondary/30 rounded-lg border space-y-3 relative">
+                <div key={idx} className="p-3 bg-card/80 backdrop-blur shadow-sm rounded-lg border border-border/50 space-y-3 relative transition-all hover:shadow-md hover:-translate-y-0.5">
                   <button
                     type="button"
                     onClick={() => removeExperience(idx)}
@@ -642,7 +675,7 @@ export function CVTranslatorWorkspace() {
               </div>
 
               {cvData.education.map((edu, idx) => (
-                <div key={idx} className="p-3 bg-secondary/30 rounded-lg border space-y-3 relative">
+                <div key={idx} className="p-3 bg-card/80 backdrop-blur shadow-sm rounded-lg border border-border/50 space-y-3 relative transition-all hover:shadow-md hover:-translate-y-0.5">
                   <button
                     type="button"
                     onClick={() => removeEducation(idx)}
@@ -686,7 +719,7 @@ export function CVTranslatorWorkspace() {
               </div>
 
               {cvData.skills.map((skill, idx) => (
-                <div key={idx} className="flex gap-2 items-end p-2 border rounded-lg relative bg-secondary/10">
+                <div key={idx} className="flex gap-2 items-end p-2 border border-border/50 rounded-lg relative bg-card/80 backdrop-blur shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5">
                   <div className="flex-1 grid gap-2 sm:grid-cols-2">
                     <div className="space-y-1">
                       <Label className="text-[9px]">Category (e.g. Languages)</Label>
@@ -714,7 +747,7 @@ export function CVTranslatorWorkspace() {
               </div>
 
               {cvData.languages.map((lang, idx) => (
-                <div key={idx} className="flex gap-2 items-end p-2 border rounded-lg bg-secondary/10">
+                <div key={idx} className="flex gap-2 items-end p-2 border border-border/50 rounded-lg bg-card/80 backdrop-blur shadow-sm transition-all hover:shadow-md hover:-translate-y-0.5">
                   <div className="flex-1 grid gap-2 sm:grid-cols-2">
                     <div className="space-y-1">
                       <Label className="text-[9px]">Language</Label>
@@ -735,11 +768,24 @@ export function CVTranslatorWorkspace() {
           </div>
 
           {/* Right Column: Live A4 Preview sheet */}
-          <div className="w-full overflow-x-auto p-4 flex justify-center bg-gray-100/50 rounded-2xl border min-h-[80vh] items-start">
-            <div
-              id="cv-preview-a4"
-              className={`print-container w-[210mm] min-h-[297mm] bg-white p-[18mm] text-black shadow-lg border border-gray-200 overflow-hidden relative flex flex-col justify-between ${templateStyle === "classic" ? "font-serif" : "font-sans"} text-sm leading-relaxed`}
-            >
+          <div className="w-full overflow-x-auto p-4 flex justify-center bg-gray-100/50 rounded-2xl border items-start relative">
+            <div className="no-print fixed bottom-8 right-8 flex gap-1 bg-white/90 backdrop-blur shadow-md border rounded-xl p-1 z-40">
+              <Button type="button" size="icon" variant="ghost" className="h-8 w-8 text-gray-500 hover:text-gray-900" onClick={() => setZoom(z => Math.max(0.4, z - 0.1))}>
+                <ZoomOut className="h-4 w-4" />
+              </Button>
+              <div className="flex items-center px-2 text-[11px] font-medium text-gray-700 min-w-[3rem] justify-center select-none">
+                {Math.round(zoom * 100)}%
+              </div>
+              <Button type="button" size="icon" variant="ghost" className="h-8 w-8 text-gray-500 hover:text-gray-900" onClick={() => setZoom(z => Math.min(2, z + 0.1))}>
+                <ZoomIn className="h-4 w-4" />
+              </Button>
+            </div>
+
+            <div style={{ transform: `scale(${zoom})`, transformOrigin: "top center", transition: "transform 0.2s ease-out" }} className="flex justify-center w-full origin-top">
+              <div
+                id="cv-preview-a4"
+                className={`print-container w-[210mm] min-h-[297mm] bg-white p-[18mm] text-black shadow-lg border border-gray-200 overflow-hidden relative flex flex-col justify-between ${templateStyle === "classic" ? "font-serif" : "font-sans"} text-sm leading-relaxed`}
+              >
               {/* Content rendering based on Layout Style */}
 
               {templateStyle === "din-a4" && (
@@ -1293,28 +1339,70 @@ export function CVTranslatorWorkspace() {
                 <span>Page 1 / 1</span>
               </div>
             </div>
+            </div>
           </div>
         </div>
       ) : (
-        <div className="no-print flex flex-col items-center justify-center gap-4 rounded-2xl border-2 border-dashed bg-card p-12 text-center">
-          <div className="rounded-full bg-primary-soft p-4 text-primary">
-            <FileText className="h-10 w-10" />
+        <div className="no-print flex flex-col items-center justify-center gap-6 rounded-2xl border bg-card/60 backdrop-blur-xl p-12 text-center shadow-lg border-white/20 dark:border-white/5 transition-all">
+          <div className="rounded-full bg-primary/10 p-5 text-primary">
+            <Languages className="h-10 w-10" />
           </div>
-          <div className="max-w-md space-y-1.5">
-            <h3 className="text-base font-bold text-foreground">{t("cv.noCv")}</h3>
-            <p className="text-xs text-muted-foreground">
-              Upload your resume in English or German. Our AI will extract, translate, adapt style guides, and output a structured layout in real time.
+          <div className="max-w-md space-y-2">
+            <h3 className="text-xl font-bold text-foreground">{t("cv.heroTitle")}</h3>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              {t("cv.heroDesc")}
             </p>
           </div>
-          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground transition-all hover:bg-primary-hover shadow-soft">
-            <Upload className="h-4 w-4" /> {t("cv.uploadCv")}
-            <input
-              type="file"
-              accept={ACCEPT}
-              onChange={(e) => handleFileChange(e.target.files?.[0])}
-              className="hidden"
-            />
-          </label>
+          
+          <div className="w-full max-w-sm space-y-5 bg-background/50 p-6 rounded-xl border shadow-inner">
+            <div className="space-y-2 text-left">
+              <Label className="text-xs font-semibold text-muted-foreground">{t("cv.uploadCv")}</Label>
+              <label className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-input bg-surface px-4 py-3 text-sm text-foreground/80 hover:bg-secondary transition-colors focus-within:ring-2 focus-within:ring-primary/40">
+                <span className="truncate flex-1">{cvFile ? cvFile.name : t("ws.uploadResume")}</span>
+                {uploadBusy ? <Loader2 className="h-4 w-4 animate-spin text-primary" /> : <Upload className="h-4 w-4 text-primary" />}
+                <input
+                  type="file"
+                  accept={ACCEPT}
+                  onChange={(e) => handleFileChange(e.target.files?.[0])}
+                  className="hidden"
+                />
+              </label>
+              {cvFile && <p className="text-[10px] text-emerald-600 font-medium">✓ File ready</p>}
+            </div>
+
+            <div className="space-y-2 text-left">
+              <Label className="text-xs font-semibold text-muted-foreground">{t("cv.targetLang")}</Label>
+              <div className="flex gap-1 bg-muted p-1.5 rounded-lg">
+                <button
+                  type="button"
+                  onClick={() => setTargetLang("DE")}
+                  className={`flex-1 rounded-md py-1.5 text-xs font-bold transition-all ${targetLang === "DE" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  German
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTargetLang("EN")}
+                  className={`flex-1 rounded-md py-1.5 text-xs font-bold transition-all ${targetLang === "EN" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  English
+                </button>
+              </div>
+            </div>
+
+            <Button
+              onClick={handleTranslate}
+              disabled={translatingCv || !cvFile}
+              size="lg"
+              className="w-full gap-2 bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm transition-all"
+            >
+              {translatingCv ? (
+                <><Loader2 className="h-5 w-5 animate-spin" /> {t("cv.translating")}</>
+              ) : (
+                <><Languages className="h-5 w-5" /> {t("cv.translateBtn")}</>
+              )}
+            </Button>
+          </div>
         </div>
       )}
       <PaywallModal open={paywall} onOpenChange={setPaywall} />

@@ -21,6 +21,7 @@ import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as CommunityRouteImport } from './routes/community'
 import { Route as CallbackRouteImport } from './routes/callback'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as R1ClickApplyRouteImport } from './routes/1ClickApply'
 import { Route as IndexRouteImport } from './routes/index'
 
 const WorkstationRoute = WorkstationRouteImport.update({
@@ -83,6 +84,11 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const R1ClickApplyRoute = R1ClickApplyRouteImport.update({
+  id: '/1ClickApply',
+  path: '/1ClickApply',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -91,6 +97,7 @@ const IndexRoute = IndexRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/1ClickApply': typeof R1ClickApplyRoute
   '/auth': typeof AuthRoute
   '/callback': typeof CallbackRoute
   '/community': typeof CommunityRoute
@@ -106,6 +113,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/1ClickApply': typeof R1ClickApplyRoute
   '/auth': typeof AuthRoute
   '/callback': typeof CallbackRoute
   '/community': typeof CommunityRoute
@@ -122,6 +130,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/1ClickApply': typeof R1ClickApplyRoute
   '/auth': typeof AuthRoute
   '/callback': typeof CallbackRoute
   '/community': typeof CommunityRoute
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/1ClickApply'
     | '/auth'
     | '/callback'
     | '/community'
@@ -154,6 +164,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/1ClickApply'
     | '/auth'
     | '/callback'
     | '/community'
@@ -169,6 +180,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/1ClickApply'
     | '/auth'
     | '/callback'
     | '/community'
@@ -185,6 +197,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  R1ClickApplyRoute: typeof R1ClickApplyRoute
   AuthRoute: typeof AuthRoute
   CallbackRoute: typeof CallbackRoute
   CommunityRoute: typeof CommunityRoute
@@ -285,6 +298,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/1ClickApply': {
+      id: '/1ClickApply'
+      path: '/1ClickApply'
+      fullPath: '/1ClickApply'
+      preLoaderRoute: typeof R1ClickApplyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -297,6 +317,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  R1ClickApplyRoute: R1ClickApplyRoute,
   AuthRoute: AuthRoute,
   CallbackRoute: CallbackRoute,
   CommunityRoute: CommunityRoute,

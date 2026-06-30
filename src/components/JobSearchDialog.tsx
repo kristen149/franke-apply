@@ -200,7 +200,7 @@ export function JobSearchDialog({ open, onOpenChange }: { open: boolean; onOpenC
       <DialogContent className="flex max-h-[92vh] w-[768px] max-w-[92vw] flex-col gap-0 overflow-hidden p-0">
         <DialogHeader className="shrink-0 border-b border-border px-6 py-5">
           <DialogTitle className="flex items-center gap-2 text-xl">
-            <Sparkles className="h-5 w-5 text-primary" />
+            <Globe className="h-5 w-5 text-primary" />
             {t("search.title")}
           </DialogTitle>
           <DialogDescription>

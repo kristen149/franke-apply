@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "1ClickApply",
+  "version": "1.0.0",
+  "description": "Auto-fill your applications on LinkedIn, StepStone, and more.",
+  "action": {
+    "default_popup": "index.html"
+  },
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://*.linkedin.com/*",
+    "https://*.stepstone.de/*",
+    "https://*.arbeitnow.com/*",
+    "https://*.personio.com/*",
+    "https://*.workday.com/*",
+    "https://*.greenhouse.io/*",
+    "https://*.lever.co/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["src/content.tsx"]
+    }
+  ]
+}

@@ -33,7 +33,7 @@ export const Route = createFileRoute("/workstation")({
   component: WorkstationPage,
 });
 
-type Mode = "din" | "modern" | "match";
+type Mode = "din" | "modern" | "match" | "story";
 
 const ACCEPT = ".pdf,.txt,.md";
 const MAX_BYTES = 6 * 1024 * 1024;
@@ -163,6 +163,9 @@ function WorkstationPage() {
   const [coverLetter, setCoverLetter] = useState<UploadedFile | null>(null);
   const [mode, setMode] = useState<Mode>("din");
   const [letter, setLetter] = useState("");
+  const [candidateInfo, setCandidateInfo] = useState<{
+    name?: string; email?: string; phone?: string; address?: string;
+  } | null>(null);
   const [generating, setGenerating] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [refine, setRefine] = useState("");
@@ -421,6 +424,12 @@ function WorkstationPage() {
         },
       });
       setLetter(result.letter);
+      setCandidateInfo({
+        name: result.candidateName || "",
+        email: result.candidateEmail || "",
+        phone: result.candidatePhone || "",
+        address: result.candidateAddress || "",
+      });
       toast.success(t("common.generated"));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Generation failed");
@@ -471,7 +480,7 @@ function WorkstationPage() {
                     }}
                     placeholder={t("ws.jdPlaceholder")}
                     data-tour="jd-textarea"
-                    className="mt-1.5"
+                    className="mt-1.5 bg-background/50 focus:bg-background transition-all focus-visible:ring-2 focus-visible:ring-primary/40 shadow-inner"
                   />
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     <div data-tour="resume-dropzone">
@@ -853,22 +862,24 @@ function WorkstationPage() {
                   ) : null}
                 </Card>
 
-                <Button data-tour="generate-cl-btn" onClick={generate} disabled={generating} size="lg" className="w-full gap-2 bg-primary text-primary-foreground hover:bg-primary-hover">
-                  {isFree ? <Lock className="h-4 w-4" /> : generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                  {isFree ? "Premium Feature - Upgrade to Generate" : coverLetter ? t("ws.optimize") : t("ws.generate")}
-                </Button>
               </div>
 
               {/* RIGHT */}
-              <div className="space-y-4">
+              <div className="space-y-4 sticky top-24 self-start">
                 <Card title={t("ws.right.title")}>
                   <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
-                    <TabsList className="grid w-full grid-cols-3 gap-1">
+                    <TabsList className="grid w-full grid-cols-4 gap-1">
                       <TabsTrigger value="din" className="truncate px-2 text-xs sm:text-sm">{t("ws.mode.din")}</TabsTrigger>
                       <TabsTrigger value="modern" className="truncate px-2 text-xs sm:text-sm">{t("ws.mode.modern")}</TabsTrigger>
                       <TabsTrigger value="match" className="truncate px-2 text-xs sm:text-sm">{t("ws.mode.match")}</TabsTrigger>
+                      <TabsTrigger value="story" className="truncate px-2 text-xs sm:text-sm">Story</TabsTrigger>
                     </TabsList>
                   </Tabs>
+
+                  <Button data-tour="generate-cl-btn" onClick={generate} disabled={generating} size="lg" className="mt-4 w-full gap-2 bg-primary text-primary-foreground hover:bg-primary-hover">
+                    {isFree ? <Lock className="h-4 w-4" /> : generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                    {isFree ? "Premium Feature - Upgrade to Generate" : t("ws.generate")}
+                  </Button>
 
                   <div className="relative mt-4">
                     {letter ? (
@@ -922,10 +933,10 @@ function WorkstationPage() {
                         try {
                           downloadCoverLetterPdf({
                             letter,
-                            applicantName: user?.fullName,
-                            applicantEmail: user?.email,
-                            applicantPhone: user?.profile?.phone,
-                            applicantAddress: user?.profile?.addressLine,
+                            applicantName: candidateInfo?.name || user?.fullName,
+                            applicantEmail: candidateInfo?.email || user?.email,
+                            applicantPhone: candidateInfo?.phone || user?.profile?.phone,
+                            applicantAddress: candidateInfo?.address || user?.profile?.addressLine,
                             company: job?.company,
                             role: job?.title,
                             lang,
@@ -1090,10 +1101,13 @@ function WorkstationPage() {
 
 function Card({ title, children, icon, "data-tour": dataTour }: { title: string; children: React.ReactNode; icon?: React.ReactNode; "data-tour"?: string }) {
   return (
-    <div className="rounded-2xl border bg-card p-5 shadow-soft" data-tour={dataTour}>
+    <div 
+      className="rounded-2xl border border-white/20 dark:border-white/5 bg-card/60 dark:bg-card/40 backdrop-blur-xl p-5 shadow-lg transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5" 
+      data-tour={dataTour}
+    >
       <div className="mb-3 flex items-center gap-2">
         {icon}
-        <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+        <h2 className="text-sm font-semibold tracking-tight text-foreground">{title}</h2>
       </div>
       {children}
     </div>

@@ -1260,7 +1260,7 @@ function DashboardPage() {
               />
             </div>
             <Button data-tour="find-job-btn" onClick={() => setSearchOpen(true)} variant="outline" className="gap-1.5 border-primary/40 text-primary hover:bg-primary/5">
-              <Sparkles className="h-4 w-4" />
+              <Globe className="h-4 w-4" />
               {t("kanban.findJob")}
             </Button>
             <Button data-tour="add-job-btn" onClick={() => setOpen(true)} className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover">
