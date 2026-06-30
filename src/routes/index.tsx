@@ -29,7 +29,10 @@ import {
   ExternalLink,
   Globe,
   Landmark,
-  Briefcase
+  Briefcase,
+  ZoomIn,
+  ChevronLeft,
+  X
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -51,6 +54,24 @@ import { Logo } from "@/components/Logo";
 import { LangSwitcher } from "@/components/LangSwitcher";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
+
+import success1 from "@/assets/success/success1.png";
+import success2 from "@/assets/success/success2.png";
+import success3 from "@/assets/success/success3.png";
+import success4 from "@/assets/success/success4.png";
+import success5 from "@/assets/success/success5.png";
+import success6 from "@/assets/success/success6.png";
+import success7 from "@/assets/success/success7.png";
+import success8 from "@/assets/success/success8.png";
+import success9 from "@/assets/success/success9.png";
+import success10 from "@/assets/success/success10.png";
+
+import bmwLogo from "@/assets/logo/BMW.svg";
+import check24Logo from "@/assets/logo/Logo_CHECK24.png";
+import mediaMarktLogo from "@/assets/logo/Media_Markt_logo.svg.webp";
+import pwcLogo from "@/assets/logo/PricewaterhouseCoopers_Logo.svg.webp";
+import audiLogo from "@/assets/logo/Audi.svg";
+import netzschLogo from "@/assets/logo/Netzsch.png";
 
 export const Route = createFileRoute("/")({
   component: IndexRoute,
@@ -82,6 +103,48 @@ function PublicLandingPage() {
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<"kanban" | "jobsearch" | "ats" | "translate" | "salary">("kanban");
   const [isAutoCycling, setIsAutoCycling] = useState(true);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+
+  const successImages = [
+    { src: success1, alt: "Candidate success story 1" },
+    { src: success2, alt: "Candidate success story 2" },
+    { src: success3, alt: "Candidate success story 3" },
+    { src: success4, alt: "Candidate success story 4" },
+    { src: success5, alt: "Candidate success story 5" },
+    { src: success6, alt: "Candidate success story 6" },
+    { src: success7, alt: "Candidate success story 7" },
+    { src: success8, alt: "Candidate success story 8" },
+    { src: success9, alt: "Candidate success story 9" },
+    { src: success10, alt: "Candidate success story 10" },
+  ];
+
+  useEffect(() => {
+    if (lightboxIndex === null) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setLightboxIndex(null);
+      } else if (e.key === "ArrowRight") {
+        setLightboxIndex((prev) => (prev !== null ? (prev + 1) % successImages.length : null));
+      } else if (e.key === "ArrowLeft") {
+        setLightboxIndex((prev) => (prev !== null ? (prev - 1 + successImages.length) % successImages.length : null));
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [lightboxIndex]);
+
+  useEffect(() => {
+    if (lightboxIndex !== null) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [lightboxIndex]);
 
   // Auto-cycle tabs for dynamic animation effect
   useEffect(() => {
@@ -926,6 +989,81 @@ function PublicLandingPage() {
               </div>
             </Card>
           </div>
+
+          {/* Inspiring Success Stories Gallery */}
+          <div className="mt-20 border-t pt-16">
+            <div className="text-center mb-12">
+              <h3 className="text-2xl font-bold tracking-tight md:text-3xl text-foreground">
+                {t("landing.succ.galleryTitle")}
+              </h3>
+              <p className="mx-auto mt-3 max-w-2xl text-base text-muted-foreground leading-relaxed">
+                {t("landing.succ.gallerySub")}
+              </p>
+              <p className="mx-auto mt-2 text-sm italic text-muted-foreground/85">
+                * {t("landing.succ.galleryDisclaimer")}
+              </p>
+
+              {/* Brand Logos Cloud */}
+              <div className="mt-10 flex flex-col items-center justify-center gap-5">
+                <span className="text-xs md:text-sm font-bold uppercase tracking-wider text-muted-foreground/75">
+                  {t("landing.succ.galleryLogosHeader")}
+                </span>
+                <div className="flex flex-wrap items-center justify-center gap-x-12 md:gap-x-16 gap-y-6 opacity-75 hover:opacity-100 transition-opacity duration-300">
+                  {/* BMW */}
+                  <div className="flex h-14 items-center justify-center grayscale hover:grayscale-0 transition-all duration-300" title="BMW">
+                    <img src={bmwLogo} alt="BMW Logo" className="h-14 w-auto object-contain" />
+                  </div>
+
+                  {/* PricewaterhouseCoopers (PwC) */}
+                  <div className="flex h-14 items-center justify-center grayscale hover:grayscale-0 transition-all duration-300" title="PwC">
+                    <img src={pwcLogo} alt="PwC Logo" className="h-12 w-auto object-contain" />
+                  </div>
+
+                  {/* MediaMarkt */}
+                  <div className="flex h-14 items-center justify-center grayscale hover:grayscale-0 transition-all duration-300" title="MediaMarkt">
+                    <img src={mediaMarktLogo} alt="MediaMarkt Logo" className="h-10 w-auto object-contain" />
+                  </div>
+
+                  {/* CHECK24 */}
+                  <div className="flex h-14 items-center justify-center grayscale hover:grayscale-0 transition-all duration-300" title="CHECK24">
+                    <img src={check24Logo} alt="CHECK24 Logo" className="h-11 w-auto object-contain" />
+                  </div>
+
+                  {/* Audi */}
+                  <div className="flex h-14 items-center justify-center grayscale hover:grayscale-0 transition-all duration-300" title="Audi">
+                    <img src={audiLogo} alt="Audi Logo" className="h-10 w-auto object-contain" />
+                  </div>
+
+                  {/* Netzsch */}
+                  <div className="flex h-14 items-center justify-center grayscale hover:grayscale-0 transition-all duration-300" title="Netzsch">
+                    <img src={netzschLogo} alt="Netzsch Logo" className="h-9 w-auto object-contain" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+              {successImages.map((image, index) => (
+                <div
+                  key={index}
+                  onClick={() => setLightboxIndex(index)}
+                  className="group relative aspect-[3/4] cursor-pointer overflow-hidden rounded-xl border bg-card shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5"
+                >
+                  <img
+                    src={image.src}
+                    alt={image.alt}
+                    className="h-full w-full object-cover object-top transition-all duration-500 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100 flex items-center justify-center">
+                    <div className="rounded-full bg-primary p-2 text-primary-foreground shadow-md transition-transform duration-300 translate-y-4 group-hover:translate-y-0">
+                      <ZoomIn className="h-5 w-5" />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1031,6 +1169,64 @@ function PublicLandingPage() {
           </div>
         </div>
       </footer>
+
+      {/* Lightbox Modal */}
+      {lightboxIndex !== null && (
+        <div 
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 backdrop-blur-md transition-all animate-in fade-in duration-200"
+          onClick={() => setLightboxIndex(null)}
+        >
+          {/* Close button */}
+          <button
+            onClick={() => setLightboxIndex(null)}
+            className="absolute top-6 right-6 z-[110] rounded-full bg-white/10 p-2.5 text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+            aria-label="Close lightbox"
+          >
+            <X className="h-6 w-6" />
+          </button>
+
+          {/* Prev button */}
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setLightboxIndex((prev) => (prev !== null ? (prev - 1 + successImages.length) % successImages.length : null));
+            }}
+            className="absolute left-4 md:left-8 z-[110] rounded-full bg-white/10 p-3 text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+            aria-label="Previous image"
+          >
+            <ChevronLeft className="h-6 w-6" />
+          </button>
+
+          {/* Image Container */}
+          <div 
+            className="relative max-h-[85vh] max-w-[90vw] overflow-hidden rounded-xl border border-white/10 bg-zinc-950/80 shadow-2xl animate-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <img
+              src={successImages[lightboxIndex].src}
+              alt={successImages[lightboxIndex].alt}
+              className="max-h-[80vh] max-w-full object-contain"
+            />
+            <div className="bg-zinc-950/90 px-6 py-3 text-center border-t border-white/5">
+              <p className="text-sm font-semibold text-white">
+                {t("landing.succ.galleryTitle")} — {lightboxIndex + 1} / {successImages.length}
+              </p>
+            </div>
+          </div>
+
+          {/* Next button */}
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setLightboxIndex((prev) => (prev !== null ? (prev + 1) % successImages.length : null));
+            }}
+            className="absolute right-4 md:right-8 z-[110] rounded-full bg-white/10 p-3 text-white/80 transition-colors hover:bg-white/20 hover:text-white"
+            aria-label="Next image"
+          >
+            <ChevronRight className="h-6 w-6" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }
