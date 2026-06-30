@@ -80,8 +80,8 @@ function ReferralsPage() {
     ? "Optimize your German job applications with frankeApply"
     : "Optimize your German job applications with frankeApply";
   const shareBody = lang === "DE"
-    ? `Hallo! Nutze frankeApply für deine Bewerbungen in Deutschland (ATS-Check, Gehaltseinblicke & Anschreiben). Registriere dich über meinen Link für 1 kostenlosen Bonus-Check: ${refLink}`
-    : `Hi! Check out frankeApply for your job search in Germany (ATS match scoring, German salary insights & DIN cover letters). Register with my link to get a free ATS analysis bonus: ${refLink}`;
+    ? `Hallo! Nutze frankeApply für deine Bewerbungen in Deutschland (ATS-Check, Gehaltseinblicke & Anschreiben). Registriere dich über meinen Link für 3 kostenlose Bonus-Checks: ${refLink}`
+    : `Hi! Check out frankeApply for your job search in Germany (ATS match scoring, German salary insights & DIN cover letters). Register with my link to get 3 free ATS analysis bonuses: ${refLink}`;
 
   const shareWhatsapp = `https://api.whatsapp.com/send?text=${encodeURIComponent(shareBody)}`;
   const shareLinkedin = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(refLink)}`;
@@ -102,16 +102,16 @@ function ReferralsPage() {
 
               <h1 className="text-3xl md:text-4xl font-black tracking-tight text-foreground leading-[1.15]">
                 {lang === "DE" ? (
-                  <>Lade Freunde ein. <br /><span className="bg-gradient-to-r from-primary to-amber-500 bg-clip-text text-transparent">Verdiene +1 ATS-Check.</span></>
+                  <>Lade Freunde ein. <br /><span className="bg-gradient-to-r from-primary to-amber-500 bg-clip-text text-transparent">Verdiene +3 ATS-Checks.</span></>
                 ) : (
-                  <>Invite Friends. <br /><span className="bg-gradient-to-r from-primary to-amber-500 bg-clip-text text-transparent">Earn +1 Free Analysis.</span></>
+                  <>Invite Friends. <br /><span className="bg-gradient-to-r from-primary to-amber-500 bg-clip-text text-transparent">Earn +3 Free Analysis.</span></>
                 )}
               </h1>
 
               <p className="text-xs md:text-sm text-muted-foreground leading-relaxed">
                 {lang === "DE"
-                  ? "Kennen Sie jemanden in der Jobsuche? Für jede erfolgreiche Registrierung über Ihren Link schalten Sie sofort 1 weiteren kostenfreien ATS-Match & Gehalts-Check frei."
-                  : "Empower friends & family applying for roles in Germany. For every contact who joins frankeApply through your personal referral link, you automatically receive +1 free ATS & salary analysis credit."}
+                  ? "Kennen Sie jemanden in der Jobsuche? Für jede erfolgreiche Registrierung über Ihren Link schalten Sie sofort 3 weitere kostenfreie ATS-Match & Gehalts-Checks frei."
+                  : "Empower friends & family applying for roles in Germany. For every contact who joins frankeApply through your personal referral link, you automatically receive +3 free ATS & salary analysis credits."}
               </p>
 
 
@@ -176,7 +176,7 @@ function ReferralsPage() {
             <div className="space-y-1">
               <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{lang === "DE" ? "Prämie Pro Freund" : "Per Referral"}</div>
               <div className="text-xl font-black tracking-tight text-foreground flex items-center gap-1.5">
-                <span>+1 Analysis</span>
+                <span>+3 Analysis</span>
               </div>
             </div>
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
@@ -229,7 +229,7 @@ function ReferralsPage() {
             <div className="rounded-2xl border border-border/80 bg-card p-6 shadow-xs space-y-3 relative overflow-hidden">
               <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-secondary font-mono font-bold text-xs text-foreground">03</div>
               <h3 className="font-bold text-sm text-foreground">{lang === "DE" ? "Bonus erhalten" : "Get Bonus"}</h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">{lang === "DE" ? "Du erhältst automatisch +1 kostenfreien Check." : "You automatically get +1 ATS check credit added."}</p>
+              <p className="text-xs text-muted-foreground leading-relaxed">{lang === "DE" ? "Du erhältst automatisch +3 kostenfreie Checks." : "You automatically get +3 ATS check credits added."}</p>
             </div>
           </div>
         </div>
@@ -264,7 +264,7 @@ function ReferralsPage() {
                   <div className="flex items-center gap-3">
                     <span className="text-muted-foreground hidden sm:inline">{item.date}</span>
                     <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                      <CheckCircle2 className="h-3 w-3" /> {lang === "DE" ? "Gutschrift (+1)" : "Credited (+1)"}
+                      <CheckCircle2 className="h-3 w-3" /> {lang === "DE" ? "Gutschrift (+3)" : "Credited (+3)"}
                     </span>
                   </div>
                 </div>
