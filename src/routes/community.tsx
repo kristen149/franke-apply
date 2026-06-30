@@ -275,7 +275,7 @@ function CategoryFeedView({ categoryId, onSelectPost, searchQuery, setSearchQuer
   const [feedFilter, setFeedFilter] = useState<"all" | "trending" | "polls">("all");
 
   const isFree = user?.plan === "free";
-  const hasPosted = posts.some(p => p.userId === user?.id && !p.id.startsWith("seed-"));
+  const hasPosted = posts.some(p => p.userId === user?.id && !p.id.startsWith("e0000000-"));
 
   const isBookmarksTab = categoryId === "bookmarks";
   const rawCategory = categories.find(c => c.id === categoryId);
@@ -319,8 +319,8 @@ function CategoryFeedView({ categoryId, onSelectPost, searchQuery, setSearchQuer
       return matchTitle || matchContent || matchTags;
     })
     .sort((a, b) => {
-      if (a.id === "seed-p1") return -1;
-      if (b.id === "seed-p1") return 1;
+      if (a.id === "e0000000-0000-0000-0000-000000000011") return -1;
+      if (b.id === "e0000000-0000-0000-0000-000000000011") return 1;
       if (feedFilter === "trending") {
         const votesA = a.upvotes?.length || 0;
         const votesB = b.upvotes?.length || 0;
@@ -662,7 +662,7 @@ function CategoryFeedView({ categoryId, onSelectPost, searchQuery, setSearchQuer
                     </div>
 
                     <div className="flex items-center gap-2">
-                      {post.id === "seed-p1" && (
+                      {post.id === "e0000000-0000-0000-0000-000000000011" && (
                         <Badge variant="outline" className="text-[10px] bg-primary/10 text-primary border-primary/30 font-bold gap-1">
                           📌 Pinned Announcement
                         </Badge>

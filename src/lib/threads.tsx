@@ -95,42 +95,7 @@ const INITIAL_CATEGORIES: ForumCategory[] = [
   { id: "career-advice", name: "Career Advice & Venting", description: "Job hunting is emotionally draining. A place to breathe and connect on a human level builds massive loyalty." },
 ];
 
-// Static seed posts shown before users create real content.
-// These are display-only: votes and comments on them are not persisted.
-const SEED_POSTS: ForumPost[] = [
-  {
-    id: "seed-p3",
-    categoryId: "general",
-    userId: "seed",
-    userFullName: "Judy Li",
-    title: "How I benefit from ATS Matching and Course Recommendation",
-    content: `<p>I just wanted to share how helpful the ATS Score and course recommendation features have been for me. As an international student in Germany, searching for an english working student job can be incredibly overwhelming.</p><p>The ATS match tool clearly structured what was missing from my original CV compared to the job descriptions. For example, it immediately pointed out that I lacked specific 'Azure AI' keywords. Based on its course recommendations, I am going to take an Azure AI certification now.</p><img src="/mock-ats.png" alt="ATS Match Score showing 78% Match with missing Azure AI keywords" style="width: 100%; border-radius: 0.75rem; border: 1px solid var(--border); margin-top: 1rem; margin-bottom: 1rem; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);" /><p>For any expats or international students here, I highly recommend using this to get structured orientation on how your CV actually aligns with German job requirements</p>`,
-    createdAt: new Date("2026-06-15T14:30:00Z").toISOString(),
-    tags: ["ATS Score", "Course Recommendation", "International Student"],
-    upvotes: Array.from({ length: 18 }, (_, i) => `mock-user-${i + 1}`),
-  },
-  {
-    id: "seed-p2",
-    categoryId: "general",
-    userId: "seed",
-    userFullName: "Alex Mercer",
-    title: "72 applications, 3 interviews, 1 offer, finally got a job in Germany",
-    content: `<p>Hi Franconian! I'm happy to share that after 72 applications and 3 interviews, frustrating time, I finally received an offer and landed a first job after graduation in Germany </p><p>It was a grueling journey, but the job application tracker was an absolute lifesaver. It really helped me better manage my job application journey, stay organized, and keep track of every interview stage without losing my mind.</p><p>Here is a screenshot of my board</p><img src="/mock-tracker.png" alt="Job tracker board showing 72 applied, 3 interviewing, 1 offer" style="width: 100%; border-radius: 0.75rem; border: 1px solid var(--border); margin-top: 1rem; margin-bottom: 1rem; box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);" /><p>Don't give up! Keep applying and tracking your progress. Good luck to everyone else on the hunt </p>`,
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
-    tags: ["Success Story", "Motivation", "first-job"],
-    upvotes: Array.from({ length: 24 }, (_, i) => `mock-user-${i + 1}`),
-  },
-  {
-    id: "seed-p1",
-    categoryId: "general",
-    userId: "seed",
-    userFullName: "Franke Apply Team",
-    title: "Welcome to the Franke Apply Forum!",
-    content: `<p>Welcome! The <strong>Franke Apply Team</strong> is building a vibrant, supportive community for job seekers and professionals navigating their career development journey.</p><p>Our platform is designed to foster a constructive feedback culture and a friendly, collaborative environment where members can learn from each other, share experiences, and grow together.</p><p>We encourage everyone to actively participate, ask questions, exchange insights, and support fellow members. No question is too small, and every contribution matters.</p><p>To maintain a healthy and inclusive space, we stand by the following principles:</p><ul><li><strong>No judgment</strong> – Everyone is at a different stage in their journey</li><li><strong>No toxicity</strong> – Respectful and positive communication only</li><li><strong>No discrimination</strong> – We welcome all backgrounds, regardless of nationality, gender, or sexual orientation</li><li><strong>Constructive feedback only</strong> – Help others improve with kindness and clarity</li></ul><p>This is more than just a platform, it’s a community where people uplift each other and grow together in their careers.</p><p>Feel free to join the conversation and be part of a supportive network that truly cares.</p>`,
-    createdAt: new Date("2026-05-29T10:00:00Z").toISOString(),
-    upvotes: Array.from({ length: 5 }, (_, i) => `mock-user-${i + 1}`),
-  },
-];
+
 
 // ── Row mappers ──────────────────────────────────────────────
 
@@ -204,7 +169,7 @@ function dbToNotification(row: any): ForumNotification {
 export function ThreadsProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
 
-  const [posts, setPosts] = useState<ForumPost[]>(SEED_POSTS);
+  const [posts, setPosts] = useState<ForumPost[]>([]);
   const [comments, setComments] = useState<ForumComment[]>([]);
   const [bookmarkedPosts, setBookmarkedPosts] = useState<string[]>([]);
   const [notifications, setNotifications] = useState<ForumNotification[]>([]);
@@ -213,7 +178,7 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
   // Load all forum data when user authenticates.
   useEffect(() => {
     if (!user) {
-      setPosts(SEED_POSTS);
+      setPosts([]);
       setComments([]);
       setBookmarkedPosts([]);
       setNotifications([]);
@@ -249,8 +214,7 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
       }
 
       const dbPosts = (postsRes.data ?? []).map((r) => dbToPost(r, pollVotesByPost));
-      // Merge real posts in front of seed posts. Seed posts are always last.
-      setPosts([...dbPosts, ...SEED_POSTS]);
+      setPosts(dbPosts);
       setComments((commentsRes.data ?? []).map(dbToComment));
       setBookmarkedPosts((bookmarksRes.data ?? []).map((r) => r.post_id));
       setNotifications((notifsRes.data ?? []).map(dbToNotification));
@@ -268,7 +232,7 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
       if (!user) return;
 
       // Check before insert so we can detect a first-ever post after success.
-      const isFirstPost = !posts.some((p) => p.userId === user.id && !p.id.startsWith("seed-"));
+      const isFirstPost = !posts.some((p) => p.userId === user.id && !p.id.startsWith("e0000000-"));
 
       // Strip votes from poll options before persisting — votes tracked in forum_poll_votes.
       const dbPoll = poll
@@ -280,10 +244,7 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
         .select("*, profiles!forum_posts_user_id_fkey(full_name)")
         .single();
       if (!error && data) {
-        setPosts((prev) => {
-          const real = prev.filter((p) => !p.id.startsWith("seed-"));
-          return [dbToPost(data, new Map()), ...real, ...SEED_POSTS];
-        });
+        setPosts((prev) => [dbToPost(data, new Map()), ...prev]);
 
         // Grant the one-time community bonus: mark profile so workstation grants +1 usage.
         if (isFirstPost) {
@@ -308,10 +269,10 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
   const deletePost = useCallback(
     async (id: string) => {
       if (!user) return;
-      if (id.startsWith("seed-")) {
-        setPosts((prev) => prev.filter((p) => p.id !== id));
-        setComments((prev) => prev.filter((c) => c.postId !== id));
-        return;
+      if (id.startsWith("e0000000-")) {
+        // Prevent normal users from deleting official announcements
+        const isAdmin = user.email === "minhawa2000@gmail.com";
+        if (!isAdmin) return;
       }
       const isAdmin = user.email === "minhawa2000@gmail.com";
       let builder = supabase.from("forum_posts").delete().eq("id", id);
@@ -343,8 +304,6 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
         }),
       );
 
-      if (postId.startsWith("seed-")) return;
-
       const newUpvotes = hadUpvoted ? (post.upvotes ?? []).filter((id) => id !== user.id) : [...(post.upvotes ?? []), user.id];
 
       const { error: rpcErr } = await supabase.rpc("toggle_post_upvote", { p_post_id: postId });
@@ -368,8 +327,8 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      // Notify post author on upvote (only first time, not on un-vote).
-      if (!hadUpvoted && post.userId !== user.id) {
+      // Notify post author on upvote (only first time, not on un-vote, and not system accounts).
+      if (!hadUpvoted && post.userId !== user.id && !post.userId.startsWith("e0000000-")) {
         try {
           await supabase.from("forum_notifications").insert({
             user_id: post.userId,
@@ -387,7 +346,7 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
 
   const votePoll = useCallback(
     async (postId: string, optionId: string) => {
-      if (!user || postId.startsWith("seed-")) return;
+      if (!user || postId.startsWith("e0000000-")) return;
       const post = posts.find((p) => p.id === postId);
       if (!post?.poll) return;
 
@@ -444,7 +403,7 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
 
   const addComment = useCallback(
     async (postId: string, content: string, parentId?: string) => {
-      if (!user || postId.startsWith("seed-")) return;
+      if (!user) return;
       const { data, error } = await supabase
         .from("forum_comments")
         .insert({ post_id: postId, user_id: user.id, content, parent_id: parentId ?? null })
@@ -458,7 +417,7 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
           ? comments.find((c) => c.id === parentId)?.userId
           : posts.find((p) => p.id === postId)?.userId;
 
-        if (recipientId && recipientId !== user.id && !recipientId.startsWith("seed")) {
+        if (recipientId && recipientId !== user.id && !recipientId.startsWith("e0000000-")) {
           await supabase.from("forum_notifications").insert({
             user_id: recipientId,
             actor_id: user.id,
