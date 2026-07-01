@@ -50,6 +50,9 @@ function ImpressumPage() {
           <section className="space-y-1">
             <h2 className="text-lg font-semibold text-foreground">Kontakt</h2>
             <p>
+              Telefon: +49 176 56153367
+            </p>
+            <p>
               E-Mail:{" "}
               <a href="mailto:tran@frankepersonal.de" className="text-primary underline">
                 tran@frankepersonal.de
