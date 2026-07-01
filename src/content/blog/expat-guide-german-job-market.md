@@ -4,7 +4,7 @@ description: "Essential guide for language requirements, visa processes, and cul
 date: "2026-06-20"
 image: "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=1200&q=80"
 category: "Career Life"
-readTime: "6 min read"
+readTime: "1 min read"
 authorName: "frankeApply"
 authorAvatar: "/src/assets/frankeApply.svg"
 authorRole: "Personal Development & Career Coaching"

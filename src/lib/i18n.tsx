@@ -462,6 +462,7 @@ const dict = {
     "landing.footer.terms": "Terms",
     "landing.footer.privacy": "Privacy",
     "landing.footer.refunds": "Refunds",
+    "landing.footer.impressum": "Impressum",
     "cv.heroTitle": "AI Resume Translator",
     "cv.heroDesc":
       "Upload your resume in English or German. Our AI will extract, translate, format, and instantly output a beautiful, professional PDF.",
@@ -938,6 +939,7 @@ const dict = {
     "landing.footer.terms": "AGB",
     "landing.footer.privacy": "Datenschutz",
     "landing.footer.refunds": "Rückerstattung",
+    "landing.footer.impressum": "Impressum",
     "cv.heroTitle": "KI-Lebenslauf-Übersetzer",
     "cv.heroDesc":
       "Laden Sie Ihren Lebenslauf auf Englisch oder Deutsch hoch. Unsere KI extrahiert, übersetzt, formatiert und erstellt sofort ein wunderschönes, professionelles PDF.",

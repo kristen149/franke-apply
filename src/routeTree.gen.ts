@@ -18,6 +18,7 @@ import { Route as RefundsRouteImport } from './routes/refunds'
 import { Route as ReferralsRouteImport } from './routes/referrals'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as ImpressumRouteImport } from './routes/impressum'
 import { Route as CommunityRouteImport } from './routes/community'
 import { Route as CallbackRouteImport } from './routes/callback'
 import { Route as BlogRouteImport } from './routes/blog'
@@ -73,6 +74,11 @@ const PricingRoute = PricingRouteImport.update({
   path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ImpressumRoute = ImpressumRouteImport.update({
+  id: '/impressum',
+  path: '/impressum',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CommunityRoute = CommunityRouteImport.update({
   id: '/community',
   path: '/community',
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/blog': typeof BlogRouteWithChildren
   '/callback': typeof CallbackRoute
   '/community': typeof CommunityRoute
+  '/impressum': typeof ImpressumRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/referrals': typeof ReferralsRoute
@@ -145,6 +152,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/callback': typeof CallbackRoute
   '/community': typeof CommunityRoute
+  '/impressum': typeof ImpressumRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/referrals': typeof ReferralsRoute
@@ -166,6 +174,7 @@ export interface FileRoutesById {
   '/blog': typeof BlogRouteWithChildren
   '/callback': typeof CallbackRoute
   '/community': typeof CommunityRoute
+  '/impressum': typeof ImpressumRoute
   '/pricing': typeof PricingRoute
   '/privacy': typeof PrivacyRoute
   '/referrals': typeof ReferralsRoute
@@ -188,6 +197,7 @@ export interface FileRouteTypes {
     | '/blog'
     | '/callback'
     | '/community'
+    | '/impressum'
     | '/pricing'
     | '/privacy'
     | '/referrals'
@@ -207,6 +217,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/callback'
     | '/community'
+    | '/impressum'
     | '/pricing'
     | '/privacy'
     | '/referrals'
@@ -227,6 +238,7 @@ export interface FileRouteTypes {
     | '/blog'
     | '/callback'
     | '/community'
+    | '/impressum'
     | '/pricing'
     | '/privacy'
     | '/referrals'
@@ -248,6 +260,7 @@ export interface RootRouteChildren {
   BlogRoute: typeof BlogRouteWithChildren
   CallbackRoute: typeof CallbackRoute
   CommunityRoute: typeof CommunityRoute
+  ImpressumRoute: typeof ImpressumRoute
   PricingRoute: typeof PricingRoute
   PrivacyRoute: typeof PrivacyRoute
   ReferralsRoute: typeof ReferralsRoute
@@ -323,6 +336,13 @@ declare module '@tanstack/react-router' {
       path: '/pricing'
       fullPath: '/pricing'
       preLoaderRoute: typeof PricingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/impressum': {
+      id: '/impressum'
+      path: '/impressum'
+      fullPath: '/impressum'
+      preLoaderRoute: typeof ImpressumRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/community': {
@@ -410,6 +430,7 @@ const rootRouteChildren: RootRouteChildren = {
   BlogRoute: BlogRouteWithChildren,
   CallbackRoute: CallbackRoute,
   CommunityRoute: CommunityRoute,
+  ImpressumRoute: ImpressumRoute,
   PricingRoute: PricingRoute,
   PrivacyRoute: PrivacyRoute,
   ReferralsRoute: ReferralsRoute,

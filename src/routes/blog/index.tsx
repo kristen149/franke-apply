@@ -393,6 +393,15 @@ function BlogIndex() {
             <Link to="/pricing" className="hover:text-foreground">
               {t("landing.nav.pricing")}
             </Link>
+            <Link to="/privacy" className="hover:text-foreground">
+              {t("landing.footer.privacy")}
+            </Link>
+            <Link to="/terms" className="hover:text-foreground">
+              {t("landing.footer.terms")}
+            </Link>
+            <Link to="/impressum" className="hover:text-foreground">
+              {t("landing.footer.impressum")}
+            </Link>
           </div>
         </div>
       </footer>

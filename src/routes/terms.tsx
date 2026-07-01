@@ -28,18 +28,16 @@ function TermsPage() {
             <Link to="/privacy" className="hover:text-foreground">
               Privacy
             </Link>
+            <Link to="/impressum" className="hover:text-foreground">
+              Impressum
+            </Link>
           </div>
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-6 py-12">
         <h1 className="text-3xl font-bold tracking-tight">Terms of Service</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Effective:{" "}
-          {new Date().toLocaleDateString("en-GB", {
-            day: "2-digit",
-            month: "long",
-            year: "numeric",
-          })}
+          Effective: 01 May 2026
         </p>
 
         <div className="mt-8 space-y-6 text-sm leading-relaxed text-foreground/85">

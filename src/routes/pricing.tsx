@@ -169,6 +169,9 @@ function PricingPage() {
             <Link to="/privacy" className="hover:text-foreground">
               Privacy
             </Link>
+            <Link to="/impressum" className="hover:text-foreground">
+              Impressum
+            </Link>
           </div>
         </div>
       </footer>

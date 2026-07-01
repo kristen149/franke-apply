@@ -28,18 +28,16 @@ function PrivacyPage() {
             <Link to="/terms" className="hover:text-foreground">
               Terms
             </Link>
+            <Link to="/impressum" className="hover:text-foreground">
+              Impressum
+            </Link>
           </div>
         </div>
       </header>
       <main className="mx-auto max-w-3xl px-6 py-12">
         <h1 className="text-3xl font-bold tracking-tight">Privacy Policy</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Effective:{" "}
-          {new Date().toLocaleDateString("en-GB", {
-            day: "2-digit",
-            month: "long",
-            year: "numeric",
-          })}
+          Effective: 01 May 2026
         </p>
 
         <div className="prose prose-slate mt-8 max-w-none space-y-6 text-sm leading-relaxed text-foreground/85">
@@ -91,7 +89,7 @@ function PrivacyPage() {
             <h2 className="text-lg font-semibold text-foreground">3. Legal basis &amp; purpose</h2>
             <p>
               We process your data on the basis of <strong>Art. 6(1)(b) GDPR</strong> (performance
-              of contract — providing the service you signed up for),{" "}
+              of contract, providing the service you signed up for),{" "}
               <strong>Art. 6(1)(a) GDPR</strong> (your explicit consent during signup) for optional
               features such as AI optimization,
               <strong> Art. 6(1)(c) GDPR</strong> (legal obligation - e.g. tax and invoicing
@@ -108,7 +106,7 @@ function PrivacyPage() {
             <ul className="list-disc space-y-1 pl-6">
               <li>
                 Your résumés, cover letters and contact details are stored in a private bucket and
-                protected by row-level security — only you can access them.
+                protected by row-level security, only you can access them.
               </li>
               <li>We do not aggregate user-uploaded documents into any shared dataset.</li>
               <li>Communication with our servers is encrypted in transit (TLS).</li>
@@ -168,7 +166,7 @@ function PrivacyPage() {
             <p>We share personal data only with the following categories of recipients:</p>
             <ul className="list-disc space-y-1 pl-6">
               <li>
-                <strong>PayPal</strong> (PayPal (Europe) S.à r.l. et Cie, S.C.A., Luxembourg) — our
+                <strong>PayPal</strong> (PayPal (Europe) S.à r.l. et Cie, S.C.A., Luxembourg) - our
                 payment processor. When you purchase a subscription, PayPal processes the payment,
                 handles transaction details, and manages recurring billing profile data. See
                 PayPal's privacy statement at{" "}
