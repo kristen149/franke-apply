@@ -73,7 +73,16 @@ type ForumContextType = {
   notifications: ForumNotification[];
   loading: boolean;
   markNotificationsRead: () => Promise<void>;
-  createPost: (categoryId: string, title: string, content: string, tags: string[], cvAttachmentUrl?: string, cvAttachmentName?: string, metadata?: ForumPost["metadata"], poll?: ForumPoll) => Promise<void>;
+  createPost: (
+    categoryId: string,
+    title: string,
+    content: string,
+    tags: string[],
+    cvAttachmentUrl?: string,
+    cvAttachmentName?: string,
+    metadata?: ForumPost["metadata"],
+    poll?: ForumPoll,
+  ) => Promise<void>;
   updatePost: (id: string, title: string, content: string, tags: string[]) => Promise<void>;
   deletePost: (id: string) => Promise<void>;
   togglePostUpvote: (postId: string) => Promise<void>;
@@ -88,19 +97,41 @@ type ForumContextType = {
 const ForumContext = createContext<ForumContextType | null>(null);
 
 const INITIAL_CATEGORIES: ForumCategory[] = [
-  { id: "general", name: "General Discussion", description: "Talk about anything related to the job hunt in Germany." },
-  { id: "interview-prep", name: "Interview Prep", description: "Share your interview experiences and get advice." },
-  { id: "resume-reviews", name: "Resume Reviews", description: "Post your CV and ask the community for feedback." },
-  { id: "job-leads", name: "Job Leads & Referrals", description: "A space where community members help each other get a foot in the door." },
-  { id: "career-advice", name: "Career Advice & Venting", description: "Job hunting is emotionally draining. A place to breathe and connect on a human level builds massive loyalty." },
+  {
+    id: "general",
+    name: "General Discussion",
+    description: "Talk about anything related to the job hunt in Germany.",
+  },
+  {
+    id: "interview-prep",
+    name: "Interview Prep",
+    description: "Share your interview experiences and get advice.",
+  },
+  {
+    id: "resume-reviews",
+    name: "Resume Reviews",
+    description: "Post your CV and ask the community for feedback.",
+  },
+  {
+    id: "job-leads",
+    name: "Job Leads & Referrals",
+    description: "A space where community members help each other get a foot in the door.",
+  },
+  {
+    id: "career-advice",
+    name: "Career Advice & Venting",
+    description:
+      "Job hunting is emotionally draining. A place to breathe and connect on a human level builds massive loyalty.",
+  },
 ];
-
-
 
 // ── Row mappers ──────────────────────────────────────────────
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function dbToPost(row: any, pollVotesByPost: Map<string, { option_id: string; user_id: string }[]>): ForumPost {
+function dbToPost(
+  row: any,
+  pollVotesByPost: Map<string, { option_id: string; user_id: string }[]>,
+): ForumPost {
   const rawPoll = row.poll as { question: string; options: { id: string; text: string }[] } | null;
   let poll: ForumPoll | undefined;
   if (rawPoll) {
@@ -156,9 +187,10 @@ function dbToNotification(row: any): ForumNotification {
     actorName,
     type: row.type as "reply" | "upvote",
     postId: row.post_id ?? "",
-    message: row.type === "upvote"
-      ? `${actorName} upvoted your post "${postTitle}"`
-      : `${actorName} replied to your post "${postTitle}"`,
+    message:
+      row.type === "upvote"
+        ? `${actorName} upvoted your post "${postTitle}"`
+        : `${actorName} replied to your post "${postTitle}"`,
     isRead: row.is_read,
     createdAt: row.created_at,
   };
@@ -188,47 +220,67 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
 
     Promise.all([
       // Posts with author profile names.
-      supabase.from("forum_posts")
+      supabase
+        .from("forum_posts")
         .select("*, profiles!forum_posts_user_id_fkey(full_name)")
         .order("created_at", { ascending: false }),
       // Poll votes for all posts (needed to reconstruct option vote arrays).
       supabase.from("forum_poll_votes").select("post_id, user_id, option_id"),
       // Comments with author profile names.
-      supabase.from("forum_comments")
+      supabase
+        .from("forum_comments")
         .select("*, profiles!forum_comments_user_id_fkey(full_name)")
         .order("created_at", { ascending: true }),
       // User's bookmarks.
       supabase.from("forum_bookmarks").select("post_id").eq("user_id", user.id),
       // User's notifications with actor name and post title.
-      supabase.from("forum_notifications")
-        .select("*, profiles!forum_notifications_actor_id_fkey(full_name), forum_posts!forum_notifications_post_id_fkey(title)")
+      supabase
+        .from("forum_notifications")
+        .select(
+          "*, profiles!forum_notifications_actor_id_fkey(full_name), forum_posts!forum_notifications_post_id_fkey(title)",
+        )
         .eq("user_id", user.id)
         .order("created_at", { ascending: false }),
-    ]).then(([postsRes, pollVotesRes, commentsRes, bookmarksRes, notifsRes]) => {
-      // Build poll vote lookup map: postId → votes[]
-      const pollVotesByPost = new Map<string, { option_id: string; user_id: string }[]>();
-      for (const v of pollVotesRes.data ?? []) {
-        const list = pollVotesByPost.get(v.post_id) ?? [];
-        list.push({ option_id: v.option_id, user_id: v.user_id });
-        pollVotesByPost.set(v.post_id, list);
-      }
+    ])
+      .then(([postsRes, pollVotesRes, commentsRes, bookmarksRes, notifsRes]) => {
+        // Build poll vote lookup map: postId → votes[]
+        const pollVotesByPost = new Map<string, { option_id: string; user_id: string }[]>();
+        for (const v of pollVotesRes.data ?? []) {
+          const list = pollVotesByPost.get(v.post_id) ?? [];
+          list.push({ option_id: v.option_id, user_id: v.user_id });
+          pollVotesByPost.set(v.post_id, list);
+        }
 
-      const dbPosts = (postsRes.data ?? []).map((r) => dbToPost(r, pollVotesByPost));
-      setPosts(dbPosts);
-      setComments((commentsRes.data ?? []).map(dbToComment));
-      setBookmarkedPosts((bookmarksRes.data ?? []).map((r) => r.post_id));
-      setNotifications((notifsRes.data ?? []).map(dbToNotification));
-    }).finally(() => setLoading(false));
+        const dbPosts = (postsRes.data ?? []).map((r) => dbToPost(r, pollVotesByPost));
+        setPosts(dbPosts);
+        setComments((commentsRes.data ?? []).map(dbToComment));
+        setBookmarkedPosts((bookmarksRes.data ?? []).map((r) => r.post_id));
+        setNotifications((notifsRes.data ?? []).map(dbToNotification));
+      })
+      .finally(() => setLoading(false));
   }, [user?.id]);
 
   const markNotificationsRead = useCallback(async () => {
     if (!user) return;
-    await supabase.from("forum_notifications").update({ is_read: true }).eq("user_id", user.id).eq("is_read", false);
+    await supabase
+      .from("forum_notifications")
+      .update({ is_read: true })
+      .eq("user_id", user.id)
+      .eq("is_read", false);
     setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
   }, [user]);
 
   const createPost = useCallback(
-    async (categoryId: string, title: string, content: string, tags: string[], cvAttachmentUrl?: string, cvAttachmentName?: string, metadata?: ForumPost["metadata"], poll?: ForumPoll) => {
+    async (
+      categoryId: string,
+      title: string,
+      content: string,
+      tags: string[],
+      cvAttachmentUrl?: string,
+      cvAttachmentName?: string,
+      metadata?: ForumPost["metadata"],
+      poll?: ForumPoll,
+    ) => {
       if (!user) return;
 
       // Check before insert so we can detect a first-ever post after success.
@@ -236,11 +288,24 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
 
       // Strip votes from poll options before persisting — votes tracked in forum_poll_votes.
       const dbPoll = poll
-        ? { question: poll.question, options: poll.options.map((o) => ({ id: o.id, text: o.text })) }
+        ? {
+            question: poll.question,
+            options: poll.options.map((o) => ({ id: o.id, text: o.text })),
+          }
         : null;
       const { data, error } = await supabase
         .from("forum_posts")
-        .insert({ user_id: user.id, category_id: categoryId, title, content, tags, cv_attachment_url: cvAttachmentUrl ?? null, cv_attachment_name: cvAttachmentName ?? null, metadata: metadata ?? null, poll: dbPoll })
+        .insert({
+          user_id: user.id,
+          category_id: categoryId,
+          title,
+          content,
+          tags,
+          cv_attachment_url: cvAttachmentUrl ?? null,
+          cv_attachment_name: cvAttachmentName ?? null,
+          metadata: metadata ?? null,
+          poll: dbPoll,
+        })
         .select("*, profiles!forum_posts_user_id_fkey(full_name)")
         .single();
       if (!error && data) {
@@ -258,7 +323,11 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
   const updatePost = useCallback(
     async (id: string, title: string, content: string, tags: string[]) => {
       if (!user) return;
-      const { error } = await supabase.from("forum_posts").update({ title, content, tags }).eq("id", id).eq("user_id", user.id);
+      const { error } = await supabase
+        .from("forum_posts")
+        .update({ title, content, tags })
+        .eq("id", id)
+        .eq("user_id", user.id);
       if (!error) {
         setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, title, content, tags } : p)));
       }
@@ -300,11 +369,16 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
         prev.map((p) => {
           if (p.id !== postId) return p;
           const up = p.upvotes ?? [];
-          return { ...p, upvotes: hadUpvoted ? up.filter((id) => id !== user.id) : [...up, user.id] };
+          return {
+            ...p,
+            upvotes: hadUpvoted ? up.filter((id) => id !== user.id) : [...up, user.id],
+          };
         }),
       );
 
-      const newUpvotes = hadUpvoted ? (post.upvotes ?? []).filter((id) => id !== user.id) : [...(post.upvotes ?? []), user.id];
+      const newUpvotes = hadUpvoted
+        ? (post.upvotes ?? []).filter((id) => id !== user.id)
+        : [...(post.upvotes ?? []), user.id];
 
       const { error: rpcErr } = await supabase.rpc("toggle_post_upvote", { p_post_id: postId });
       if (rpcErr) {
@@ -315,12 +389,18 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
           .eq("id", postId);
 
         if (updateErr) {
-          console.error("Failed to update post upvote (both RPC and direct update failed):", { rpcErr, updateErr });
+          console.error("Failed to update post upvote (both RPC and direct update failed):", {
+            rpcErr,
+            updateErr,
+          });
           setPosts((prev) =>
             prev.map((p) => {
               if (p.id !== postId) return p;
               const up = p.upvotes ?? [];
-              return { ...p, upvotes: hadUpvoted ? [...up, user.id] : up.filter((id) => id !== user.id) };
+              return {
+                ...p,
+                upvotes: hadUpvoted ? [...up, user.id] : up.filter((id) => id !== user.id),
+              };
             }),
           );
           return;
@@ -356,13 +436,19 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
 
       if (isSameOption) {
         // Remove vote.
-        await supabase.from("forum_poll_votes").delete().eq("post_id", postId).eq("user_id", user.id);
+        await supabase
+          .from("forum_poll_votes")
+          .delete()
+          .eq("post_id", postId)
+          .eq("user_id", user.id);
       } else {
         // Upsert vote (insert or switch option).
-        await supabase.from("forum_poll_votes").upsert(
-          { post_id: postId, user_id: user.id, option_id: optionId },
-          { onConflict: "post_id,user_id" },
-        );
+        await supabase
+          .from("forum_poll_votes")
+          .upsert(
+            { post_id: postId, user_id: user.id, option_id: optionId },
+            { onConflict: "post_id,user_id" },
+          );
       }
 
       // Reflect change in local state.
@@ -376,7 +462,8 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
               options: p.poll.options.map((opt) => {
                 const withoutMe = opt.votes.filter((id) => id !== user.id);
                 if (isSameOption && opt.id === optionId) return { ...opt, votes: withoutMe };
-                if (!isSameOption && opt.id === optionId) return { ...opt, votes: [...withoutMe, user.id] };
+                if (!isSameOption && opt.id === optionId)
+                  return { ...opt, votes: [...withoutMe, user.id] };
                 return { ...opt, votes: withoutMe };
               }),
             },
@@ -391,7 +478,9 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
     (postId: string) => {
       if (!user) return;
       const isBookmarked = bookmarkedPosts.includes(postId);
-      setBookmarkedPosts((prev) => (isBookmarked ? prev.filter((id) => id !== postId) : [...prev, postId]));
+      setBookmarkedPosts((prev) =>
+        isBookmarked ? prev.filter((id) => id !== postId) : [...prev, postId],
+      );
       if (isBookmarked) {
         supabase.from("forum_bookmarks").delete().eq("user_id", user.id).eq("post_id", postId);
       } else {
@@ -433,7 +522,11 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
   const updateComment = useCallback(
     async (id: string, content: string) => {
       if (!user) return;
-      const { error } = await supabase.from("forum_comments").update({ content }).eq("id", id).eq("user_id", user.id);
+      const { error } = await supabase
+        .from("forum_comments")
+        .update({ content })
+        .eq("id", id)
+        .eq("user_id", user.id);
       if (!error) {
         setComments((prev) => prev.map((c) => (c.id === id ? { ...c, content } : c)));
       }
@@ -463,7 +556,9 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
       const comment = comments.find((c) => c.id === commentId);
       if (!comment) return;
       const hadUpvoted = (comment.upvotes ?? []).includes(user.id);
-      const newUpvotes = hadUpvoted ? (comment.upvotes ?? []).filter((id) => id !== user.id) : [...(comment.upvotes ?? []), user.id];
+      const newUpvotes = hadUpvoted
+        ? (comment.upvotes ?? []).filter((id) => id !== user.id)
+        : [...(comment.upvotes ?? []), user.id];
 
       setComments((prev) =>
         prev.map((c) => {
@@ -472,7 +567,9 @@ export function ThreadsProvider({ children }: { children: ReactNode }) {
         }),
       );
 
-      const { error: rpcErr } = await supabase.rpc("toggle_comment_upvote", { p_comment_id: commentId });
+      const { error: rpcErr } = await supabase.rpc("toggle_comment_upvote", {
+        p_comment_id: commentId,
+      });
       if (rpcErr) {
         const { error: updateErr } = await supabase
           .from("forum_comments")

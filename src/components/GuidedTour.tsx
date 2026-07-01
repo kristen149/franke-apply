@@ -18,12 +18,14 @@ type TourStep = {
 const STEPS: TourStep[] = [
   {
     title: "Welcome to Franke Apply",
-    description: "Let's walk through the key features together. This takes about 2 minutes. You can skip at any time.",
+    description:
+      "Let's walk through the key features together. This takes about 2 minutes. You can skip at any time.",
     position: "center",
   },
   {
     title: "Sidebar Navigation",
-    description: "Your main navigation lives on the left. It collapses to icons by default to keep the workspace clean.",
+    description:
+      "Your main navigation lives on the left. It collapses to icons by default to keep the workspace clean.",
     action: "Hover over the sidebar now to expand it and see all available pages.",
     target: "sidebar",
     route: "/",
@@ -31,7 +33,8 @@ const STEPS: TourStep[] = [
   },
   {
     title: "Your Application Board",
-    description: "Every job you track lives on this Kanban board, organized into status columns as your applications progress.",
+    description:
+      "Every job you track lives on this Kanban board, organized into status columns as your applications progress.",
     action: "Try dragging a job card from one column to another to change its status.",
     target: "kanban-board",
     route: "/",
@@ -39,7 +42,8 @@ const STEPS: TourStep[] = [
   },
   {
     title: "Add a New Job",
-    description: "Add a job manually by entering its details, or paste a job posting URL. Franke Apply auto-fills the company, title, description, and hiring manager contact.",
+    description:
+      "Add a job manually by entering its details, or paste a job posting URL. Franke Apply auto-fills the company, title, description, and hiring manager contact.",
     action: "Click this button to open the Add Job dialog and try adding your first position.",
     target: "add-job-btn",
     route: "/",
@@ -47,7 +51,8 @@ const STEPS: TourStep[] = [
   },
   {
     title: "Find Available Jobs",
-    description: "Search live job boards across Germany filtered by role and city. Add results straight to your board in one click.",
+    description:
+      "Search live job boards across Germany filtered by role and city. Add results straight to your board in one click.",
     action: "Click this to search for open positions near you.",
     target: "find-job-btn",
     route: "/",
@@ -55,8 +60,10 @@ const STEPS: TourStep[] = [
   },
   {
     title: "Job Cards",
-    description: "Each card shows the company, role, ATS match score once analyzed, applied date, and any upcoming interview time.",
-    action: "Click any job card to open its full details: edit contact info, add interview notes, and more.",
+    description:
+      "Each card shows the company, role, ATS match score once analyzed, applied date, and any upcoming interview time.",
+    action:
+      "Click any job card to open its full details: edit contact info, add interview notes, and more.",
     target: "first-job-card",
     route: "/",
     position: "right",
@@ -64,8 +71,10 @@ const STEPS: TourStep[] = [
   },
   {
     title: "AI Workstation Shortcut",
-    description: "Every job card has a direct link to its AI Workstation where you generate cover letters and analyze your CV match.",
-    action: "Hover over a job card and click the sparkle icon on the bottom right to jump to that job's workstation.",
+    description:
+      "Every job card has a direct link to its AI Workstation where you generate cover letters and analyze your CV match.",
+    action:
+      "Hover over a job card and click the sparkle icon on the bottom right to jump to that job's workstation.",
     target: "card-workstation-btn",
     route: "/",
     position: "right",
@@ -73,13 +82,15 @@ const STEPS: TourStep[] = [
   },
   {
     title: "AI Workstation",
-    description: "This is your workspace for a specific job. Upload your CV and the job description is pre-filled from the job card.",
+    description:
+      "This is your workspace for a specific job. Upload your CV and the job description is pre-filled from the job card.",
     route: "/workstation",
     position: "center",
   },
   {
     title: "Upload Your CV",
-    description: "Drop your CV here or click to browse. PDF, TXT, and Markdown are supported up to 6 MB. It's used for both ATS analysis and cover letter generation.",
+    description:
+      "Drop your CV here or click to browse. PDF, TXT, and Markdown are supported up to 6 MB. It's used for both ATS analysis and cover letter generation.",
     action: "Drag and drop your CV file into this zone to get started.",
     target: "resume-dropzone",
     route: "/workstation",
@@ -87,7 +98,8 @@ const STEPS: TourStep[] = [
   },
   {
     title: "Job Description",
-    description: "Paste the full job description here. If you opened this workstation from a job card, it's already pre-filled.",
+    description:
+      "Paste the full job description here. If you opened this workstation from a job card, it's already pre-filled.",
     action: "Make sure the job description is filled in before running the ATS analysis.",
     target: "jd-section",
     route: "/workstation",
@@ -95,7 +107,8 @@ const STEPS: TourStep[] = [
   },
   {
     title: "Run ATS Analysis",
-    description: "Compare your CV against the job description to get a match score, matched keywords, missing skills, and suggested courses to fill the gaps.",
+    description:
+      "Compare your CV against the job description to get a match score, matched keywords, missing skills, and suggested courses to fill the gaps.",
     action: "Click 'Run ATS Analysis'. Results appear below with a score and keyword breakdown.",
     target: "run-ats-btn",
     route: "/workstation",
@@ -103,7 +116,8 @@ const STEPS: TourStep[] = [
   },
   {
     title: "Generate a Cover Letter",
-    description: "Choose a style (DIN formal, Modern, or ATS-Match) and generate a tailored letter. Refine it with custom instructions and download as a PDF.",
+    description:
+      "Choose a style (DIN formal, Modern, or ATS-Match) and generate a tailored letter. Refine it with custom instructions and download as a PDF.",
     action: "Pick a style tab at the top right, then click Generate to create your cover letter.",
     target: "generate-cl-btn",
     route: "/workstation",
@@ -111,7 +125,8 @@ const STEPS: TourStep[] = [
   },
   {
     title: "Community Forum",
-    description: "Ask questions, share job leads, post your CV for review, and connect with other job seekers. Threads support comments, polls, upvotes, and bookmarks.",
+    description:
+      "Ask questions, share job leads, post your CV for review, and connect with other job seekers. Threads support comments, polls, upvotes, and bookmarks.",
     action: "Click Community in the sidebar to explore the forum and introduce yourself.",
     target: "community-nav",
     route: "/",
@@ -119,7 +134,8 @@ const STEPS: TourStep[] = [
   },
   {
     title: "You're ready!",
-    description: "Start by adding your first real job to the board. The AI Workstation, community, and support are there whenever you need them.",
+    description:
+      "Start by adding your first real job to the board. The AI Workstation, community, and support are there whenever you need them.",
     position: "center",
   },
 ];
@@ -202,7 +218,8 @@ export function GuidedTour({ onDone }: { onDone: () => void }) {
       container.style.overflowY = "auto";
       const cRect = container.getBoundingClientRect();
       const eRect = el.getBoundingClientRect();
-      container.scrollTop = container.scrollTop + eRect.top - cRect.top - cRect.height / 2 + eRect.height / 2;
+      container.scrollTop =
+        container.scrollTop + eRect.top - cRect.top - cRect.height / 2 + eRect.height / 2;
       container.style.overflowY = "hidden";
     }
 
@@ -237,7 +254,9 @@ export function GuidedTour({ onDone }: { onDone: () => void }) {
       }
     }, 120);
 
-    return () => { if (retryRef.current) clearInterval(retryRef.current); };
+    return () => {
+      if (retryRef.current) clearInterval(retryRef.current);
+    };
   }, [step, pathname, navigate, findAndSet]);
 
   // Recalculate on resize
@@ -314,12 +333,8 @@ export function GuidedTour({ onDone }: { onDone: () => void }) {
 
         {/* Content */}
         <div className="flex flex-col gap-2.5">
-          <h3 className="text-[15px] font-semibold leading-snug text-gray-900">
-            {current.title}
-          </h3>
-          <p className="text-sm leading-relaxed text-gray-500">
-            {current.description}
-          </p>
+          <h3 className="text-[15px] font-semibold leading-snug text-gray-900">{current.title}</h3>
+          <p className="text-sm leading-relaxed text-gray-500">{current.description}</p>
           {current.action && (
             <div className="mt-0.5 flex items-start gap-2.5 rounded-lg bg-orange-50 px-3 py-2.5">
               <MousePointer2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-500" />
@@ -340,8 +355,7 @@ export function GuidedTour({ onDone }: { onDone: () => void }) {
                 className="h-1.5 rounded-full transition-all duration-300 focus-visible:outline-none"
                 style={{
                   width: i === step ? "16px" : "5px",
-                  background:
-                    i === step ? "#E8650F" : i < step ? "#FDBA74" : "#E5E7EB",
+                  background: i === step ? "#E8650F" : i < step ? "#FDBA74" : "#E5E7EB",
                 }}
               />
             ))}

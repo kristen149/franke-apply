@@ -30,16 +30,31 @@ function htmlDecode(s: string): string {
 }
 
 function stripTags(html: string): string {
-  return htmlDecode(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim());
+  return htmlDecode(
+    html
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
 }
 
 function companyFromHost(url: string): string {
   try {
     const host = new URL(url).hostname.replace(/^www\./, "");
     const atsSuffixes = [
-      "greenhouse.io", "lever.co", "ashbyhq.com", "personio.de", "personio.com",
-      "workable.com", "breezy.hr", "recruitee.com", "join.com", "smartrecruiters.com",
-      "myworkdayjobs.com", "softgarden.io", "erecruiter.net",
+      "greenhouse.io",
+      "lever.co",
+      "ashbyhq.com",
+      "personio.de",
+      "personio.com",
+      "workable.com",
+      "breezy.hr",
+      "recruitee.com",
+      "join.com",
+      "smartrecruiters.com",
+      "myworkdayjobs.com",
+      "softgarden.io",
+      "erecruiter.net",
     ];
     for (const sfx of atsSuffixes) {
       if (host.endsWith(`.${sfx}`) || host === sfx) {
@@ -70,7 +85,8 @@ function splitTitleCompany(raw: string): { title: string; companyFromTitle: stri
   const atMatch = t.match(/^(.*?)\s+(?:at|bei|@)\s+(.+)$/i);
   if (atMatch) return { title: atMatch[1].trim(), companyFromTitle: atMatch[2].trim() };
   const parts = t.split(/\s*\|\s*/);
-  if (parts.length >= 2) return { title: parts[0].trim(), companyFromTitle: parts[parts.length - 1].trim() };
+  if (parts.length >= 2)
+    return { title: parts[0].trim(), companyFromTitle: parts[parts.length - 1].trim() };
   return { title: t, companyFromTitle: "" };
 }
 
@@ -90,15 +106,16 @@ type BAJobRaw = {
 
 async function getBAToken(): Promise<string> {
   try {
-    const res = await fetch(
-      "https://rest.arbeitsagentur.de/oauth/getunrestricted",
-      { headers: { "User-Agent": UA, Accept: "application/json" } },
-    );
+    const res = await fetch("https://rest.arbeitsagentur.de/oauth/getunrestricted", {
+      headers: { "User-Agent": UA, Accept: "application/json" },
+    });
     if (res.ok) {
-      const d = await res.json() as { access_token?: string };
+      const d = (await res.json()) as { access_token?: string };
       if (d.access_token) return d.access_token;
     }
-  } catch { /* fall through */ }
+  } catch {
+    /* fall through */
+  }
   return "jobboerse-jobsuche";
 }
 
@@ -118,18 +135,19 @@ async function fetchBAJobs(role: string, location: string): Promise<BAJobRaw[]> 
         { headers: { ...authHeaders, Accept: "application/json", "User-Agent": UA } },
       );
       if (!res.ok) continue;
-      const data = await res.json() as { stellenangebote?: BAJobRaw[] };
+      const data = (await res.json()) as { stellenangebote?: BAJobRaw[] };
       const jobs = Array.isArray(data.stellenangebote) ? data.stellenangebote : [];
       if (jobs.length > 0) return jobs;
-    } catch { /* try next version */ }
+    } catch {
+      /* try next version */
+    }
   }
   return [];
 }
 
 function baToSuggested(job: BAJobRaw, source: SuggestedJob["source"]): SuggestedJob {
   const url =
-    job.externeUrl?.trim() ||
-    `https://www.arbeitsagentur.de/jobsuche/jobdetail/${job.refnr}`;
+    job.externeUrl?.trim() || `https://www.arbeitsagentur.de/jobsuche/jobdetail/${job.refnr}`;
   const postedAt = job.aktuelleVeroeffentlichungsdatum
     ? new Date(job.aktuelleVeroeffentlichungsdatum).toISOString()
     : job.modifikationsTimestamp
@@ -162,12 +180,11 @@ async function fetchArbeitnowJobs(role: string, location: string): Promise<Sugge
   const qs = new URLSearchParams({ search: role });
   if (location) qs.set("location", location);
   try {
-    const res = await fetch(
-      `https://www.arbeitnow.com/api/job-board-api?${qs}`,
-      { headers: { "User-Agent": UA, Accept: "application/json" } },
-    );
+    const res = await fetch(`https://www.arbeitnow.com/api/job-board-api?${qs}`, {
+      headers: { "User-Agent": UA, Accept: "application/json" },
+    });
     if (!res.ok) return [];
-    const data = await res.json() as { data?: ArbeitnowJob[] };
+    const data = (await res.json()) as { data?: ArbeitnowJob[] };
     if (!Array.isArray(data.data)) return [];
     return data.data.slice(0, 50).map((j) => ({
       company: j.company_name,
@@ -182,7 +199,6 @@ async function fetchArbeitnowJobs(role: string, location: string): Promise<Sugge
     return [];
   }
 }
-
 
 // ─── Remotive API (curated remote jobs from named companies) ─────────────────
 
@@ -202,7 +218,7 @@ async function fetchRemotiveJobs(role: string): Promise<SuggestedJob[]> {
       { headers: { "User-Agent": UA, Accept: "application/json" } },
     );
     if (!res.ok) return [];
-    const data = await res.json() as { jobs?: RemotiveJob[] };
+    const data = (await res.json()) as { jobs?: RemotiveJob[] };
     if (!Array.isArray(data.jobs)) return [];
     return data.jobs.slice(0, 20).map((j) => ({
       company: j.company_name,
@@ -222,11 +238,7 @@ async function fetchRemotiveJobs(role: string): Promise<SuggestedJob[]> {
 
 export const searchJobs = createServerFn({ method: "POST" })
   .inputValidator(
-    (input: {
-      role: string;
-      location?: string;
-      sources: ("ba" | "arbeitnow" | "company")[];
-    }) => {
+    (input: { role: string; location?: string; sources: ("ba" | "arbeitnow" | "company")[] }) => {
       if (!input || typeof input.role !== "string" || input.role.trim().length < 2) {
         throw new Error("Role is required (at least 2 characters)");
       }

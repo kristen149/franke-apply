@@ -8,7 +8,7 @@ let paypalPromise: Promise<void> | null = null;
 
 export async function loadPayPalSdk(clientId: string, currency: string = "EUR"): Promise<void> {
   if (typeof window === "undefined") return;
-  
+
   // If already loaded, resolve immediately
   if (window.paypal) return;
 

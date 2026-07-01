@@ -73,6 +73,7 @@ bun run dev
 The app is now at **http://localhost:8080**.
 
 You can already:
+
 - Sign in / sign up
 - Open Settings → Upgrade and see the Paddle test checkout overlay
 - Pay with test card `4242 4242 4242 4242`, any future expiry, any CVC
@@ -124,6 +125,7 @@ https://abcd-1234.ngrok-free.app/api/public/payments/webhook?env=sandbox
 ```
 
 Keep the same secret and the same subscribed events:
+
 - `subscription.created`
 - `subscription.updated`
 - `subscription.canceled`
@@ -155,13 +157,13 @@ Save.
 
 ## 8. Useful test scenarios
 
-| What to test            | How                                                                                               |
-| ----------------------- | ------------------------------------------------------------------------------------------------- |
-| Successful payment      | Card `4242 4242 4242 4242`                                                                        |
-| 3D Secure flow          | Card `4000 0000 0000 3220`                                                                        |
-| Declined card           | Card `4000 0000 0000 0002`                                                                        |
-| Failed renewal (dunning)| Card `4000 0027 6000 3184`, then fast-forward `next_billed_at` in the Paddle dashboard            |
-| Replay a webhook        | Paddle dashboard → Notifications → click event → **Replay**                                       |
+| What to test             | How                                                                                    |
+| ------------------------ | -------------------------------------------------------------------------------------- |
+| Successful payment       | Card `4242 4242 4242 4242`                                                             |
+| 3D Secure flow           | Card `4000 0000 0000 3220`                                                             |
+| Declined card            | Card `4000 0000 0000 0002`                                                             |
+| Failed renewal (dunning) | Card `4000 0027 6000 3184`, then fast-forward `next_billed_at` in the Paddle dashboard |
+| Replay a webhook         | Paddle dashboard → Notifications → click event → **Replay**                            |
 
 ---
 

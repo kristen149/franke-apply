@@ -1,14 +1,16 @@
 const getEnv = (key: string): string => {
-  const value = process.env[key] || (typeof import.meta !== "undefined" && (import.meta as any).env?.[key]);
+  const value =
+    process.env[key] || (typeof import.meta !== "undefined" && (import.meta as any).env?.[key]);
   if (!value) throw new Error(`${key} is not configured`);
   return value;
 };
 
 export function getPayPalBaseUrl(): string {
-  const env = process.env.PAYPAL_ENV || (typeof import.meta !== "undefined" && (import.meta as any).env?.PAYPAL_ENV) || "sandbox";
-  return env === "live"
-    ? "https://api-m.paypal.com"
-    : "https://api-m.sandbox.paypal.com";
+  const env =
+    process.env.PAYPAL_ENV ||
+    (typeof import.meta !== "undefined" && (import.meta as any).env?.PAYPAL_ENV) ||
+    "sandbox";
+  return env === "live" ? "https://api-m.paypal.com" : "https://api-m.sandbox.paypal.com";
 }
 
 let cachedToken: { token: string; expiresAt: number } | null = null;
@@ -18,20 +20,24 @@ export async function getPayPalAccessToken(): Promise<string> {
     return cachedToken.token;
   }
 
-  const clientId = process.env.VITE_PAYPAL_CLIENT_ID || (typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_PAYPAL_CLIENT_ID) || "sb";
+  const clientId =
+    process.env.VITE_PAYPAL_CLIENT_ID ||
+    (typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_PAYPAL_CLIENT_ID) ||
+    "sb";
   const clientSecret = getEnv("PAYPAL_SECRET_KEY");
   const baseUrl = getPayPalBaseUrl();
 
   // Basic auth header robustly encoded for server environment
-  const auth = typeof Buffer !== "undefined"
-    ? Buffer.from(`${clientId}:${clientSecret}`).toString("base64")
-    : btoa(`${clientId}:${clientSecret}`);
+  const auth =
+    typeof Buffer !== "undefined"
+      ? Buffer.from(`${clientId}:${clientSecret}`).toString("base64")
+      : btoa(`${clientId}:${clientSecret}`);
 
   const response = await fetch(`${baseUrl}/v1/oauth2/token`, {
     method: "POST",
     headers: {
       "Content-Type": "application/x-www-form-urlencoded",
-      "Authorization": `Basic ${auth}`,
+      Authorization: `Basic ${auth}`,
     },
     body: "grant_type=client_credentials",
   });
@@ -60,8 +66,8 @@ export async function createOrderOnPayPal(): Promise<string> {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${accessToken}`,
-      "Prefer": "return=representation",
+      Authorization: `Bearer ${accessToken}`,
+      Prefer: "return=representation",
     },
     body: JSON.stringify({
       intent: "CAPTURE",
@@ -95,7 +101,7 @@ export async function captureOrderOnPayPal(orderId: string): Promise<boolean> {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${accessToken}`,
+      Authorization: `Bearer ${accessToken}`,
     },
   });
 

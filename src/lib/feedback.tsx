@@ -36,34 +36,46 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const isAdmin = user?.email === "minhawa2000@gmail.com";
 
   useEffect(() => {
-    if (!user) { setFeedbacks([]); return; }
+    if (!user) {
+      setFeedbacks([]);
+      return;
+    }
     setLoading(true);
 
     const query = isAdmin
-      // Admin: fetch all feedback rows with user info from auth.users via profiles join.
-      ? supabase.from("feedback").select("*, profiles!feedback_user_id_fkey(full_name)").order("created_at", { ascending: false })
-      // Regular user: fetch only their own submissions.
-      : supabase.from("feedback").select("*").eq("user_id", user.id).order("created_at", { ascending: false });
+      ? // Admin: fetch all feedback rows with user info from auth.users via profiles join.
+        supabase
+          .from("feedback")
+          .select("*, profiles!feedback_user_id_fkey(full_name)")
+          .order("created_at", { ascending: false })
+      : // Regular user: fetch only their own submissions.
+        supabase
+          .from("feedback")
+          .select("*")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false });
 
-    Promise.resolve(query).then(({ data, error }) => {
-      if (!error && data) {
-        setFeedbacks(
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          data.map((row: any) => ({
-            id: row.id,
-            userId: row.user_id,
-            // Admin sees the joined profile name; regular user sees their own name from context.
-            userEmail: isAdmin ? "" : user.email,
-            userFullName: isAdmin ? (row.profiles?.full_name ?? "") : user.fullName,
-            type: row.type as FeedbackType,
-            title: row.title,
-            description: row.description,
-            status: row.status as FeedbackStatus,
-            createdAt: row.created_at,
-          })),
-        );
-      }
-    }).finally(() => setLoading(false));
+    Promise.resolve(query)
+      .then(({ data, error }) => {
+        if (!error && data) {
+          setFeedbacks(
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            data.map((row: any) => ({
+              id: row.id,
+              userId: row.user_id,
+              // Admin sees the joined profile name; regular user sees their own name from context.
+              userEmail: isAdmin ? "" : user.email,
+              userFullName: isAdmin ? (row.profiles?.full_name ?? "") : user.fullName,
+              type: row.type as FeedbackType,
+              title: row.title,
+              description: row.description,
+              status: row.status as FeedbackStatus,
+              createdAt: row.created_at,
+            })),
+          );
+        }
+      })
+      .finally(() => setLoading(false));
   }, [user?.id, isAdmin]);
 
   const submitFeedback = useCallback(
@@ -96,7 +108,8 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
 
   const resolveFeedback = useCallback(async (id: string) => {
     const { error } = await supabase.from("feedback").update({ status: "resolved" }).eq("id", id);
-    if (!error) setFeedbacks((prev) => prev.map((f) => (f.id === id ? { ...f, status: "resolved" } : f)));
+    if (!error)
+      setFeedbacks((prev) => prev.map((f) => (f.id === id ? { ...f, status: "resolved" } : f)));
   }, []);
 
   const deleteFeedback = useCallback(async (id: string) => {
@@ -105,7 +118,9 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <FeedbackContext.Provider value={{ feedbacks, loading, submitFeedback, resolveFeedback, deleteFeedback }}>
+    <FeedbackContext.Provider
+      value={{ feedbacks, loading, submitFeedback, resolveFeedback, deleteFeedback }}
+    >
       {children}
     </FeedbackContext.Provider>
   );

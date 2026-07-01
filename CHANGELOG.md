@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Detailed Change Log
+
 - **Title**: Auth Landing Page Hero Typography Alignment
   - **File**: `src/routes/auth.tsx`
   - **Why**: Ensure title and subtitle align justified across all display sizes, including forcing the final line to justify using `[text-align-last:justify]`.
@@ -20,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.0.0] - 2026-06-28
 
 ### Added
+
 - **AI Cover Letter Generator**: Generate DIN 5008 compliant cover letters tailored for the German job market.
 - **ATS Keyword Matching**: Real-time ATS keyword matching and optimization score.
 - **Contact Person Discovery**: Tools to uncover hiring managers and recruiters.

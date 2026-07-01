@@ -11,7 +11,7 @@ const ACCENT_RGB: Record<AccentColorType, [number, number, number]> = {
   blue: [37, 99, 235],
   amber: [217, 119, 6],
   slate: [30, 41, 59],
-  rose: [225, 29, 72]
+  rose: [225, 29, 72],
 };
 
 export type CvPdfOpts = {
@@ -30,9 +30,9 @@ export function downloadCvPdf(opts: CvPdfOpts) {
   const marginL = 20;
   const marginR = 20;
   const contentW = pageW - marginL - marginR;
-  
+
   const accent = ACCENT_RGB[accentColor];
-  
+
   let y = 20;
 
   // Helper: check page bounds and auto-page
@@ -74,22 +74,22 @@ export function downloadCvPdf(opts: CvPdfOpts) {
   const drawSectionHeader = (title: string) => {
     checkPage(12);
     y += 4;
-    
+
     // Left Accent bar
     doc.setFillColor(accent[0], accent[1], accent[2]);
     doc.rect(marginL, y, 3, 5, "F");
-    
+
     // Title
     doc.setFont("helvetica", "bold");
     doc.setFontSize(11);
     doc.setTextColor(30, 30, 30);
     doc.text(title.toUpperCase(), marginL + 5, y + 4.2);
-    
+
     // Underline
     doc.setDrawColor(220, 220, 220);
     doc.setLineWidth(0.2);
     doc.line(marginL, y + 6.5, pageW - marginR, y + 6.5);
-    
+
     y += 11;
   };
 
@@ -100,20 +100,19 @@ export function downloadCvPdf(opts: CvPdfOpts) {
     doc.setFontSize(22);
     doc.setTextColor(accent[0], accent[1], accent[2]);
     doc.text(cvData.personalInfo.fullName, marginL, y + 5);
-    
+
     doc.setFont("helvetica", "normal");
     doc.setFontSize(9);
     doc.setTextColor(100, 100, 100);
-    
-    const contactLine2Parts = [
-      cvData.personalInfo.phone,
-      cvData.personalInfo.email
-    ].filter(Boolean);
+
+    const contactLine2Parts = [cvData.personalInfo.phone, cvData.personalInfo.email].filter(
+      Boolean,
+    );
 
     const contactLines = [
       cvData.personalInfo.address,
       contactLine2Parts.join("  ·  "),
-      cvData.personalInfo.website
+      cvData.personalInfo.website,
     ].filter(Boolean) as string[];
 
     contactLines.forEach((line, i) => {
@@ -128,7 +127,7 @@ export function downloadCvPdf(opts: CvPdfOpts) {
         console.error("Failed to add photo to PDF:", e);
       }
     }
-    
+
     y += Math.max(contactLines.length * 5 + 13, 42);
 
     // Summary
@@ -155,13 +154,13 @@ export function downloadCvPdf(opts: CvPdfOpts) {
         });
 
         checkPage(blockHeight);
-        
+
         // Dates & Location on the Left column (width 45mm)
         doc.setFont("helvetica", "bold");
         doc.setFontSize(9.5);
         doc.setTextColor(110, 110, 110);
         doc.text(`${exp.startDate} - ${exp.endDate}`, marginL, y + 3);
-        
+
         if (exp.location) {
           doc.setFont("helvetica", "italic");
           doc.setFontSize(8.5);
@@ -171,19 +170,19 @@ export function downloadCvPdf(opts: CvPdfOpts) {
         // Title and Company on the Right column (split to wrap)
         const posLines = doc.splitTextToSize(exp.position, contentW - 50);
         const compLines = doc.splitTextToSize(exp.company, contentW - 50);
-        
+
         doc.setFont("helvetica", "bold");
         doc.setFontSize(10.5);
         doc.setTextColor(30, 30, 30);
         doc.text(posLines, marginL + 50, y + 3);
-        
+
         y += (posLines.length - 1) * 4.2;
-        
+
         doc.setFont("helvetica", "bold");
         doc.setFontSize(9.5);
         doc.setTextColor(accent[0], accent[1], accent[2]);
         doc.text(compLines, marginL + 50, y + 7);
-        
+
         y += (compLines.length - 1) * 4 + 10;
 
         // Bullets (hanging indent & justified)
@@ -195,7 +194,7 @@ export function downloadCvPdf(opts: CvPdfOpts) {
           drawJustifiedText(h, marginL + 54, contentW - 55 - 4, 4.8); // 4.8 line spacing for bullet justification
           y += 2.0; // extra spacing between bullets
         });
-        
+
         y += 1.5;
       });
     }
@@ -205,7 +204,7 @@ export function downloadCvPdf(opts: CvPdfOpts) {
       drawSectionHeader(lang === "DE" ? "Ausbildung" : "Education");
       cvData.education.forEach((edu) => {
         checkPage(12);
-        
+
         // Dates Left
         doc.setFont("helvetica", "bold");
         doc.setFontSize(9.5);
@@ -215,21 +214,21 @@ export function downloadCvPdf(opts: CvPdfOpts) {
         // Degree and Institution Right (split to wrap)
         const degLines = doc.splitTextToSize(edu.degree, contentW - 50);
         const instLines = doc.splitTextToSize(edu.institution, contentW - 50);
-        
+
         doc.setFont("helvetica", "bold");
         doc.setFontSize(10.5);
         doc.setTextColor(30, 30, 30);
         doc.text(degLines, marginL + 50, y + 3);
-        
+
         y += (degLines.length - 1) * 4.2;
-        
+
         doc.setFont("helvetica", "normal");
         doc.setFontSize(9.5);
         doc.setTextColor(60, 60, 60);
         doc.text(instLines, marginL + 50, y + 7.2);
-        
+
         y += (instLines.length - 1) * 3.8;
-        
+
         if (edu.grade) {
           doc.setFont("helvetica", "italic");
           doc.setFontSize(8.5);
@@ -249,17 +248,17 @@ export function downloadCvPdf(opts: CvPdfOpts) {
         const catLines = doc.splitTextToSize(s.category + ":", 45);
         const itemLines = doc.splitTextToSize(s.items.join(", "), contentW - 50);
         const h = Math.max(catLines.length, itemLines.length) * 4.5;
-        
+
         checkPage(h + 2);
-        
+
         doc.setFont("helvetica", "bold");
         doc.setFontSize(9.5);
         doc.setTextColor(60, 60, 60);
         doc.text(catLines, marginL, y + 3);
-        
+
         doc.setFont("helvetica", "normal");
         doc.text(itemLines, marginL + 50, y + 3);
-        
+
         y += h + 2;
       });
     }
@@ -271,15 +270,15 @@ export function downloadCvPdf(opts: CvPdfOpts) {
         const profLines = doc.splitTextToSize(l.proficiency, contentW - 50);
         const h = Math.max(1, profLines.length) * 4.5;
         checkPage(h + 2);
-        
+
         doc.setFont("helvetica", "bold");
         doc.setFontSize(9.5);
         doc.setTextColor(60, 60, 60);
         doc.text(l.language + ":", marginL, y + 3);
-        
+
         doc.setFont("helvetica", "normal");
         doc.text(profLines, marginL + 50, y + 3);
-        
+
         y += h + 2;
       });
     }
@@ -297,7 +296,7 @@ export function downloadCvPdf(opts: CvPdfOpts) {
     const drawSidebarBg = () => {
       doc.setFillColor(49, 49, 51);
       doc.rect(0, 0, marginL + sidebarW, pageH, "F");
-      
+
       // Subtle white border matching preview
       doc.setDrawColor(255, 255, 255);
       doc.setLineWidth(0.3);
@@ -325,12 +324,12 @@ export function downloadCvPdf(opts: CvPdfOpts) {
     doc.setFontSize(9);
     doc.setTextColor(accent[0], accent[1], accent[2]);
     doc.text("CONTACT", marginL, sidebarY);
-    
+
     // Draw underline in accent color
     doc.setDrawColor(accent[0], accent[1], accent[2]);
     doc.setLineWidth(0.3);
     doc.line(marginL, sidebarY + 2, marginL + sidebarW - 5, sidebarY + 2);
-    
+
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);
     doc.setTextColor(226, 232, 240);
@@ -340,7 +339,7 @@ export function downloadCvPdf(opts: CvPdfOpts) {
       cvData.personalInfo.address,
       cvData.personalInfo.phone,
       cvData.personalInfo.email,
-      cvData.personalInfo.website
+      cvData.personalInfo.website,
     ].filter(Boolean) as string[];
 
     contactFields.forEach((field) => {
@@ -364,17 +363,17 @@ export function downloadCvPdf(opts: CvPdfOpts) {
       doc.setFontSize(9);
       doc.setTextColor(accent[0], accent[1], accent[2]);
       doc.text("SKILLS", marginL, sidebarY);
-      
+
       doc.setDrawColor(accent[0], accent[1], accent[2]);
       doc.line(marginL, sidebarY + 2, marginL + sidebarW - 5, sidebarY + 2);
-      
+
       sidebarY += 5.5;
       cvData.skills.forEach((s) => {
         doc.setFont("helvetica", "bold");
         doc.setFontSize(7.5);
         doc.setTextColor(241, 245, 249);
         doc.text(s.category, marginL, sidebarY);
-        
+
         doc.setFont("helvetica", "normal");
         doc.setTextColor(203, 213, 225);
         const wrapped = doc.splitTextToSize(s.items.join(", "), sidebarW - 5);
@@ -389,17 +388,17 @@ export function downloadCvPdf(opts: CvPdfOpts) {
       doc.setFontSize(9);
       doc.setTextColor(accent[0], accent[1], accent[2]);
       doc.text("LANGUAGES", marginL, sidebarY);
-      
+
       doc.setDrawColor(accent[0], accent[1], accent[2]);
       doc.line(marginL, sidebarY + 2, marginL + sidebarW - 5, sidebarY + 2);
-      
+
       sidebarY += 5.5;
       cvData.languages.forEach((l) => {
         doc.setFont("helvetica", "bold");
         doc.setFontSize(7.5);
         doc.setTextColor(241, 245, 249);
         doc.text(l.language, marginL, sidebarY);
-        
+
         doc.setFont("helvetica", "normal");
         doc.setTextColor(203, 213, 225);
         const wrapped = doc.splitTextToSize(l.proficiency, sidebarW - 5);
@@ -410,27 +409,27 @@ export function downloadCvPdf(opts: CvPdfOpts) {
 
     // Right Column Main Info
     y = 20;
-    
+
     // Dynamic name scaling to prevent cutoff
     const fullNameUpper = cvData.personalInfo.fullName.toUpperCase();
     const nameLength = fullNameUpper.length;
-    const nameFontSize = nameLength > 25 ? 16 : (nameLength > 20 ? 18 : 22);
+    const nameFontSize = nameLength > 25 ? 16 : nameLength > 20 ? 18 : 22;
     doc.setFont("helvetica", "bold");
     doc.setFontSize(nameFontSize);
     doc.setTextColor(accent[0], accent[1], accent[2]);
-    
+
     const nameLines = doc.splitTextToSize(fullNameUpper, rightColW);
     nameLines.forEach((line: string, idx: number) => {
       doc.text(line, rightColL, y + 6 + idx * (nameFontSize * 0.4));
     });
-    
+
     const nameHeightOffset = 6 + (nameLines.length - 1) * (nameFontSize * 0.4);
-    
+
     doc.setFont("helvetica", "bold");
     doc.setFontSize(9);
     doc.setTextColor(120, 120, 120);
     doc.text(lang === "DE" ? "LEBENSLAUF" : "RESUME", rightColL, y + nameHeightOffset + 4.5);
-    
+
     y += nameHeightOffset + 12;
 
     // Summary
@@ -439,16 +438,16 @@ export function downloadCvPdf(opts: CvPdfOpts) {
       doc.setFontSize(9.5);
       doc.setTextColor(40, 40, 40);
       doc.text(lang === "DE" ? "KURZPROFIL" : "SUMMARY", rightColL, y);
-      
+
       doc.setDrawColor(200, 200, 200);
       doc.setLineWidth(0.2);
       doc.line(rightColL, y + 2, pageW - marginR, y + 2);
-      
+
       y += 6;
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8.0);
       doc.setTextColor(60, 60, 60);
-      
+
       const wrapped = doc.splitTextToSize(cvData.professionalSummary, rightColW);
       if (y + wrapped.length * 3.5 > pageH - 20) {
         doc.addPage();
@@ -465,11 +464,11 @@ export function downloadCvPdf(opts: CvPdfOpts) {
       doc.setFontSize(9.5);
       doc.setTextColor(40, 40, 40);
       doc.text(lang === "DE" ? "BERUFSERFAHRUNG" : "EXPERIENCE", rightColL, y);
-      
+
       doc.setDrawColor(200, 200, 200);
       doc.setLineWidth(0.2);
       doc.line(rightColL, y + 2, pageW - marginR, y + 2);
-      
+
       y += 6.5;
       cvData.workExperience.forEach((exp) => {
         let blockHeight = 8;
@@ -493,12 +492,12 @@ export function downloadCvPdf(opts: CvPdfOpts) {
         doc.setFontSize(8.5);
         doc.setTextColor(30, 30, 30);
         doc.text(posLines, rightColL, y + 2);
-        
+
         doc.setFont("helvetica", "normal");
         doc.setFontSize(7.5);
         doc.setTextColor(110, 110, 110);
         doc.text(`${exp.startDate} - ${exp.endDate}`, pageW - marginR, y + 2, { align: "right" });
-        
+
         y += (posLines.length - 1) * 3.4;
 
         // Company and Location
@@ -507,7 +506,7 @@ export function downloadCvPdf(opts: CvPdfOpts) {
         doc.setFontSize(8.0);
         doc.setTextColor(accent[0], accent[1], accent[2]);
         doc.text(compLines, rightColL, y + 5.5);
-        
+
         if (exp.location) {
           doc.setFont("helvetica", "italic");
           doc.setFontSize(7.5);
@@ -526,7 +525,7 @@ export function downloadCvPdf(opts: CvPdfOpts) {
           doc.text(lines, rightColL + 4, y);
           y += lines.length * 3.4;
         });
-        
+
         y += 2.5;
       });
     }
@@ -538,11 +537,11 @@ export function downloadCvPdf(opts: CvPdfOpts) {
       doc.setFontSize(9.5);
       doc.setTextColor(40, 40, 40);
       doc.text(lang === "DE" ? "AUSBILDUNG" : "EDUCATION", rightColL, y);
-      
+
       doc.setDrawColor(200, 200, 200);
       doc.setLineWidth(0.2);
       doc.line(rightColL, y + 2, pageW - marginR, y + 2);
-      
+
       y += 6.5;
       cvData.education.forEach((edu) => {
         if (y + 11 > pageH - 20) {
@@ -557,12 +556,12 @@ export function downloadCvPdf(opts: CvPdfOpts) {
         doc.setFontSize(8.5);
         doc.setTextColor(30, 30, 30);
         doc.text(degLines, rightColL, y + 2);
-        
+
         doc.setFont("helvetica", "normal");
         doc.setFontSize(7.5);
         doc.setTextColor(110, 110, 110);
         doc.text(`${edu.startDate} - ${edu.endDate}`, pageW - marginR, y + 2, { align: "right" });
-        
+
         y += (degLines.length - 1) * 3.4;
 
         // Institution
@@ -571,9 +570,9 @@ export function downloadCvPdf(opts: CvPdfOpts) {
         doc.setFontSize(8.0);
         doc.setTextColor(60, 60, 60);
         doc.text(instLines, rightColL, y + 5.5);
-        
+
         y += (instLines.length - 1) * 3.2;
-        
+
         if (edu.grade) {
           doc.setFont("helvetica", "italic");
           doc.setFontSize(7.5);
@@ -594,15 +593,15 @@ export function downloadCvPdf(opts: CvPdfOpts) {
     doc.setFontSize(24);
     doc.setTextColor(30, 30, 30);
     doc.text(cvData.personalInfo.fullName, pageW / 2, y + 5, { align: "center" });
-    
+
     doc.setFontSize(9.5);
     doc.setTextColor(90, 90, 90);
-    
+
     const fields = [
       cvData.personalInfo.address,
       cvData.personalInfo.phone,
       cvData.personalInfo.email,
-      cvData.personalInfo.website
+      cvData.personalInfo.website,
     ].filter(Boolean) as string[];
 
     doc.text(fields.join("  •  "), pageW / 2, y + 11.5, { align: "center" });
@@ -612,7 +611,7 @@ export function downloadCvPdf(opts: CvPdfOpts) {
         doc.addImage(photo, "JPEG", pageW - marginR - 25, y, 25, 32);
       } catch (e) {}
     }
-    
+
     y += 20;
 
     const drawClassicHeader = (title: string) => {
@@ -622,7 +621,7 @@ export function downloadCvPdf(opts: CvPdfOpts) {
       doc.setFontSize(11);
       doc.setTextColor(accent[0], accent[1], accent[2]);
       doc.text(title.toUpperCase(), pageW / 2, y, { align: "center" });
-      
+
       doc.setDrawColor(180, 180, 180);
       doc.setLineWidth(0.3);
       doc.line(marginL, y + 2, pageW - marginR, y + 2);
@@ -699,26 +698,26 @@ export function downloadCvPdf(opts: CvPdfOpts) {
       drawClassicHeader(lang === "DE" ? "Ausbildung" : "Education");
       cvData.education.forEach((edu) => {
         checkPage(12);
-        
+
         const degLines = doc.splitTextToSize(edu.degree, 125);
         doc.setFont("times", "bold");
         doc.setFontSize(10.5);
         doc.setTextColor(30, 30, 30);
         doc.text(degLines, marginL, y + 2);
-        
+
         doc.setFont("times", "normal");
         doc.setFontSize(9.5);
         doc.setTextColor(100, 100, 100);
         doc.text(`${edu.startDate} – ${edu.endDate}`, pageW - marginR, y + 2, { align: "right" });
-        
+
         y += (degLines.length - 1) * 4.2;
 
         const instLines = doc.splitTextToSize(edu.institution, contentW);
         doc.setTextColor(60, 60, 60);
         doc.text(instLines, marginL, y + 6);
-        
+
         y += (instLines.length - 1) * 3.8;
-        
+
         if (edu.grade) {
           doc.setFont("times", "italic");
           doc.text(`Grade: ${edu.grade}`, marginL, y + 9.8);
@@ -732,41 +731,41 @@ export function downloadCvPdf(opts: CvPdfOpts) {
     // Skills & Languages (Combined)
     if (cvData.skills.length > 0 || cvData.languages.length > 0) {
       drawClassicHeader("Skills & Languages");
-      
+
       doc.setFont("times", "normal");
       doc.setFontSize(9.5);
       doc.setTextColor(60, 60, 60);
-      
+
       cvData.skills.forEach((s) => {
         const catLines = doc.splitTextToSize(s.category + ":", 30);
         const itemLines = doc.splitTextToSize(s.items.join(", "), contentW - 35);
         const h = Math.max(catLines.length, itemLines.length) * 4.5;
-        
+
         checkPage(h + 2);
-        
+
         doc.setFont("times", "bold");
         doc.text(catLines, marginL, y + 3);
-        
+
         doc.setFont("times", "normal");
         doc.text(itemLines, marginL + 35, y + 3);
-        
+
         y += h + 2;
       });
 
       if (cvData.languages.length > 0) {
         const langLabel = "Languages:";
-        const langStr = cvData.languages.map(l => `${l.language} (${l.proficiency})`).join(", ");
+        const langStr = cvData.languages.map((l) => `${l.language} (${l.proficiency})`).join(", ");
         const langLines = doc.splitTextToSize(langStr, contentW - 35);
         const h = langLines.length * 4.5;
-        
+
         checkPage(h + 2);
-        
+
         doc.setFont("times", "bold");
         doc.text(langLabel, marginL, y + 3);
-        
+
         doc.setFont("times", "normal");
         doc.text(langLines, marginL + 35, y + 3);
-        
+
         y += h + 2;
       }
     }
@@ -779,17 +778,19 @@ export function downloadCvPdf(opts: CvPdfOpts) {
     doc.setFontSize(16);
     doc.setTextColor(30, 30, 30);
     doc.text(cvData.personalInfo.fullName, marginL, y + 4);
-    
+
     doc.setFont("helvetica", "normal");
     doc.setFontSize(8);
     doc.setTextColor(110, 110, 110);
     const details = [
       cvData.personalInfo.email,
       cvData.personalInfo.phone,
-      cvData.personalInfo.address
-    ].filter(Boolean).join("  |  ");
+      cvData.personalInfo.address,
+    ]
+      .filter(Boolean)
+      .join("  |  ");
     doc.text(details, pageW - marginR, y + 3, { align: "right" });
-    
+
     if (cvData.personalInfo.website) {
       doc.text(cvData.personalInfo.website, pageW - marginR, y + 7, { align: "right" });
     }
@@ -797,7 +798,7 @@ export function downloadCvPdf(opts: CvPdfOpts) {
     doc.setDrawColor(220, 220, 220);
     doc.setLineWidth(0.2);
     doc.line(marginL, y + 10, pageW - marginR, y + 10);
-    
+
     y += 15;
 
     const drawMinimalHeader = (title: string) => {
@@ -871,7 +872,7 @@ export function downloadCvPdf(opts: CvPdfOpts) {
       drawMinimalHeader(lang === "DE" ? "Ausbildung" : "Education");
       cvData.education.forEach((edu) => {
         checkPage(6.5);
-        
+
         const eduText = `${edu.degree}, ${edu.institution}`;
         const eduLines = doc.splitTextToSize(eduText, 125);
 
@@ -884,7 +885,7 @@ export function downloadCvPdf(opts: CvPdfOpts) {
         doc.setFontSize(8);
         doc.setTextColor(120, 120, 120);
         doc.text(`${edu.startDate} - ${edu.endDate}`, pageW - marginR, y + 2, { align: "right" });
-        
+
         y += (eduLines.length - 1) * 3.8 + 5.5;
       });
     }
@@ -896,17 +897,17 @@ export function downloadCvPdf(opts: CvPdfOpts) {
         const catLines = doc.splitTextToSize(s.category + ":", 25);
         const itemLines = doc.splitTextToSize(s.items.join(", "), contentW - 30);
         const h = Math.max(catLines.length, itemLines.length) * 4;
-        
+
         checkPage(h + 2);
-        
+
         doc.setFont("helvetica", "bold");
         doc.setFontSize(8.5);
         doc.setTextColor(50, 50, 50);
         doc.text(catLines, marginL, y + 2);
-        
+
         doc.setFont("helvetica", "normal");
         doc.text(itemLines, marginL + 30, y + 2);
-        
+
         y += h + 2;
       });
     }
@@ -914,17 +915,19 @@ export function downloadCvPdf(opts: CvPdfOpts) {
     // Languages
     if (cvData.languages.length > 0) {
       drawMinimalHeader(lang === "DE" ? "Sprachen" : "Languages");
-      const langStr = cvData.languages.map(l => `${l.language} (${l.proficiency})`).join("   ·   ");
+      const langStr = cvData.languages
+        .map((l) => `${l.language} (${l.proficiency})`)
+        .join("   ·   ");
       const langLines = doc.splitTextToSize(langStr, contentW);
       const h = langLines.length * 4;
-      
+
       checkPage(h + 2);
-      
+
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8.5);
       doc.setTextColor(60, 60, 60);
       doc.text(langLines, marginL, y + 2);
-      
+
       y += h + 2;
     }
   };
@@ -947,7 +950,7 @@ export function downloadCvPdf(opts: CvPdfOpts) {
     doc.setFontSize(10);
     doc.setTextColor(epBlue[0], epBlue[1], epBlue[2]);
     doc.text(lang === "DE" ? "PERSÖNLICHE ANGABEN" : "PERSONAL INFORMATION", rightColL, y);
-    
+
     doc.setDrawColor(epBlue[0], epBlue[1], epBlue[2]);
     doc.setLineWidth(0.3);
     doc.line(marginL, y + 2, pageW - marginR, y + 2);
@@ -967,7 +970,9 @@ export function downloadCvPdf(opts: CvPdfOpts) {
       doc.text(cvData.personalInfo.address, rightColL, y);
       y += 5;
     }
-    const contactLine = [cvData.personalInfo.phone, cvData.personalInfo.email].filter(Boolean).join(" | ");
+    const contactLine = [cvData.personalInfo.phone, cvData.personalInfo.email]
+      .filter(Boolean)
+      .join(" | ");
     if (contactLine) {
       doc.text(contactLine, rightColL, y);
       y += 5;
@@ -1051,7 +1056,7 @@ export function downloadCvPdf(opts: CvPdfOpts) {
       drawEpSection(lang === "DE" ? "SCHUL- UND BERUFSBILDUNG" : "EDUCATION AND TRAINING");
       cvData.education.forEach((edu) => {
         checkPage(12);
-        
+
         doc.setFont("helvetica", "normal");
         doc.setFontSize(9);
         doc.setTextColor(40, 40, 40);
@@ -1078,14 +1083,14 @@ export function downloadCvPdf(opts: CvPdfOpts) {
 
     if (cvData.skills.length > 0 || cvData.languages.length > 0) {
       drawEpSection(lang === "DE" ? "PERSÖNLICHE FÄHIGKEITEN" : "PERSONAL SKILLS");
-      
+
       if (cvData.languages.length > 0) {
         doc.setFont("helvetica", "normal");
         doc.setFontSize(9.5);
         doc.setTextColor(40, 40, 40);
         doc.text(lang === "DE" ? "Sprachen" : "Languages", marginL, y);
 
-        const langStr = cvData.languages.map(l => `${l.language} (${l.proficiency})`).join(", ");
+        const langStr = cvData.languages.map((l) => `${l.language} (${l.proficiency})`).join(", ");
         const langLines = doc.splitTextToSize(langStr, rightColW);
         doc.text(langLines, rightColL, y);
         y += langLines.length * 5 + 4;
@@ -1095,7 +1100,7 @@ export function downloadCvPdf(opts: CvPdfOpts) {
         doc.setFont("helvetica", "normal");
         doc.setFontSize(9.5);
         doc.setTextColor(40, 40, 40);
-        
+
         const catLines = doc.splitTextToSize(s.category, leftColW - 5);
         doc.text(catLines, marginL, y);
 
@@ -1136,14 +1141,9 @@ export function downloadCvPdf(opts: CvPdfOpts) {
     doc.text(
       `${cvData.personalInfo.fullName}  ·  ${lang === "DE" ? "Lebenslauf" : "Resume"}`,
       marginL,
-      pageH - 8
-    );
-    doc.text(
-      `${i} / ${pageCount}`,
-      pageW - marginR,
       pageH - 8,
-      { align: "right" }
     );
+    doc.text(`${i} / ${pageCount}`, pageW - marginR, pageH - 8, { align: "right" });
   }
 
   const safeName = cvData.personalInfo.fullName.replace(/[^a-z0-9]+/gi, "-").toLowerCase();

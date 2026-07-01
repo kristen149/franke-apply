@@ -6,11 +6,7 @@
   "action": {
     "default_popup": "index.html"
   },
-  "permissions": [
-    "activeTab",
-    "scripting",
-    "storage"
-  ],
+  "permissions": ["activeTab", "scripting", "storage"],
   "host_permissions": [
     "https://*.linkedin.com/*",
     "https://*.stepstone.de/*",

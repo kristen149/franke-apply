@@ -1,25 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Check, Sparkles } from "lucide-react";
+import { generateMeta } from "@/lib/seo";
+import { Check, Sparkles, Linkedin } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/pricing")({
   component: PricingPage,
-  head: () => ({
-    meta: [
-      { title: "Pricing — frankeApply" },
-      {
-        name: "description",
-        content:
-          "frankeApply pricing: start free, upgrade to Premium for €7.99/month for unlimited applications and AI cover letters.",
-      },
-      { property: "og:title", content: "Pricing — frankeApply" },
-      {
-        property: "og:description",
-        content: "Start free. Upgrade to Premium for €7.99/month.",
-      },
-    ],
-  }),
+  head: () =>
+    generateMeta({
+      title: "Pricing — frankeApply",
+      description:
+        "frankeApply pricing: start free, upgrade to Premium for €7.99/month for unlimited applications and AI cover letters.",
+      url: "https://frankeapply.com/pricing",
+      image: "https://frankeapply.com/og-image.png",
+    }),
 });
 
 const freeFeatures = [
@@ -43,10 +37,16 @@ function PricingPage() {
     <div className="min-h-screen bg-background">
       <header className="border-b bg-card">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6">
-          <Link to="/"><Logo className="h-7 w-auto" /></Link>
+          <Link to="/">
+            <Logo className="h-7 w-auto" />
+          </Link>
           <div className="flex items-center gap-4 text-sm text-muted-foreground">
-            <Link to="/terms" className="hover:text-foreground">Terms</Link>
-            <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
+            <Link to="/terms" className="hover:text-foreground">
+              Terms
+            </Link>
+            <Link to="/privacy" className="hover:text-foreground">
+              Privacy
+            </Link>
             <Link to="/auth">
               <Button size="sm">Sign in</Button>
             </Link>
@@ -60,8 +60,8 @@ function PricingPage() {
             Simple, transparent pricing
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-base text-muted-foreground">
-            Start tracking your job search for free. Upgrade when you want unlimited
-            applications and AI-powered cover letters.
+            Start tracking your job search for free. Upgrade when you want unlimited applications
+            and AI-powered cover letters.
           </p>
         </div>
 
@@ -84,7 +84,9 @@ function PricingPage() {
               ))}
             </ul>
             <Link to="/auth" className="mt-8 block">
-              <Button variant="outline" className="w-full">Get started free</Button>
+              <Button variant="outline" className="w-full">
+                Get started free
+              </Button>
             </Link>
           </div>
 
@@ -93,14 +95,14 @@ function PricingPage() {
             <div className="absolute -top-3 left-8 rounded-full bg-primary px-3 py-0.5 text-xs font-medium text-primary-foreground">
               Most popular
             </div>
-            <h2 className="flex items-center gap-2 text-lg font-semibold">
-              Premium
-            </h2>
+            <h2 className="flex items-center gap-2 text-lg font-semibold">Premium</h2>
             <p className="mt-1 text-sm text-muted-foreground">
               Unlimited applications and AI for serious job seekers.
             </p>
             <div className="mt-6 flex flex-col gap-1">
-              <div className="text-sm text-muted-foreground line-through decoration-red-500/50 decoration-2 font-medium">€14.99</div>
+              <div className="text-sm text-muted-foreground line-through decoration-red-500/50 decoration-2 font-medium">
+                €14.99
+              </div>
               <div className="flex items-baseline gap-1">
                 <span className="text-4xl font-bold">€7.99</span>
                 <span className="text-sm text-muted-foreground">/ month</span>
@@ -141,7 +143,8 @@ function PricingPage() {
           <div>
             <h3 className="text-base font-semibold text-foreground">Need help or support?</h3>
             <p className="mt-1">
-              If you have any billing or technical questions, feel free to contact our team anytime at <strong>tran@frankepersonal.de</strong>.
+              If you have any billing or technical questions, feel free to contact our team anytime
+              at <strong>tran@frankepersonal.de</strong>.
             </p>
           </div>
         </section>
@@ -150,9 +153,22 @@ function PricingPage() {
       <footer className="border-t bg-card">
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 px-6 py-6 text-xs text-muted-foreground md:flex-row">
           <span>© {new Date().getFullYear()} Franke Personal</span>
-          <div className="flex gap-4">
-            <Link to="/terms" className="hover:text-foreground">Terms</Link>
-            <Link to="/privacy" className="hover:text-foreground">Privacy</Link>
+          <div className="flex gap-4 items-center">
+            <a
+              href="https://www.linkedin.com/company/frankeapply/"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-foreground flex items-center gap-1.5"
+            >
+              <Linkedin className="h-4 w-4" />
+              <span>LinkedIn</span>
+            </a>
+            <Link to="/terms" className="hover:text-foreground">
+              Terms
+            </Link>
+            <Link to="/privacy" className="hover:text-foreground">
+              Privacy
+            </Link>
           </div>
         </div>
       </footer>

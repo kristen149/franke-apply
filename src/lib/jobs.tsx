@@ -32,14 +32,26 @@ export type Job = {
 // ── camelCase ↔ snake_case ───────────────────────────────────
 
 const FIELD_MAP: Record<string, string> = {
-  company: "company", title: "title", url: "url", description: "description", status: "status",
-  atsScore: "ats_score", salaryMin: "salary_min", salaryMax: "salary_max",
-  salaryCurrency: "salary_currency", salaryPeriod: "salary_period",
-  salaryConfidence: "salary_confidence", salarySource: "salary_source",
-  interviewerName: "interviewer_name", interviewerRole: "interviewer_role",
-  interviewerEmail: "interviewer_email", interviewerPhone: "interviewer_phone",
-  interviewerProfileUrl: "interviewer_profile_url", interviewMeetingUrl: "interview_meeting_url",
-  interviewInviteEmail: "interview_invite_email", interviewAt: "interview_at",
+  company: "company",
+  title: "title",
+  url: "url",
+  description: "description",
+  status: "status",
+  atsScore: "ats_score",
+  salaryMin: "salary_min",
+  salaryMax: "salary_max",
+  salaryCurrency: "salary_currency",
+  salaryPeriod: "salary_period",
+  salaryConfidence: "salary_confidence",
+  salarySource: "salary_source",
+  interviewerName: "interviewer_name",
+  interviewerRole: "interviewer_role",
+  interviewerEmail: "interviewer_email",
+  interviewerPhone: "interviewer_phone",
+  interviewerProfileUrl: "interviewer_profile_url",
+  interviewMeetingUrl: "interview_meeting_url",
+  interviewInviteEmail: "interview_invite_email",
+  interviewAt: "interview_at",
   appliedAt: "applied_at",
 };
 
@@ -104,7 +116,13 @@ const Ctx = createContext<{
   addJob: (j: Omit<Job, "id" | "atsScore" | "status"> & { status?: JobStatus }) => Job;
   updateJob: (id: string, patch: Partial<Job>) => void;
   removeJob: (id: string) => void;
-}>({ jobs: [], loading: false, addJob: () => ({} as Job), updateJob: () => {}, removeJob: () => {} });
+}>({
+  jobs: [],
+  loading: false,
+  addJob: () => ({}) as Job,
+  updateJob: () => {},
+  removeJob: () => {},
+});
 
 const SAMPLE_JOBS: Omit<Job, "id">[] = [
   {
@@ -162,7 +180,10 @@ export function JobsProvider({ children }: { children: ReactNode }) {
 
   // Fetch jobs from Supabase whenever the authenticated user changes.
   useEffect(() => {
-    if (!user) { setJobs([]); return; }
+    if (!user) {
+      setJobs([]);
+      return;
+    }
     setLoading(true);
     supabase
       .from("jobs")
@@ -213,9 +234,12 @@ export function JobsProvider({ children }: { children: ReactNode }) {
       };
       setJobs((prev) => [newJob, ...prev]);
       if (user) {
-        supabase.from("jobs").insert(jobToDb(newJob, user.id)).then(({ error }) => {
-          if (error) console.error("Failed to save job:", error.message);
-        });
+        supabase
+          .from("jobs")
+          .insert(jobToDb(newJob, user.id))
+          .then(({ error }) => {
+            if (error) console.error("Failed to save job:", error.message);
+          });
       }
       return newJob;
     },
@@ -227,8 +251,14 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     (id: string, patch: Partial<Job>) => {
       setJobs((prev) => prev.map((j) => (j.id === id ? { ...j, ...patch } : j)));
       if (user) {
-        supabase.from("jobs").update(patchToDb(patch)).eq("id", id).eq("user_id", user.id)
-          .then(({ error }) => { if (error) console.error("Failed to update job:", error.message); });
+        supabase
+          .from("jobs")
+          .update(patchToDb(patch))
+          .eq("id", id)
+          .eq("user_id", user.id)
+          .then(({ error }) => {
+            if (error) console.error("Failed to update job:", error.message);
+          });
       }
     },
     [user],
@@ -239,17 +269,21 @@ export function JobsProvider({ children }: { children: ReactNode }) {
     (id: string) => {
       setJobs((prev) => prev.filter((j) => j.id !== id));
       if (user) {
-        supabase.from("jobs").delete().eq("id", id).eq("user_id", user.id)
-          .then(({ error }) => { if (error) console.error("Failed to delete job:", error.message); });
+        supabase
+          .from("jobs")
+          .delete()
+          .eq("id", id)
+          .eq("user_id", user.id)
+          .then(({ error }) => {
+            if (error) console.error("Failed to delete job:", error.message);
+          });
       }
     },
     [user],
   );
 
   return (
-    <Ctx.Provider value={{ jobs, loading, addJob, updateJob, removeJob }}>
-      {children}
-    </Ctx.Provider>
+    <Ctx.Provider value={{ jobs, loading, addJob, updateJob, removeJob }}>{children}</Ctx.Provider>
   );
 }
 

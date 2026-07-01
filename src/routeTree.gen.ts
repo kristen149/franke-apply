@@ -20,9 +20,13 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as CommunityRouteImport } from './routes/community'
 import { Route as CallbackRouteImport } from './routes/callback'
+import { Route as BlogRouteImport } from './routes/blog'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as R1ClickApplyRouteImport } from './routes/1ClickApply'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BlogIndexRouteImport } from './routes/blog/index'
+import { Route as SitemapXslRouteImport } from './routes/sitemap.xsl'
+import { Route as BlogSlugRouteImport } from './routes/blog/$slug'
 
 const WorkstationRoute = WorkstationRouteImport.update({
   id: '/workstation',
@@ -79,6 +83,11 @@ const CallbackRoute = CallbackRouteImport.update({
   path: '/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BlogRoute = BlogRouteImport.update({
+  id: '/blog',
+  path: '/blog',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
@@ -94,11 +103,27 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BlogIndexRoute = BlogIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => BlogRoute,
+} as any)
+const SitemapXslRoute = SitemapXslRouteImport.update({
+  id: '/sitemap/xsl',
+  path: '/sitemap/xsl',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BlogSlugRoute = BlogSlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
+  getParentRoute: () => BlogRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/1ClickApply': typeof R1ClickApplyRoute
   '/auth': typeof AuthRoute
+  '/blog': typeof BlogRouteWithChildren
   '/callback': typeof CallbackRoute
   '/community': typeof CommunityRoute
   '/pricing': typeof PricingRoute
@@ -110,6 +135,9 @@ export interface FileRoutesByFullPath {
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/workstation': typeof WorkstationRoute
+  '/blog/$slug': typeof BlogSlugRoute
+  '/sitemap/xsl': typeof SitemapXslRoute
+  '/blog/': typeof BlogIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -126,12 +154,16 @@ export interface FileRoutesByTo {
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/workstation': typeof WorkstationRoute
+  '/blog/$slug': typeof BlogSlugRoute
+  '/sitemap/xsl': typeof SitemapXslRoute
+  '/blog': typeof BlogIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/1ClickApply': typeof R1ClickApplyRoute
   '/auth': typeof AuthRoute
+  '/blog': typeof BlogRouteWithChildren
   '/callback': typeof CallbackRoute
   '/community': typeof CommunityRoute
   '/pricing': typeof PricingRoute
@@ -143,6 +175,9 @@ export interface FileRoutesById {
   '/support': typeof SupportRoute
   '/terms': typeof TermsRoute
   '/workstation': typeof WorkstationRoute
+  '/blog/$slug': typeof BlogSlugRoute
+  '/sitemap/xsl': typeof SitemapXslRoute
+  '/blog/': typeof BlogIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -150,6 +185,7 @@ export interface FileRouteTypes {
     | '/'
     | '/1ClickApply'
     | '/auth'
+    | '/blog'
     | '/callback'
     | '/community'
     | '/pricing'
@@ -161,6 +197,9 @@ export interface FileRouteTypes {
     | '/support'
     | '/terms'
     | '/workstation'
+    | '/blog/$slug'
+    | '/sitemap/xsl'
+    | '/blog/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -177,11 +216,15 @@ export interface FileRouteTypes {
     | '/support'
     | '/terms'
     | '/workstation'
+    | '/blog/$slug'
+    | '/sitemap/xsl'
+    | '/blog'
   id:
     | '__root__'
     | '/'
     | '/1ClickApply'
     | '/auth'
+    | '/blog'
     | '/callback'
     | '/community'
     | '/pricing'
@@ -193,12 +236,16 @@ export interface FileRouteTypes {
     | '/support'
     | '/terms'
     | '/workstation'
+    | '/blog/$slug'
+    | '/sitemap/xsl'
+    | '/blog/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   R1ClickApplyRoute: typeof R1ClickApplyRoute
   AuthRoute: typeof AuthRoute
+  BlogRoute: typeof BlogRouteWithChildren
   CallbackRoute: typeof CallbackRoute
   CommunityRoute: typeof CommunityRoute
   PricingRoute: typeof PricingRoute
@@ -210,6 +257,7 @@ export interface RootRouteChildren {
   SupportRoute: typeof SupportRoute
   TermsRoute: typeof TermsRoute
   WorkstationRoute: typeof WorkstationRoute
+  SitemapXslRoute: typeof SitemapXslRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -291,6 +339,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/blog': {
+      id: '/blog'
+      path: '/blog'
+      fullPath: '/blog'
+      preLoaderRoute: typeof BlogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
@@ -312,13 +367,47 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/blog/': {
+      id: '/blog/'
+      path: '/'
+      fullPath: '/blog/'
+      preLoaderRoute: typeof BlogIndexRouteImport
+      parentRoute: typeof BlogRoute
+    }
+    '/sitemap/xsl': {
+      id: '/sitemap/xsl'
+      path: '/sitemap/xsl'
+      fullPath: '/sitemap/xsl'
+      preLoaderRoute: typeof SitemapXslRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/blog/$slug': {
+      id: '/blog/$slug'
+      path: '/$slug'
+      fullPath: '/blog/$slug'
+      preLoaderRoute: typeof BlogSlugRouteImport
+      parentRoute: typeof BlogRoute
+    }
   }
 }
+
+interface BlogRouteChildren {
+  BlogSlugRoute: typeof BlogSlugRoute
+  BlogIndexRoute: typeof BlogIndexRoute
+}
+
+const BlogRouteChildren: BlogRouteChildren = {
+  BlogSlugRoute: BlogSlugRoute,
+  BlogIndexRoute: BlogIndexRoute,
+}
+
+const BlogRouteWithChildren = BlogRoute._addFileChildren(BlogRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   R1ClickApplyRoute: R1ClickApplyRoute,
   AuthRoute: AuthRoute,
+  BlogRoute: BlogRouteWithChildren,
   CallbackRoute: CallbackRoute,
   CommunityRoute: CommunityRoute,
   PricingRoute: PricingRoute,
@@ -330,6 +419,7 @@ const rootRouteChildren: RootRouteChildren = {
   SupportRoute: SupportRoute,
   TermsRoute: TermsRoute,
   WorkstationRoute: WorkstationRoute,
+  SitemapXslRoute: SitemapXslRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

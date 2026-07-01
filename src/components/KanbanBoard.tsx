@@ -26,7 +26,7 @@ export function KanbanBoard({ search }: { search: string }) {
   const navigate = useNavigate();
   const [dragOver, setDragOver] = useState<JobStatus | null>(null);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
-  const activeJob = activeJobId ? jobs.find((j) => j.id === activeJobId) ?? null : null;
+  const activeJob = activeJobId ? (jobs.find((j) => j.id === activeJobId) ?? null) : null;
 
   const onDrop = (e: DragEvent, status: JobStatus) => {
     e.preventDefault();
@@ -51,7 +51,10 @@ export function KanbanBoard({ search }: { search: string }) {
 
   return (
     <>
-      <div data-tour="kanban-board" className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
+      <div
+        data-tour="kanban-board"
+        className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5"
+      >
         {COLUMNS.map((col) => {
           const items = filtered.filter((j) => j.status === col.key);
           return (
@@ -79,7 +82,9 @@ export function KanbanBoard({ search }: { search: string }) {
                     key={job.id}
                     job={job}
                     onView={() => setActiveJobId(job.id)}
-                    onOpenWorkstation={() => navigate({ to: "/workstation", search: { jobId: job.id } as never })}
+                    onOpenWorkstation={() =>
+                      navigate({ to: "/workstation", search: { jobId: job.id } as never })
+                    }
                   />
                 ))}
               </div>
@@ -90,7 +95,9 @@ export function KanbanBoard({ search }: { search: string }) {
 
       <JobDetailDialog
         job={activeJob}
-        onOpenChange={(v) => { if (!v) setActiveJobId(null); }}
+        onOpenChange={(v) => {
+          if (!v) setActiveJobId(null);
+        }}
       />
     </>
   );
@@ -114,7 +121,12 @@ function JobCard({
       onClick={onView}
       role="button"
       tabIndex={0}
-      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onView(); } }}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onView();
+        }
+      }}
       className="group cursor-pointer rounded-xl border bg-card p-3.5 shadow-soft transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-card focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
       <div className="flex items-start justify-between gap-2">
@@ -154,7 +166,10 @@ function JobCard({
         </div>
         <button
           data-tour="card-workstation-btn"
-          onClick={(e) => { e.stopPropagation(); onOpenWorkstation(); }}
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenWorkstation();
+          }}
           title={t("kanban.openWorkstation")}
           className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-primary-soft hover:text-primary"
         >
@@ -181,4 +196,3 @@ function formatKanbanInterview(iso: string): string {
     minute: "2-digit",
   });
 }
-

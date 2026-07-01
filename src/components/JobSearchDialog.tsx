@@ -1,7 +1,24 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, Sparkles, ScanSearch, ExternalLink, Plus, Check, Landmark, Briefcase, Globe } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import {
+  Loader2,
+  Sparkles,
+  ScanSearch,
+  ExternalLink,
+  Plus,
+  Check,
+  Landmark,
+  Briefcase,
+  Globe,
+} from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,46 +40,139 @@ const SOURCE_META: Record<SourceKey, { label: string; Icon: typeof Landmark }> =
 };
 
 const CITY_STATE: Record<string, string> = {
-  "münchen": "Bayern", "munich": "Bayern", "nürnberg": "Bayern", "nuremberg": "Bayern",
-  "augsburg": "Bayern", "regensburg": "Bayern", "ingolstadt": "Bayern", "würzburg": "Bayern",
-  "erlangen": "Bayern", "fürth": "Bayern", "bayreuth": "Bayern", "passau": "Bayern",
-  "rosenheim": "Bayern", "landshut": "Bayern", "kempten": "Bayern", "bamberg": "Bayern",
-  "ansbach": "Bayern", "aschaffenburg": "Bayern", "bayern": "Bayern", "bavaria": "Bayern",
-  "frankfurt": "Hessen", "frankfurt am main": "Hessen", "wiesbaden": "Hessen",
-  "kassel": "Hessen", "darmstadt": "Hessen", "offenbach": "Hessen", "fulda": "Hessen",
-  "marburg": "Hessen", "gießen": "Hessen", "giessen": "Hessen", "hanau": "Hessen",
-  "hessen": "Hessen", "hesse": "Hessen",
-  "düsseldorf": "NRW", "dusseldorf": "NRW", "köln": "NRW", "cologne": "NRW",
-  "dortmund": "NRW", "essen": "NRW", "duisburg": "NRW", "bochum": "NRW",
-  "wuppertal": "NRW", "bonn": "NRW", "münster": "NRW", "bielefeld": "NRW",
-  "aachen": "NRW", "gelsenkirchen": "NRW", "krefeld": "NRW", "oberhausen": "NRW",
-  "hagen": "NRW", "hamm": "NRW", "solingen": "NRW", "leverkusen": "NRW",
-  "nordrhein-westfalen": "NRW", "nrw": "NRW",
-  "stuttgart": "BaWü", "mannheim": "BaWü", "karlsruhe": "BaWü", "freiburg": "BaWü",
-  "heidelberg": "BaWü", "ulm": "BaWü", "heilbronn": "BaWü", "pforzheim": "BaWü",
-  "konstanz": "BaWü", "reutlingen": "BaWü", "tübingen": "BaWü", "sindelfingen": "BaWü",
-  "baden-württemberg": "BaWü", "bw": "BaWü",
-  "hannover": "Niedersachsen", "hanover": "Niedersachsen", "braunschweig": "Niedersachsen",
-  "osnabrück": "Niedersachsen", "oldenburg": "Niedersachsen", "göttingen": "Niedersachsen",
-  "wolfsburg": "Niedersachsen", "salzgitter": "Niedersachsen", "hildesheim": "Niedersachsen",
-  "niedersachsen": "Niedersachsen", "lower saxony": "Niedersachsen",
-  "berlin": "Berlin",
-  "hamburg": "Hamburg",
-  "bremen": "Bremen", "bremerhaven": "Bremen",
-  "dresden": "Sachsen", "leipzig": "Sachsen", "chemnitz": "Sachsen", "zwickau": "Sachsen",
-  "sachsen": "Sachsen", "saxony": "Sachsen",
-  "mainz": "RLP", "koblenz": "RLP", "trier": "RLP", "ludwigshafen": "RLP",
-  "kaiserslautern": "RLP", "rheinland-pfalz": "RLP",
-  "kiel": "SH", "lübeck": "SH", "lubeck": "SH", "flensburg": "SH", "schleswig-holstein": "SH",
-  "halle": "SA", "magdeburg": "SA", "dessau": "SA", "sachsen-anhalt": "SA",
-  "potsdam": "Brandenburg", "cottbus": "Brandenburg", "brandenburg": "Brandenburg",
-  "rostock": "MV", "schwerin": "MV", "greifswald": "MV", "mecklenburg-vorpommern": "MV",
-  "erfurt": "Thüringen", "jena": "Thüringen", "weimar": "Thüringen", "gera": "Thüringen",
-  "thüringen": "Thüringen", "thuringia": "Thüringen",
-  "saarbrücken": "Saarland", "saarland": "Saarland",
+  münchen: "Bayern",
+  munich: "Bayern",
+  nürnberg: "Bayern",
+  nuremberg: "Bayern",
+  augsburg: "Bayern",
+  regensburg: "Bayern",
+  ingolstadt: "Bayern",
+  würzburg: "Bayern",
+  erlangen: "Bayern",
+  fürth: "Bayern",
+  bayreuth: "Bayern",
+  passau: "Bayern",
+  rosenheim: "Bayern",
+  landshut: "Bayern",
+  kempten: "Bayern",
+  bamberg: "Bayern",
+  ansbach: "Bayern",
+  aschaffenburg: "Bayern",
+  bayern: "Bayern",
+  bavaria: "Bayern",
+  frankfurt: "Hessen",
+  "frankfurt am main": "Hessen",
+  wiesbaden: "Hessen",
+  kassel: "Hessen",
+  darmstadt: "Hessen",
+  offenbach: "Hessen",
+  fulda: "Hessen",
+  marburg: "Hessen",
+  gießen: "Hessen",
+  giessen: "Hessen",
+  hanau: "Hessen",
+  hessen: "Hessen",
+  hesse: "Hessen",
+  düsseldorf: "NRW",
+  dusseldorf: "NRW",
+  köln: "NRW",
+  cologne: "NRW",
+  dortmund: "NRW",
+  essen: "NRW",
+  duisburg: "NRW",
+  bochum: "NRW",
+  wuppertal: "NRW",
+  bonn: "NRW",
+  münster: "NRW",
+  bielefeld: "NRW",
+  aachen: "NRW",
+  gelsenkirchen: "NRW",
+  krefeld: "NRW",
+  oberhausen: "NRW",
+  hagen: "NRW",
+  hamm: "NRW",
+  solingen: "NRW",
+  leverkusen: "NRW",
+  "nordrhein-westfalen": "NRW",
+  nrw: "NRW",
+  stuttgart: "BaWü",
+  mannheim: "BaWü",
+  karlsruhe: "BaWü",
+  freiburg: "BaWü",
+  heidelberg: "BaWü",
+  ulm: "BaWü",
+  heilbronn: "BaWü",
+  pforzheim: "BaWü",
+  konstanz: "BaWü",
+  reutlingen: "BaWü",
+  tübingen: "BaWü",
+  sindelfingen: "BaWü",
+  "baden-württemberg": "BaWü",
+  bw: "BaWü",
+  hannover: "Niedersachsen",
+  hanover: "Niedersachsen",
+  braunschweig: "Niedersachsen",
+  osnabrück: "Niedersachsen",
+  oldenburg: "Niedersachsen",
+  göttingen: "Niedersachsen",
+  wolfsburg: "Niedersachsen",
+  salzgitter: "Niedersachsen",
+  hildesheim: "Niedersachsen",
+  niedersachsen: "Niedersachsen",
+  "lower saxony": "Niedersachsen",
+  berlin: "Berlin",
+  hamburg: "Hamburg",
+  bremen: "Bremen",
+  bremerhaven: "Bremen",
+  dresden: "Sachsen",
+  leipzig: "Sachsen",
+  chemnitz: "Sachsen",
+  zwickau: "Sachsen",
+  sachsen: "Sachsen",
+  saxony: "Sachsen",
+  mainz: "RLP",
+  koblenz: "RLP",
+  trier: "RLP",
+  ludwigshafen: "RLP",
+  kaiserslautern: "RLP",
+  "rheinland-pfalz": "RLP",
+  kiel: "SH",
+  lübeck: "SH",
+  lubeck: "SH",
+  flensburg: "SH",
+  "schleswig-holstein": "SH",
+  halle: "SA",
+  magdeburg: "SA",
+  dessau: "SA",
+  "sachsen-anhalt": "SA",
+  potsdam: "Brandenburg",
+  cottbus: "Brandenburg",
+  brandenburg: "Brandenburg",
+  rostock: "MV",
+  schwerin: "MV",
+  greifswald: "MV",
+  "mecklenburg-vorpommern": "MV",
+  erfurt: "Thüringen",
+  jena: "Thüringen",
+  weimar: "Thüringen",
+  gera: "Thüringen",
+  thüringen: "Thüringen",
+  thuringia: "Thüringen",
+  saarbrücken: "Saarland",
+  saarland: "Saarland",
 };
 
-const REMOTE_KEYWORDS = ["remote", "anywhere", "worldwide", "überall", "europe", "europa", "germany", "deutschland", "global"];
+const REMOTE_KEYWORDS = [
+  "remote",
+  "anywhere",
+  "worldwide",
+  "überall",
+  "europe",
+  "europa",
+  "germany",
+  "deutschland",
+  "global",
+];
 
 function relativeDate(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -83,20 +193,31 @@ function locationMatches(jobLocation: string | undefined, searchLocation: string
   if (REMOTE_KEYWORDS.some((k) => job.includes(k))) return true;
   if (job.includes(search) || search.includes(job)) return true;
   const findState = (loc: string) =>
-    CITY_STATE[loc] ?? Object.entries(CITY_STATE).find(([k]) => loc.includes(k) || k.includes(loc))?.[1];
+    CITY_STATE[loc] ??
+    Object.entries(CITY_STATE).find(([k]) => loc.includes(k) || k.includes(loc))?.[1];
   const jobState = findState(job);
   const searchState = findState(search);
   return !!(jobState && searchState && jobState === searchState);
 }
 
-export function JobSearchDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+export function JobSearchDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+}) {
   const runSearch = useServerFn(searchJobs);
   const runExtract = useServerFn(extractJobFromUrl);
   const { addJob } = useJobs();
   const { t } = useI18n();
   const [role, setRole] = useState("");
   const [location, setLocation] = useState("");
-  const [sources, setSources] = useState<Record<SourceKey, boolean>>({ ba: true, arbeitnow: true, company: true });
+  const [sources, setSources] = useState<Record<SourceKey, boolean>>({
+    ba: true,
+    arbeitnow: true,
+    company: true,
+  });
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<SuggestedJob[] | null>(null);
   const [accepted, setAccepted] = useState<Set<string>>(new Set());
@@ -161,7 +282,11 @@ export function JobSearchDialog({ open, onOpenChange }: { open: boolean; onOpenC
       interviewerEmail: extracted?.recruiterEmail,
       interviewerPhone: extracted?.recruiterPhone,
     });
-    setAccepting((prev) => { const next = new Set(prev); next.delete(job.url); return next; });
+    setAccepting((prev) => {
+      const next = new Set(prev);
+      next.delete(job.url);
+      return next;
+    });
     setAccepted((prev) => new Set(prev).add(job.url));
     toast.success(t("search.addedToast", { title: job.title }));
   };
@@ -187,13 +312,14 @@ export function JobSearchDialog({ open, onOpenChange }: { open: boolean; onOpenC
   };
 
   const getSourceLabel = (key: SourceKey) =>
-    key === "company" ? t("search.srcCompany") :
-      key === "arbeitnow" ? t("search.srcArbeitnow") :
-        t("search.srcBA");
+    key === "company"
+      ? t("search.srcCompany")
+      : key === "arbeitnow"
+        ? t("search.srcArbeitnow")
+        : t("search.srcBA");
 
-  const visibleResults = results === null
-    ? null
-    : results.filter((r) => locationMatches(r.location, location));
+  const visibleResults =
+    results === null ? null : results.filter((r) => locationMatches(r.location, location));
 
   return (
     <Dialog open={open} onOpenChange={close}>
@@ -203,9 +329,7 @@ export function JobSearchDialog({ open, onOpenChange }: { open: boolean; onOpenC
             <Globe className="h-5 w-5 text-primary" />
             {t("search.title")}
           </DialogTitle>
-          <DialogDescription>
-            {t("search.desc")}
-          </DialogDescription>
+          <DialogDescription>{t("search.desc")}</DialogDescription>
         </DialogHeader>
 
         <div className="shrink-0 space-y-4 px-6 py-5">
@@ -250,7 +374,11 @@ export function JobSearchDialog({ open, onOpenChange }: { open: boolean; onOpenC
               );
             })}
             <Button onClick={handleSearch} disabled={loading} className="ml-auto gap-1.5">
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ScanSearch className="h-4 w-4" />}
+              {loading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <ScanSearch className="h-4 w-4" />
+              )}
               {loading ? t("search.searching") : t("search.searchBtn")}
             </Button>
           </div>
@@ -262,7 +390,8 @@ export function JobSearchDialog({ open, onOpenChange }: { open: boolean; onOpenC
             <div className="flex items-center justify-between border-b border-border/50 bg-muted/20 px-6 py-2.5">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-medium text-foreground">
-                  {visibleResults!.length} {visibleResults!.length === 1 ? t("search.suggestion") : t("search.suggestions")}
+                  {visibleResults!.length}{" "}
+                  {visibleResults!.length === 1 ? t("search.suggestion") : t("search.suggestions")}
                 </span>
                 {(accepted.size > 0 || dismissed.size > 0) && (
                   <span className="text-xs text-muted-foreground">
@@ -270,8 +399,14 @@ export function JobSearchDialog({ open, onOpenChange }: { open: boolean; onOpenC
                   </span>
                 )}
               </div>
-              {visibleResults!.filter((r) => !accepted.has(r.url) && !dismissed.has(r.url)).length > 0 && (
-                <Button variant="outline" size="sm" onClick={handleAddAll} className="h-7 gap-1.5 text-xs">
+              {visibleResults!.filter((r) => !accepted.has(r.url) && !dismissed.has(r.url)).length >
+                0 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleAddAll}
+                  className="h-7 gap-1.5 text-xs"
+                >
                   <Plus className="h-3 w-3" />
                   {t("search.addAll")}
                 </Button>
@@ -288,102 +423,107 @@ export function JobSearchDialog({ open, onOpenChange }: { open: boolean; onOpenC
                     </div>
                     <p className="text-sm text-muted-foreground">{t("search.noResults")}</p>
                   </div>
-                ) : visibleResults!.map((job) => {
-                  const isAccepted = accepted.has(job.url);
-                  const isDismissed = dismissed.has(job.url);
-                  const SourceIcon = SOURCE_META[job.source].Icon;
-                  const initial = (job.company || "?").trim().charAt(0).toUpperCase();
-                  return (
-                    <div
-                      key={job.url}
-                      className={[
-                        "flex w-full gap-3 rounded-xl border p-3.5 transition-all duration-150 overflow-hidden",
-                        isDismissed ? "opacity-30" : "",
-                        isAccepted
-                          ? "border-primary/30 bg-primary/5"
-                          : "border-border bg-card hover:bg-muted/40",
-                      ].filter(Boolean).join(" ")}
-                    >
-                      {/* Company avatar
+                ) : (
+                  visibleResults!.map((job) => {
+                    const isAccepted = accepted.has(job.url);
+                    const isDismissed = dismissed.has(job.url);
+                    const SourceIcon = SOURCE_META[job.source].Icon;
+                    const initial = (job.company || "?").trim().charAt(0).toUpperCase();
+                    return (
+                      <div
+                        key={job.url}
+                        className={[
+                          "flex w-full gap-3 rounded-xl border p-3.5 transition-all duration-150 overflow-hidden",
+                          isDismissed ? "opacity-30" : "",
+                          isAccepted
+                            ? "border-primary/30 bg-primary/5"
+                            : "border-border bg-card hover:bg-muted/40",
+                        ]
+                          .filter(Boolean)
+                          .join(" ")}
+                      >
+                        {/* Company avatar
                       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-sm font-bold text-muted-foreground">
                         {initial}
                       </div> */}
 
-                      {/* Content */}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-start gap-2 min-w-0">
-                          <div className="min-w-0 flex-1">
-                            <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-foreground">
-
-                              {job.title}
-                            </p>
-                            <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2">
-                              {[job.company, job.location].filter(Boolean).join(" · ")}
-                              {job.postedAt && (
-                                <span className="ml-1.5 text-[10px] text-muted-foreground/60">
-                                  · {relativeDate(job.postedAt)}
-                                </span>
-                              )}
-                            </p>
-                          </div>
-                          <Badge
-                            variant="outline"
-                            className="shrink-0 gap-1 border-border/60 py-0 text-[10px] font-normal text-muted-foreground whitespace-nowrap mt-1"
-                          >
-                            <SourceIcon className="h-2.5 w-2.5" />
-                            {getSourceLabel(job.source)}
-                          </Badge>
-                        </div>
-                        {job.description && (
-                          <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
-                            {job.description}
-                          </p>
-                        )}
-                        <a
-                          href={job.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-primary/60 hover:text-primary max-w-full truncate"
-                        >
-                          {t("search.viewPosting")} <ExternalLink className="h-2.5 w-2.5 shrink-0" />
-                        </a>
-                      </div>
-
-                      {/* Actions */}
-                      <div className="flex w-[100px] shrink-0 flex-col items-end justify-between gap-1.5">
-                        {isAccepted ? (
-                          <span className="flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary whitespace-nowrap">
-                            <Check className="h-3 w-3" />
-                            {t("search.addedBtn")}
-                          </span>
-                        ) : (
-                          <>
-                            <Button
-                              size="sm"
-                              onClick={() => handleAccept(job)}
-                              disabled={isDismissed || accepting.has(job.url)}
-                              className="h-7 gap-1 px-3 text-xs whitespace-nowrap"
+                        {/* Content */}
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-start gap-2 min-w-0">
+                            <div className="min-w-0 flex-1">
+                              <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-foreground">
+                                {job.title}
+                              </p>
+                              <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2">
+                                {[job.company, job.location].filter(Boolean).join(" · ")}
+                                {job.postedAt && (
+                                  <span className="ml-1.5 text-[10px] text-muted-foreground/60">
+                                    · {relativeDate(job.postedAt)}
+                                  </span>
+                                )}
+                              </p>
+                            </div>
+                            <Badge
+                              variant="outline"
+                              className="shrink-0 gap-1 border-border/60 py-0 text-[10px] font-normal text-muted-foreground whitespace-nowrap mt-1"
                             >
-                              {accepting.has(job.url)
-                                ? <Loader2 className="h-3 w-3 animate-spin" />
-                                : <Plus className="h-3 w-3" />}
-                              {t("search.addBtn")}
-                            </Button>
-                            {!isDismissed && (
-                              <button
-                                onClick={() => handleDismiss(job)}
-                                className="text-xs text-muted-foreground/70 hover:text-muted-foreground whitespace-nowrap"
-                              >
-                                {t("search.skipBtn")}
-                              </button>
-                            )}
-                          </>
-                        )}
-                      </div>
+                              <SourceIcon className="h-2.5 w-2.5" />
+                              {getSourceLabel(job.source)}
+                            </Badge>
+                          </div>
+                          {job.description && (
+                            <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
+                              {job.description}
+                            </p>
+                          )}
+                          <a
+                            href={job.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mt-1.5 inline-flex items-center gap-1 text-[11px] text-primary/60 hover:text-primary max-w-full truncate"
+                          >
+                            {t("search.viewPosting")}{" "}
+                            <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                          </a>
+                        </div>
 
-                    </div>
-                  );
-                })}
+                        {/* Actions */}
+                        <div className="flex w-[100px] shrink-0 flex-col items-end justify-between gap-1.5">
+                          {isAccepted ? (
+                            <span className="flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary whitespace-nowrap">
+                              <Check className="h-3 w-3" />
+                              {t("search.addedBtn")}
+                            </span>
+                          ) : (
+                            <>
+                              <Button
+                                size="sm"
+                                onClick={() => handleAccept(job)}
+                                disabled={isDismissed || accepting.has(job.url)}
+                                className="h-7 gap-1 px-3 text-xs whitespace-nowrap"
+                              >
+                                {accepting.has(job.url) ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  <Plus className="h-3 w-3" />
+                                )}
+                                {t("search.addBtn")}
+                              </Button>
+                              {!isDismissed && (
+                                <button
+                                  onClick={() => handleDismiss(job)}
+                                  className="text-xs text-muted-foreground/70 hover:text-muted-foreground whitespace-nowrap"
+                                >
+                                  {t("search.skipBtn")}
+                                </button>
+                              )}
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
               </div>
             </ScrollArea>
           </div>

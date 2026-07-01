@@ -47,12 +47,9 @@ export function downloadCoverLetterPdf(opts: CoverLetterPdfOpts) {
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
   doc.setTextColor(90, 90, 90);
-  const senderLines = [
-    applicantName,
-    applicantAddress,
-    applicantPhone,
-    applicantEmail,
-  ].filter(Boolean) as string[];
+  const senderLines = [applicantName, applicantAddress, applicantPhone, applicantEmail].filter(
+    Boolean,
+  ) as string[];
   let y = marginT;
   senderLines.forEach((line, i) => {
     doc.text(line, pageW - marginR, marginT + i * 4.2, { align: "right" });
@@ -105,7 +102,8 @@ export function downloadCoverLetterPdf(opts: CoverLetterPdfOpts) {
   // Match a bare date line.
   const bareDateRe =
     /^(\d{1,2}\.\s*[A-Za-zÄÖÜäöüß]+\s*\d{4}|[A-Za-zÄÖÜäöüß]+\s+\d{1,2},?\s*\d{4})\.?$/;
-  const personalRoleRe = /^(personalabteilung|hr department|hiring team|recruiting team|recruitment team)$/i;
+  const personalRoleRe =
+    /^(personalabteilung|hr department|hiring team|recruiting team|recruitment team)$/i;
   const subjectRe = /^(betreff|subject)\s*:/i;
 
   const filtered = rawLines.filter((raw) => {
@@ -176,7 +174,10 @@ export function downloadCoverLetterPdf(opts: CoverLetterPdfOpts) {
   doc.setFont("helvetica", "normal");
   let chosen = scales[scales.length - 1];
   for (const s of scales) {
-    if (measure(s.fs, s.lh, s.pg) <= bodyMaxH) { chosen = s; break; }
+    if (measure(s.fs, s.lh, s.pg) <= bodyMaxH) {
+      chosen = s;
+      break;
+    }
   }
 
   doc.setFont("helvetica", "normal");
@@ -235,12 +236,7 @@ export function downloadCoverLetterPdf(opts: CoverLetterPdfOpts) {
     doc.setPage(i);
     doc.setFontSize(8);
     doc.setTextColor(150, 150, 150);
-    doc.text(
-      `${i} / ${pageCount}`,
-      pageW - marginR,
-      pageH - 10,
-      { align: "right" },
-    );
+    doc.text(`${i} / ${pageCount}`, pageW - marginR, pageH - 10, { align: "right" });
   }
 
   const safeCompany = (company || "company").replace(/[^a-z0-9]+/gi, "-").toLowerCase();

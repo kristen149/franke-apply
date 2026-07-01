@@ -23,22 +23,74 @@ function isValidUrl(s: string): boolean {
 }
 
 const NAMED_ENTITIES: Record<string, string> = {
-  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ",
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
   // German umlauts and ligatures
-  auml: "ä", Auml: "Ä", ouml: "ö", Ouml: "Ö", uuml: "ü", Uuml: "Ü", szlig: "ß",
+  auml: "ä",
+  Auml: "Ä",
+  ouml: "ö",
+  Ouml: "Ö",
+  uuml: "ü",
+  Uuml: "Ü",
+  szlig: "ß",
   // French / common European
-  eacute: "é", Eacute: "É", egrave: "è", Egrave: "È", ecirc: "ê", Ecirc: "Ê",
-  agrave: "à", Agrave: "À", acirc: "â", Acirc: "Â", aring: "å", Aring: "Å",
-  aacute: "á", Aacute: "Á", atilde: "ã", Atilde: "Ã", aelig: "æ", AElig: "Æ",
-  iacute: "í", Iacute: "Í", igrave: "ì", icirc: "î", iuml: "ï",
-  oacute: "ó", Oacute: "Ó", ograve: "ò", ocirc: "ô", otilde: "õ", oslash: "ø",
-  uacute: "ú", Uacute: "Ú", ugrave: "ù", ucirc: "û",
-  ccedil: "ç", Ccedil: "Ç", ntilde: "ñ", Ntilde: "Ñ",
+  eacute: "é",
+  Eacute: "É",
+  egrave: "è",
+  Egrave: "È",
+  ecirc: "ê",
+  Ecirc: "Ê",
+  agrave: "à",
+  Agrave: "À",
+  acirc: "â",
+  Acirc: "Â",
+  aring: "å",
+  Aring: "Å",
+  aacute: "á",
+  Aacute: "Á",
+  atilde: "ã",
+  Atilde: "Ã",
+  aelig: "æ",
+  AElig: "Æ",
+  iacute: "í",
+  Iacute: "Í",
+  igrave: "ì",
+  icirc: "î",
+  iuml: "ï",
+  oacute: "ó",
+  Oacute: "Ó",
+  ograve: "ò",
+  ocirc: "ô",
+  otilde: "õ",
+  oslash: "ø",
+  uacute: "ú",
+  Uacute: "Ú",
+  ugrave: "ù",
+  ucirc: "û",
+  ccedil: "ç",
+  Ccedil: "Ç",
+  ntilde: "ñ",
+  Ntilde: "Ñ",
   // Typography
-  ndash: "–", mdash: "—", hellip: "…", bull: "•",
-  middot: "·", laquo: "«", raquo: "»", euro: "€",
-  copy: "©", reg: "®", trade: "™",
-  lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”",
+  ndash: "–",
+  mdash: "—",
+  hellip: "…",
+  bull: "•",
+  middot: "·",
+  laquo: "«",
+  raquo: "»",
+  euro: "€",
+  copy: "©",
+  reg: "®",
+  trade: "™",
+  lsquo: "‘",
+  rsquo: "’",
+  ldquo: "“",
+  rdquo: "”",
 };
 
 function htmlDecode(s: string): string {
@@ -126,10 +178,19 @@ function extractJsonLd(html: string): Partial<ExtractedJob> | null {
         for (const cp of contactSources) {
           if (!recruiterName && typeof cp.name === "string") recruiterName = cp.name.trim();
           if (!recruiterEmail && typeof cp.email === "string") recruiterEmail = cp.email.trim();
-          if (!recruiterPhone && typeof cp.telephone === "string") recruiterPhone = cp.telephone.trim();
+          if (!recruiterPhone && typeof cp.telephone === "string")
+            recruiterPhone = cp.telephone.trim();
         }
 
-        return { company, title, description, location: locationStr || undefined, recruiterName, recruiterEmail, recruiterPhone };
+        return {
+          company,
+          title,
+          description,
+          location: locationStr || undefined,
+          recruiterName,
+          recruiterEmail,
+          recruiterPhone,
+        };
       }
     } catch {
       /* skip malformed JSON blocks */
@@ -173,25 +234,36 @@ function extractContactInfo(text: string): { name?: string; email?: string; phon
   //   Local:         0 + 2-5 digit area code + mandatory space + subscriber digits
   // A mandatory space after the prefix/area code rules out unspaced reference numbers.
   // Dots excluded so dates never match.
-  const phoneM = /(?:(?:\+49|0049)(?:\s?\(0\))?\s[\d\s()\-/]{6,20}\d|0\d{2,4}\s[\d\s()\-/]{4,15}\d)/.exec(text);
+  const phoneM =
+    /(?:(?:\+49|0049)(?:\s?\(0\))?\s[\d\s()\-/]{6,20}\d|0\d{2,4}\s[\d\s()\-/]{4,15}\d)/.exec(text);
   const phone = phoneM?.[0].replace(/\s+/g, " ").trim();
 
   // Name following a contact keyword. Two-step: find keyword case-insensitively,
   // then match the name WITHOUT /i so [A-ZÄÖÜ] only accepts true uppercase — preventing
   // lowercase body text like "für unser Projektmanagement…" from being captured as a name.
   let name: string | undefined;
-  const keywordM = /(?:Ansprechpartner(?:in)?|Kontaktperson|Ihr\s+Kontakt|Contact\s*(?:Person)?|Recruiter|Talent\s+Acquisition|HR\s*(?:Contact|Manager)?)[:\s]+/i.exec(text);
+  const keywordM =
+    /(?:Ansprechpartner(?:in)?|Kontaktperson|Ihr\s+Kontakt|Contact\s*(?:Person)?|Recruiter|Talent\s+Acquisition|HR\s*(?:Contact|Manager)?)[:\s]+/i.exec(
+      text,
+    );
   if (keywordM) {
     const after = text.slice(keywordM.index + keywordM[0].length);
     // Each word must start with a true uppercase letter; allow 2–4 words (handles "Dr. Max Müller")
-    const nameCapture = /^((?:(?:Dr|Prof|Hr|Fr)\.\s+)?[A-ZÄÖÜ][a-zäöüß\w]+(?: [A-ZÄÖÜ][a-zäöüß\w]+){1,3})/.exec(after);
+    const nameCapture =
+      /^((?:(?:Dr|Prof|Hr|Fr)\.\s+)?[A-ZÄÖÜ][a-zäöüß\w]+(?: [A-ZÄÖÜ][a-zäöüß\w]+){1,3})/.exec(
+        after,
+      );
     name = nameCapture?.[1]?.trim();
   }
 
   // If no keyword-matched name, derive from email local-part (vorname.nachname@ → "Vorname Nachname")
   if (!name && email) {
-    const GENERIC = /^(?:info|jobs?|career|careers|recruiting|recruitment|bewerbung|hr|talent|apply|contact|hello|mail|post|noreply|no-reply|office|team|support|service|personal|personalabteilung|hrbp)$/i;
-    const local = email.split("@")[0].replace(/[._-]+/g, ".").toLowerCase();
+    const GENERIC =
+      /^(?:info|jobs?|career|careers|recruiting|recruitment|bewerbung|hr|talent|apply|contact|hello|mail|post|noreply|no-reply|office|team|support|service|personal|personalabteilung|hrbp)$/i;
+    const local = email
+      .split("@")[0]
+      .replace(/[._-]+/g, ".")
+      .toLowerCase();
     const parts = local.split(".").filter((p) => /^[a-zäöüß]{2,}$/i.test(p) && !GENERIC.test(p));
     if (parts.length >= 2) {
       name = parts.map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(" ");
@@ -246,11 +318,27 @@ function companyFromHost(url: string): string {
   try {
     const host = new URL(url).hostname.replace(/^www\./, "");
     const jobBoards = [
-      "linkedin.com", "stepstone.", "indeed.com", "xing.com",
-      "glassdoor.", "monster.", "karriere.at", "jobscout", "jobs.ch",
-      "stellenanzeigen.", "arbeitsagentur.", "greenhouse.io", "lever.co",
-      "ashbyhq.com", "myworkday.com", "smartrecruiters.", "successfactors.",
-      "taleo.", "breezy.hr", "workable.com", "personio.",
+      "linkedin.com",
+      "stepstone.",
+      "indeed.com",
+      "xing.com",
+      "glassdoor.",
+      "monster.",
+      "karriere.at",
+      "jobscout",
+      "jobs.ch",
+      "stellenanzeigen.",
+      "arbeitsagentur.",
+      "greenhouse.io",
+      "lever.co",
+      "ashbyhq.com",
+      "myworkday.com",
+      "smartrecruiters.",
+      "successfactors.",
+      "taleo.",
+      "breezy.hr",
+      "workable.com",
+      "personio.",
     ];
     if (jobBoards.some((b) => host.includes(b))) return "";
     const parts = host.split(".");
@@ -284,8 +372,9 @@ function extractLinkedInFallback(html: string): { title?: string; company?: stri
         company:
           typeof card.companyName === "string"
             ? card.companyName
-            : typeof (card.primaryDescription as Record<string, unknown> | undefined)?.text === "string"
-              ? (card.primaryDescription as Record<string, unknown>).text as string
+            : typeof (card.primaryDescription as Record<string, unknown> | undefined)?.text ===
+                "string"
+              ? ((card.primaryDescription as Record<string, unknown>).text as string)
               : undefined,
       };
     }
@@ -308,7 +397,9 @@ function extractLinkedInFallback(html: string): { title?: string; company?: stri
 //       "externeUrl": "https://..." | absent for native BA jobs
 //     }
 //   }
-function extractFromBANgState(html: string): (Partial<ExtractedJob> & { _redirectUrl?: string }) | null {
+function extractFromBANgState(
+  html: string,
+): (Partial<ExtractedJob> & { _redirectUrl?: string }) | null {
   const m = /<script[^>]+id=["']ng-state["'][^>]*>([\s\S]*?)<\/script>/i.exec(html);
   if (!m) return null;
   try {
@@ -317,36 +408,57 @@ function extractFromBANgState(html: string): (Partial<ExtractedJob> & { _redirec
     if (typeof jd !== "object" || jd === null) return null;
 
     const title = (
-      typeof jd.stellenangebotsTitel === "string" ? jd.stellenangebotsTitel :
-      typeof jd.titel === "string" ? jd.titel : ""
+      typeof jd.stellenangebotsTitel === "string"
+        ? jd.stellenangebotsTitel
+        : typeof jd.titel === "string"
+          ? jd.titel
+          : ""
     ).trim();
 
     // The description is already plain text with markdown formatting — stripHtml is safe to call.
     const description = stripHtml(
-      typeof jd.stellenangebotsBeschreibung === "string" ? jd.stellenangebotsBeschreibung :
-      typeof jd.stellenbeschreibung === "string" ? jd.stellenbeschreibung : ""
+      typeof jd.stellenangebotsBeschreibung === "string"
+        ? jd.stellenangebotsBeschreibung
+        : typeof jd.stellenbeschreibung === "string"
+          ? jd.stellenbeschreibung
+          : "",
     ).trim();
 
     // Company is "firma" in ng-state (not "arbeitgeberName").
     const company = (
-      typeof jd.firma === "string" ? jd.firma :
-      typeof jd.arbeitgeberName === "string" ? jd.arbeitgeberName : ""
-    ).trim().slice(0, 120);
+      typeof jd.firma === "string"
+        ? jd.firma
+        : typeof jd.arbeitgeberName === "string"
+          ? jd.arbeitgeberName
+          : ""
+    )
+      .trim()
+      .slice(0, 120);
 
     // Location is in "stellenlokationen[0].adresse" (not "arbeitsorte").
     let locationStr = "";
     const loks = jd.stellenlokationen;
     if (Array.isArray(loks) && loks.length > 0) {
-      const addr = (loks[0] as Record<string, unknown>).adresse as Record<string, unknown> | undefined;
+      const addr = (loks[0] as Record<string, unknown>).adresse as
+        | Record<string, unknown>
+        | undefined;
       if (addr) locationStr = [addr.ort, addr.region].filter(Boolean).join(", ");
     }
 
     // For aggregated/external jobs BA populates "externeUrl".
-    const externeUrl = typeof jd.externeUrl === "string" && jd.externeUrl.startsWith("http")
-      ? jd.externeUrl : undefined;
+    const externeUrl =
+      typeof jd.externeUrl === "string" && jd.externeUrl.startsWith("http")
+        ? jd.externeUrl
+        : undefined;
 
     if (!externeUrl && !title && !description) return null;
-    return { company, title, description, location: locationStr || undefined, _redirectUrl: externeUrl };
+    return {
+      company,
+      title,
+      description,
+      location: locationStr || undefined,
+      _redirectUrl: externeUrl,
+    };
   } catch {
     return null;
   }
@@ -373,18 +485,28 @@ async function extractFromBA(url: string): Promise<Partial<ExtractedJob> | null>
   ]) {
     try {
       const r = await fetch(url, {
-        headers: { "User-Agent": ua, Accept: "text/html,*/*;q=0.8", "Accept-Language": "de-DE,de;q=0.9" },
+        headers: {
+          "User-Agent": ua,
+          Accept: "text/html,*/*;q=0.8",
+          "Accept-Language": "de-DE,de;q=0.9",
+        },
         redirect: "follow",
       });
-      if (r.ok) { html = await r.text(); break; }
-    } catch { /* try next UA */ }
+      if (r.ok) {
+        html = await r.text();
+        break;
+      }
+    } catch {
+      /* try next UA */
+    }
   }
   if (!html) return null;
 
   // ── Primary: Angular Universal transfer state (ng-state) ─────────────────
   const ngResult = extractFromBANgState(html);
   if (ngResult) {
-    if (ngResult._redirectUrl) return { _redirectUrl: ngResult._redirectUrl } as unknown as Partial<ExtractedJob>;
+    if (ngResult._redirectUrl)
+      return { _redirectUrl: ngResult._redirectUrl } as unknown as Partial<ExtractedJob>;
     const { _redirectUrl: _, ...rest } = ngResult;
     if (rest.title || rest.description) return rest;
   }
@@ -417,7 +539,9 @@ export const extractJobFromUrl = createServerFn({ method: "POST" })
     // Try site-specific API extractors before falling back to HTML parsing.
     const baData = await extractFromBA(url);
     // If BA found an external URL embedded in the page, follow it for the full description.
-    const baRedirect = (baData as Record<string, unknown> | null)?._redirectUrl as string | undefined;
+    const baRedirect = (baData as Record<string, unknown> | null)?._redirectUrl as
+      | string
+      | undefined;
     let effectiveUrl = baRedirect ?? url;
 
     if (!baRedirect && baData && (baData.description || baData.title)) {
@@ -462,7 +586,9 @@ export const extractJobFromUrl = createServerFn({ method: "POST" })
             : `Access denied (HTTP ${res.status}). Try pasting the job details manually.`,
         );
       }
-      throw new Error(`Failed to fetch the job page (HTTP ${res.status}). Paste the details manually.`);
+      throw new Error(
+        `Failed to fetch the job page (HTTP ${res.status}). Paste the details manually.`,
+      );
     }
 
     // Read up to 1 MB to avoid memory issues on large pages.
@@ -492,17 +618,20 @@ export const extractJobFromUrl = createServerFn({ method: "POST" })
     const liData = isLinkedIn ? extractLinkedInFallback(html) : {};
 
     // 4. Body content fallback for sites with HTML descriptions but no JSON-LD (e.g. jobexport.de)
-    const bodyContent = (!jsonLd?.description || jsonLd.description.length < 200)
-      ? extractBodyContent(html)
-      : "";
+    const bodyContent =
+      !jsonLd?.description || jsonLd.description.length < 200 ? extractBodyContent(html) : "";
 
-    const company = (jsonLd?.company || liData.company || companyFromHost(effectiveUrl) || "").trim().slice(0, 120);
+    const company = (jsonLd?.company || liData.company || companyFromHost(effectiveUrl) || "")
+      .trim()
+      .slice(0, 120);
     const title = cleanTitle(jsonLd?.title || liData.title || meta.title || "").slice(0, 200);
     // stripHtml applied here as a safety net: jsonLd/bodyContent are already stripped,
     // but meta.description can contain HTML tags if og:description held HTML-encoded markup
     // (join.com and similar sites encode <p><strong>… as &lt;p&gt;&lt;strong&gt;… in the meta tag,
     // and htmlDecode in extractMeta turns those entities back into literal tags).
-    const description = stripHtml(jsonLd?.description || bodyContent || meta.description || "").trim().slice(0, 20000);
+    const description = stripHtml(jsonLd?.description || bodyContent || meta.description || "")
+      .trim()
+      .slice(0, 20000);
     const location = (jsonLd?.location || "").trim().slice(0, 120) || undefined;
 
     if (!title && !description) {

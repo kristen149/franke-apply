@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -11,14 +17,37 @@ import { useJobs } from "@/lib/jobs";
 import { extractJobFromUrl } from "@/lib/jobExtract.functions";
 import { toast } from "sonner";
 
-export function AddJobDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
+export function AddJobDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+}) {
   const { t } = useI18n();
   const { addJob } = useJobs();
   const runExtract = useServerFn(extractJobFromUrl);
-  const [form, setForm] = useState({ company: "", title: "", url: "", description: "", recruiterName: "", recruiterEmail: "", recruiterPhone: "" });
+  const [form, setForm] = useState({
+    company: "",
+    title: "",
+    url: "",
+    description: "",
+    recruiterName: "",
+    recruiterEmail: "",
+    recruiterPhone: "",
+  });
   const [fetching, setFetching] = useState(false);
 
-  const reset = () => setForm({ company: "", title: "", url: "", description: "", recruiterName: "", recruiterEmail: "", recruiterPhone: "" });
+  const reset = () =>
+    setForm({
+      company: "",
+      title: "",
+      url: "",
+      description: "",
+      recruiterName: "",
+      recruiterEmail: "",
+      recruiterPhone: "",
+    });
 
   const submit = () => {
     if (!form.title.trim()) return;
@@ -69,7 +98,13 @@ export function AddJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
   };
 
   return (
-    <Dialog open={open} onOpenChange={(v) => { onOpenChange(v); if (!v) reset(); }}>
+    <Dialog
+      open={open}
+      onOpenChange={(v) => {
+        onOpenChange(v);
+        if (!v) reset();
+      }}
+    >
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t("addjob.title")}</DialogTitle>
@@ -93,7 +128,11 @@ export function AddJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
                 disabled={fetching || !form.url.trim()}
                 className="shrink-0 gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
               >
-                {fetching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+                {fetching ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Wand2 className="h-4 w-4" />
+                )}
                 {t("addjob.fetch")}
               </Button>
             </div>
@@ -102,11 +141,19 @@ export function AddJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <Label>{t("addjob.company")}</Label>
-              <Input value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} placeholder="SAP" />
+              <Input
+                value={form.company}
+                onChange={(e) => setForm({ ...form, company: e.target.value })}
+                placeholder="SAP"
+              />
             </div>
             <div className="space-y-1.5">
               <Label>{t("addjob.jobTitle")}</Label>
-              <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Frontend Engineer" />
+              <Input
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                placeholder="Frontend Engineer"
+              />
             </div>
           </div>
           <div className="space-y-1.5">
@@ -120,8 +167,15 @@ export function AddJobDialog({ open, onOpenChange }: { open: boolean; onOpenChan
           </div>
         </div>
         <DialogFooter>
-          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>{t("addjob.cancel")}</Button>
-          <Button type="button" className="bg-primary text-primary-foreground hover:bg-primary-hover" onClick={submit} disabled={!form.title.trim()}>
+          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+            {t("addjob.cancel")}
+          </Button>
+          <Button
+            type="button"
+            className="bg-primary text-primary-foreground hover:bg-primary-hover"
+            onClick={submit}
+            disabled={!form.title.trim()}
+          >
             {t("addjob.save")}
           </Button>
         </DialogFooter>

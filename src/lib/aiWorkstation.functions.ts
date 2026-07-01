@@ -39,7 +39,9 @@ export function buildFilePart(file: UploadedFile, label: string): ContentPart[] 
   return [{ type: "text", text: `${label} (${file.name}):\n\n${text}` }];
 }
 
-export async function callGateway(messages: { role: string; content: ContentPart[] | string }[]): Promise<string> {
+export async function callGateway(
+  messages: { role: string; content: ContentPart[] | string }[],
+): Promise<string> {
   const apiKey = process.env.LOVABLE_API_KEY;
   const geminiApiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
   const openaiApiKey = process.env.OPENAI_API_KEY || process.env.VITE_OPENAI_API_KEY;
@@ -47,7 +49,7 @@ export async function callGateway(messages: { role: string; content: ContentPart
 
   if (!apiKey && !geminiApiKey && !openaiApiKey && !mistralApiKey) {
     throw new Error(
-      "No AI API key is configured. Please configure LOVABLE_API_KEY, GEMINI_API_KEY, OPENAI_API_KEY, or MISTRAL_API_KEY in your local .env file."
+      "No AI API key is configured. Please configure LOVABLE_API_KEY, GEMINI_API_KEY, OPENAI_API_KEY, or MISTRAL_API_KEY in your local .env file.",
     );
   }
 
@@ -112,15 +114,15 @@ export async function callGateway(messages: { role: string; content: ContentPart
       const systemMsg = messages.find((m) => m.role === "system");
       const systemInstruction = systemMsg
         ? {
-          parts: [
-            {
-              text:
-                typeof systemMsg.content === "string"
-                  ? systemMsg.content
-                  : systemMsg.content.map((p) => (p.type === "text" ? p.text : "")).join("\n"),
-            },
-          ],
-        }
+            parts: [
+              {
+                text:
+                  typeof systemMsg.content === "string"
+                    ? systemMsg.content
+                    : systemMsg.content.map((p) => (p.type === "text" ? p.text : "")).join("\n"),
+              },
+            ],
+          }
         : undefined;
 
       const contents = messages
@@ -247,8 +249,10 @@ export async function callGateway(messages: { role: string; content: ContentPart
       }),
     });
 
-    if (res.status === 429) throw new Error("Lovable AI rate limit reached. Try again in a minute.");
-    if (res.status === 402) throw new Error("Lovable AI credits exhausted. Add credits in Settings → Plans & credits.");
+    if (res.status === 429)
+      throw new Error("Lovable AI rate limit reached. Try again in a minute.");
+    if (res.status === 402)
+      throw new Error("Lovable AI credits exhausted. Add credits in Settings → Plans & credits.");
     if (!res.ok) {
       const text = await res.text().catch(() => "");
       throw new Error(`Lovable AI ${res.status}: ${text.slice(0, 250)}`);
@@ -265,7 +269,10 @@ export async function callGateway(messages: { role: string; content: ContentPart
 
 function safeParse<T>(raw: string): T {
   // Strip optional markdown fences
-  const cleaned = raw.replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
+  const cleaned = raw
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/```\s*$/i, "")
+    .trim();
   return JSON.parse(cleaned) as T;
 }
 
@@ -284,10 +291,10 @@ export const fileValidator = (f: unknown): UploadedFile => {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type AtsResult = {
-  score: number;            // 0–100
+  score: number; // 0–100
   matched: string[];
   missing: string[];
-  summary: string;          // short, 2-3 sentence advisory
+  summary: string; // short, 2-3 sentence advisory
 };
 
 export const analyzeAts = createServerFn({ method: "POST" })
@@ -312,8 +319,8 @@ export const analyzeAts = createServerFn({ method: "POST" })
       "2) If the résumé lacks required qualifications, technologies, or experience asked for in the job description, heavily deduct points from the score. " +
       "3) If the résumé is empty or unmatched, return a low score (0-35%). " +
       'Return ONLY valid JSON of the shape: {"score": number 0-100, "matched": string[], "missing": string[], "summary": string}. ' +
-      'matched = key skills/keywords found in BOTH résumé and JD (max 12, deduplicated). ' +
-      'missing = important skills/keywords required by the JD but absent from the résumé (max 10). ' +
+      "matched = key skills/keywords found in BOTH résumé and JD (max 12, deduplicated). " +
+      "missing = important skills/keywords required by the JD but absent from the résumé (max 10). " +
       `summary = 2-3 concise sentences of objective feedback written in ${isDE ? "GERMAN (Deutsch)" : "ENGLISH"}. No prose outside JSON.`;
 
     let resumeText = "";
@@ -343,7 +350,10 @@ export const analyzeAts = createServerFn({ method: "POST" })
             model: "mistral-small-latest",
             messages: [
               { role: "system", content: system },
-              { role: "user", content: `RÉSUMÉ:\n${resumeText}\n\nJOB DESCRIPTION:\n${data.jobDescription}` }
+              {
+                role: "user",
+                content: `RÉSUMÉ:\n${resumeText}\n\nJOB DESCRIPTION:\n${data.jobDescription}`,
+              },
             ],
             response_format: { type: "json_object" },
           }),
@@ -354,7 +364,7 @@ export const analyzeAts = createServerFn({ method: "POST" })
           throw new Error(`Mistral API ${res.status}: ${text.slice(0, 250)}`);
         }
 
-        const json = await res.json() as any;
+        const json = (await res.json()) as any;
         raw = json.choices?.[0]?.message?.content || "";
       } catch (e) {
         console.error("Mistral ATS analysis error:", e);
@@ -371,13 +381,15 @@ export const analyzeAts = createServerFn({ method: "POST" })
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: system }] },
-            contents: [{
-              role: "user",
-              parts: [
-                { inlineData: { mimeType: "application/pdf", data: data.resume.data } },
-                { text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` },
-              ],
-            }],
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  { inlineData: { mimeType: "application/pdf", data: data.resume.data } },
+                  { text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` },
+                ],
+              },
+            ],
             generationConfig: { responseMimeType: "application/json" },
           }),
         });
@@ -387,7 +399,7 @@ export const analyzeAts = createServerFn({ method: "POST" })
           throw new Error(`Gemini API ${res.status}: ${text.slice(0, 250)}`);
         }
 
-        const json = await res.json() as any;
+        const json = (await res.json()) as any;
         raw = json.candidates?.[0]?.content?.parts?.[0]?.text || "";
       } catch (e) {
         console.error("Gemini native PDF reading failed:", e);
@@ -397,8 +409,16 @@ export const analyzeAts = createServerFn({ method: "POST" })
     // Strategy C: callGateway (Lovable Gateway / OpenAI fallback) with file parts or extracted text
     if (!raw) {
       const userContent: ContentPart[] = hasCleanText
-        ? [{ type: "text", text: `RÉSUMÉ:\n${resumeText}\n\nJOB DESCRIPTION:\n${data.jobDescription}` }]
-        : [...buildFilePart(data.resume, "RÉSUMÉ"), { type: "text", text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` }];
+        ? [
+            {
+              type: "text",
+              text: `RÉSUMÉ:\n${resumeText}\n\nJOB DESCRIPTION:\n${data.jobDescription}`,
+            },
+          ]
+        : [
+            ...buildFilePart(data.resume, "RÉSUMÉ"),
+            { type: "text", text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` },
+          ];
 
       raw = await callGateway([
         { role: "system", content: system },
@@ -417,7 +437,12 @@ export const analyzeAts = createServerFn({ method: "POST" })
 
 export type AtsDebugResult = {
   fileMeta: { name: string; mimeType: string; byteSize: number; base64Length: number };
-  pdfParseResult: { status: "success" | "empty" | "error"; error?: string; textLength: number; sample: string };
+  pdfParseResult: {
+    status: "success" | "empty" | "error";
+    error?: string;
+    textLength: number;
+    sample: string;
+  };
   fallbackResult: { textLength: number; sample: string };
   selectedTextLength: number;
   selectedTextSample: string;
@@ -434,7 +459,10 @@ export const debugAtsParser = createServerFn({ method: "POST" })
     const v = (input ?? {}) as { resume?: unknown; jobDescription?: unknown; lang?: unknown };
     return {
       resume: fileValidator(v.resume),
-      jobDescription: typeof v.jobDescription === "string" ? v.jobDescription.trim().slice(0, 12000) : "Sample Job Description",
+      jobDescription:
+        typeof v.jobDescription === "string"
+          ? v.jobDescription.trim().slice(0, 12000)
+          : "Sample Job Description",
       lang: (v.lang === "DE" ? "DE" : "EN") as "EN" | "DE",
     };
   })
@@ -472,7 +500,12 @@ export const debugAtsParser = createServerFn({ method: "POST" })
       const raw = buffer.toString("binary");
       const matches = raw.match(/\(([^()\\]|\\[\s\S])*\)\s*T[jJ]/g) || [];
       const extracted = matches
-        .map((m) => m.replace(/^\(/, "").replace(/\)\s*T[jJ]$/, "").replace(/\\([()])/g, "$1"))
+        .map((m) =>
+          m
+            .replace(/^\(/, "")
+            .replace(/\)\s*T[jJ]$/, "")
+            .replace(/\\([()])/g, "$1"),
+        )
         .filter((s) => s.trim().length > 1)
         .join(" ");
       if (extracted.trim().length > 30) {
@@ -487,7 +520,7 @@ export const debugAtsParser = createServerFn({ method: "POST" })
     }
 
     // Select best text
-    const selectedText = unpdfQuality ? unpdfText : (isQualityText(fallbackText) ? fallbackText : "");
+    const selectedText = unpdfQuality ? unpdfText : isQualityText(fallbackText) ? fallbackText : "";
     const qualityCheckPassed = selectedText.length > 20;
 
     const isDE = data.lang === "DE";
@@ -499,8 +532,8 @@ export const debugAtsParser = createServerFn({ method: "POST" })
       "2) If the résumé lacks required qualifications, technologies, or experience asked for in the job description, heavily deduct points from the score. " +
       "3) If the résumé is empty or unmatched, return a low score (0-35%). " +
       'Return ONLY valid JSON of the shape: {"score": number 0-100, "matched": string[], "missing": string[], "summary": string}. ' +
-      'matched = key skills/keywords found in BOTH résumé and JD (max 12, deduplicated). ' +
-      'missing = important skills/keywords required by the JD but absent from the résumé (max 10). ' +
+      "matched = key skills/keywords found in BOTH résumé and JD (max 12, deduplicated). " +
+      "missing = important skills/keywords required by the JD but absent from the résumé (max 10). " +
       `summary = 2-3 concise sentences of objective feedback written in ${isDE ? "GERMAN (Deutsch)" : "ENGLISH"}. No prose outside JSON.`;
 
     const mistralApiKey = process.env.MISTRAL_API_KEY || process.env.VITE_MISTRAL_API_KEY;
@@ -520,12 +553,15 @@ export const debugAtsParser = createServerFn({ method: "POST" })
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${mistralApiKey}` },
           body: JSON.stringify({
             model: "mistral-small-latest",
-            messages: [{ role: "system", content: system }, { role: "user", content: userMessage }],
+            messages: [
+              { role: "system", content: system },
+              { role: "user", content: userMessage },
+            ],
             response_format: { type: "json_object" },
           }),
         });
         if (!res.ok) throw new Error(`Mistral HTTP ${res.status}`);
-        const json = await res.json() as any;
+        const json = (await res.json()) as any;
         rawAiResponse = json.choices?.[0]?.message?.content || "";
       } catch (e: any) {
         providerUsed += ` [FAILED: ${e?.message}]`;
@@ -543,13 +579,15 @@ export const debugAtsParser = createServerFn({ method: "POST" })
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: system }] },
-            contents: [{
-              role: "user",
-              parts: [
-                { inlineData: { mimeType: "application/pdf", data: data.resume.data } },
-                { text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` },
-              ],
-            }],
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  { inlineData: { mimeType: "application/pdf", data: data.resume.data } },
+                  { text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` },
+                ],
+              },
+            ],
             generationConfig: { responseMimeType: "application/json" },
           }),
         });
@@ -557,7 +595,7 @@ export const debugAtsParser = createServerFn({ method: "POST" })
           const errText = await res.text().catch(() => "");
           throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 250)}`);
         }
-        const json = await res.json() as any;
+        const json = (await res.json()) as any;
         rawAiResponse = json.candidates?.[0]?.content?.parts?.[0]?.text || "";
       } catch (e: any) {
         providerUsed += ` [FAILED: ${e?.message}]`;
@@ -570,11 +608,19 @@ export const debugAtsParser = createServerFn({ method: "POST" })
       const userMessage = qualityCheckPassed
         ? `RÉSUMÉ:\n${selectedText}\n\nJOB DESCRIPTION:\n${data.jobDescription}`
         : "";
-      userSnippet = userMessage ? userMessage.slice(0, 500) + "..." : "[File parts sent via callGateway]";
+      userSnippet = userMessage
+        ? userMessage.slice(0, 500) + "..."
+        : "[File parts sent via callGateway]";
       const userContent: ContentPart[] = qualityCheckPassed
         ? [{ type: "text", text: userMessage }]
-        : [...buildFilePart(data.resume, "RÉSUMÉ"), { type: "text", text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` }];
-      rawAiResponse = await callGateway([{ role: "system", content: system }, { role: "user", content: userContent }]);
+        : [
+            ...buildFilePart(data.resume, "RÉSUMÉ"),
+            { type: "text", text: `\n\nJOB DESCRIPTION:\n${data.jobDescription}` },
+          ];
+      rawAiResponse = await callGateway([
+        { role: "system", content: system },
+        { role: "user", content: userContent },
+      ]);
     }
 
     let parsedResult: AtsResult | null = null;
@@ -644,7 +690,8 @@ function extractSalaryFromJd(text: string): { min: number; max: number } | null 
   }
 
   // Range: "60.000 – 80.000 €" / "€60,000 to €80,000" / "60k - 80k"
-  const RANGE_RE = /(?:€\s*)?([\d.]+[kK]?)\s*(?:bis|–|—|-|to)\s*(?:€\s*)?([\d.,]+[kK]?)\s*(?:€|EUR|Euro|Brutto)?/g;
+  const RANGE_RE =
+    /(?:€\s*)?([\d.]+[kK]?)\s*(?:bis|–|—|-|to)\s*(?:€\s*)?([\d.,]+[kK]?)\s*(?:€|EUR|Euro|Brutto)?/g;
   let m: RegExpExecArray | null;
   while ((m = RANGE_RE.exec(t)) !== null) {
     const min = parseSalaryToken(m[1]);
@@ -653,7 +700,8 @@ function extractSalaryFromJd(text: string): { min: number; max: number } | null 
   }
 
   // Single value with direction: "bis zu 80.000 €" or "ab 60.000 EUR"
-  const SINGLE_RE = /(?:bis\s+zu|up\s+to|max(?:imal)?\.?)\s+(?:€\s*)?([\d.,]+[kK]?)\s*(?:€|EUR)?|(?:\bab\b|\bvon\b|from|starting(?:\s+(?:at|from))?)\s+(?:€\s*)?([\d.,]+[kK]?)\s*(?:€|EUR)?/i;
+  const SINGLE_RE =
+    /(?:bis\s+zu|up\s+to|max(?:imal)?\.?)\s+(?:€\s*)?([\d.,]+[kK]?)\s*(?:€|EUR)?|(?:\bab\b|\bvon\b|from|starting(?:\s+(?:at|from))?)\s+(?:€\s*)?([\d.,]+[kK]?)\s*(?:€|EUR)?/i;
   const sm = SINGLE_RE.exec(t);
   if (sm) {
     const raw = sm[1] ?? sm[2];
@@ -678,7 +726,9 @@ const BA_ENTGELT_KEY = "c4f0d292-9d0f-4763-87dd-d3f9e78fb006";
 async function searchBerufenet(keyword: string): Promise<{ name: string; kldb: string } | null> {
   try {
     const url = `https://rest.arbeitsagentur.de/infosysbub/bnet/pc/v1/berufe?suchwoerter=${encodeURIComponent(keyword)}&page=0`;
-    const res = await fetch(url, { headers: { "X-API-Key": BA_BNET_KEY, Accept: "application/json" } });
+    const res = await fetch(url, {
+      headers: { "X-API-Key": BA_BNET_KEY, Accept: "application/json" },
+    });
     if (!res.ok) return null;
     const json = (await res.json()) as Record<string, unknown>;
     const berufe = (json.berufe ?? []) as Record<string, unknown>[];
@@ -695,11 +745,16 @@ async function searchBerufenet(keyword: string): Promise<{ name: string; kldb: s
   }
 }
 
-async function fetchEntgelt(kldb: string, level: number): Promise<{ q1: number; median: number; q3: number } | null> {
+async function fetchEntgelt(
+  kldb: string,
+  level: number,
+): Promise<{ q1: number; median: number; q3: number } | null> {
   try {
     const l = Math.min(4, Math.max(1, level));
     const url = `https://rest.arbeitsagentur.de/infosysbub/entgeltatlas/pc/v1/entgelte/${kldb}?l=${l}&r=1&a=1&b=1&g=1`;
-    const res = await fetch(url, { headers: { "X-API-Key": BA_ENTGELT_KEY, Accept: "application/json" } });
+    const res = await fetch(url, {
+      headers: { "X-API-Key": BA_ENTGELT_KEY, Accept: "application/json" },
+    });
     if (!res.ok) return null;
     const json = (await res.json()) as Record<string, unknown>;
 
@@ -740,16 +795,21 @@ export type SalaryResult = {
   factors: string[];
   source: "jd" | "entgeltatlas" | "ai";
   entgeltatlas?: {
-    median: number;   // annual gross EUR
-    q1: number;       // annual gross EUR (25th percentile)
-    q3: number;       // annual gross EUR (75th percentile)
-    beruf: string;    // matched German profession name from BERUFENET
+    median: number; // annual gross EUR
+    q1: number; // annual gross EUR (25th percentile)
+    q3: number; // annual gross EUR (75th percentile)
+    beruf: string; // matched German profession name from BERUFENET
   };
 };
 
 export const estimateSalary = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => {
-    const v = (input ?? {}) as { title?: unknown; company?: unknown; jobDescription?: unknown; lang?: unknown };
+    const v = (input ?? {}) as {
+      title?: unknown;
+      company?: unknown;
+      jobDescription?: unknown;
+      lang?: unknown;
+    };
     if (typeof v.jobDescription !== "string" || v.jobDescription.trim().length < 30) {
       throw new Error("A job description (min 30 characters) is required.");
     }
@@ -761,7 +821,6 @@ export const estimateSalary = createServerFn({ method: "POST" })
     };
   })
   .handler(async ({ data }): Promise<SalaryResult> => {
-
     // ── Step 1: scan the JD text for an explicitly stated salary ──────────
     const jdSalary = extractSalaryFromJd(data.jobDescription);
     if (jdSalary) {
@@ -770,9 +829,10 @@ export const estimateSalary = createServerFn({ method: "POST" })
         currency: "EUR",
         period: "year",
         confidence: "high",
-        factors: data.lang === "DE"
-          ? ["Direkt in der Stellenbeschreibung angegeben"]
-          : ["Found directly in the job description"],
+        factors:
+          data.lang === "DE"
+            ? ["Direkt in der Stellenbeschreibung angegeben"]
+            : ["Found directly in the job description"],
         source: "jd",
       };
     }
@@ -791,7 +851,14 @@ export const estimateSalary = createServerFn({ method: "POST" })
 
     const userMessage = `Job Title: ${data.title || "Unknown"}\nCompany: ${data.company || "Unknown"}\n\nJob Description:\n${data.jobDescription.slice(0, 6000)}`;
 
-    type AiClass = { berufDE: string; anforderungsniveau: number; aiMin: number; aiMax: number; confidence: string; factors: string[] };
+    type AiClass = {
+      berufDE: string;
+      anforderungsniveau: number;
+      aiMin: number;
+      aiMax: number;
+      confidence: string;
+      factors: string[];
+    };
     let classification: AiClass | null = null;
 
     try {
@@ -803,16 +870,24 @@ export const estimateSalary = createServerFn({ method: "POST" })
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${mistralApiKey}` },
           body: JSON.stringify({
             model: "mistral-small-latest",
-            messages: [{ role: "system", content: system }, { role: "user", content: userMessage }],
+            messages: [
+              { role: "system", content: system },
+              { role: "user", content: userMessage },
+            ],
             response_format: { type: "json_object" },
           }),
         });
         if (res.ok) raw = ((await res.json()) as any).choices?.[0]?.message?.content ?? "";
       } else {
-        raw = await callGateway([{ role: "system", content: system }, { role: "user", content: userMessage }]);
+        raw = await callGateway([
+          { role: "system", content: system },
+          { role: "user", content: userMessage },
+        ]);
       }
       if (raw) classification = safeParse<AiClass>(raw);
-    } catch { /* fall through to AI-only fallback */ }
+    } catch {
+      /* fall through to AI-only fallback */
+    }
 
     // ── Step 3: BA Entgeltatlas lookup using the classified profession ─────
     let entgeltData: { q1: number; median: number; q3: number } | null = null;
@@ -828,7 +903,9 @@ export const estimateSalary = createServerFn({ method: "POST" })
 
     // ── Step 4: return Entgeltatlas result if available, else AI fallback ─
     const factors = (classification?.factors ?? []).slice(0, 4).map((f) => String(f).slice(0, 80));
-    const confidence = (["low", "medium", "high"] as const).includes(classification?.confidence as never)
+    const confidence = (["low", "medium", "high"] as const).includes(
+      classification?.confidence as never,
+    )
       ? (classification!.confidence as "low" | "medium" | "high")
       : "medium";
 
@@ -866,20 +943,39 @@ export const estimateSalary = createServerFn({ method: "POST" })
 
 export type CourseRec = {
   skill: string;
-  certName?: string;      // e.g. "Microsoft PL-300: Power BI Data Analyst"
-  searchQuery: string;    // optimised query for certification/exam-prep courses
-  platforms: string[];    // subset of the allowed-platforms list
+  certName?: string; // e.g. "Microsoft PL-300: Power BI Data Analyst"
+  searchQuery: string; // optimised query for certification/exam-prep courses
+  platforms: string[]; // subset of the allowed-platforms list
 };
 
 const ALLOWED_PLATFORMS = [
-  "Udemy", "Coursera", "LinkedIn Learning", "Pluralsight", "edX",
-  "DataCamp", "freeCodeCamp", "Codecademy", "Microsoft Learn",
-  "Google Cloud Training", "A Cloud Guru", "HubSpot Academy",
-  "Trailhead", "Google Skillshop", "SAP Learning Hub",
-  "MongoDB University", "Redis University", "TryHackMe",
-  "Hack The Box Academy", "Interaction Design Foundation",
-  "dbt Learn", "Kaggle", "Linux Foundation", "Scrum.org",
-  "Atlassian University", "Oracle University", "Adobe eLearning",
+  "Udemy",
+  "Coursera",
+  "LinkedIn Learning",
+  "Pluralsight",
+  "edX",
+  "DataCamp",
+  "freeCodeCamp",
+  "Codecademy",
+  "Microsoft Learn",
+  "Google Cloud Training",
+  "A Cloud Guru",
+  "HubSpot Academy",
+  "Trailhead",
+  "Google Skillshop",
+  "SAP Learning Hub",
+  "MongoDB University",
+  "Redis University",
+  "TryHackMe",
+  "Hack The Box Academy",
+  "Interaction Design Foundation",
+  "dbt Learn",
+  "Kaggle",
+  "Linux Foundation",
+  "Scrum.org",
+  "Atlassian University",
+  "Oracle University",
+  "Adobe eLearning",
 ].join(", ");
 
 export const suggestCourses = createServerFn({ method: "POST" })
@@ -894,7 +990,7 @@ export const suggestCourses = createServerFn({ method: "POST" })
     const system =
       "You are an expert career advisor and learning coach specialising in professional certifications and online courses. " +
       "Given a list of missing skills from a resume ATS analysis, for each skill you MUST return: " +
-      "(1) certName – the single most relevant industry certification including its exam code, e.g. \"Microsoft PL-300: Power BI Data Analyst\", or omit if none exists; " +
+      '(1) certName – the single most relevant industry certification including its exam code, e.g. "Microsoft PL-300: Power BI Data Analyst", or omit if none exists; ' +
       "(2) searchQuery – a precise search query optimised for finding certification exam-prep or training courses on Udemy (include the exam code when a cert exists); " +
       "(3) platforms – an array of 3–5 platform names from the allowed list that are MOST relevant for learning this skill. " +
       `Allowed platforms: ${ALLOWED_PLATFORMS}. ` +
@@ -948,7 +1044,7 @@ export const suggestCourses = createServerFn({ method: "POST" })
 // 3) Cover-letter optimization
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type CoverLetterResult = { 
+export type CoverLetterResult = {
   letter: string;
   candidateName?: string;
   candidateEmail?: string;
@@ -991,14 +1087,10 @@ export const generateCoverLetter = createServerFn({ method: "POST" })
     const subjectLabel = isDE ? "Betreff:" : "Subject:";
 
     const modeGuide: Record<"din" | "modern" | "match" | "story", string> = {
-      din:
-        `Formal DIN 5008-style tone. Start directly with the '${subjectLabel}' line, then '${greeting}', then 3-4 body paragraphs, then '${closing}'.`,
-      modern:
-        `Modern, warm tone. Start directly with '${greeting}', then short paragraphs and a bullet list of 3 strongest achievements, then '${closing}'.`,
-      match:
-        `Pure ATS-optimization mode: mirror keywords from the job description naturally in 3 short paragraphs. Open with '${greeting}' and close with '${closing}'.`,
-      story:
-        `Narrative storytelling tone. Start directly with an engaging hook or personal anecdote related to the job, followed by '${greeting}', then weave the candidate's achievements into a compelling narrative flow without rigid structures, closing with '${closing}'.`,
+      din: `Formal DIN 5008-style tone. Start directly with the '${subjectLabel}' line, then '${greeting}', then 3-4 body paragraphs, then '${closing}'.`,
+      modern: `Modern, warm tone. Start directly with '${greeting}', then short paragraphs and a bullet list of 3 strongest achievements, then '${closing}'.`,
+      match: `Pure ATS-optimization mode: mirror keywords from the job description naturally in 3 short paragraphs. Open with '${greeting}' and close with '${closing}'.`,
+      story: `Narrative storytelling tone. Start directly with an engaging hook or personal anecdote related to the job, followed by '${greeting}', then weave the candidate's achievements into a compelling narrative flow without rigid structures, closing with '${closing}'.`,
     };
 
     const system =
@@ -1034,14 +1126,20 @@ export const generateCoverLetter = createServerFn({ method: "POST" })
         text = decodeBase64Text(data.resume.data);
       }
       if (text.trim().length > 20) {
-        userParts.push({ type: "text", text: `\n\nCANDIDATE RÉSUMÉ (background evidence only):\n${text}` });
+        userParts.push({
+          type: "text",
+          text: `\n\nCANDIDATE RÉSUMÉ (background evidence only):\n${text}`,
+        });
       } else {
-        userParts.push(...buildFilePart(data.resume, "\n\nCANDIDATE RÉSUMÉ (background evidence only)"));
+        userParts.push(
+          ...buildFilePart(data.resume, "\n\nCANDIDATE RÉSUMÉ (background evidence only)"),
+        );
       }
     }
 
     if (data.coverLetter) {
-      const isPdf = data.coverLetter.mimeType === "application/pdf" || /\.pdf$/i.test(data.coverLetter.name);
+      const isPdf =
+        data.coverLetter.mimeType === "application/pdf" || /\.pdf$/i.test(data.coverLetter.name);
       let text = "";
       if (isPdf) {
         text = await extractTextFromPdf(data.coverLetter.data);
@@ -1049,13 +1147,25 @@ export const generateCoverLetter = createServerFn({ method: "POST" })
         text = decodeBase64Text(data.coverLetter.data);
       }
       if (text.trim().length > 20) {
-        userParts.push({ type: "text", text: `\n\nEXISTING COVER LETTER — READ THIS CAREFULLY AND PRESERVE ITS VOICE & SPECIFIC CONTENT:\n${text}` });
+        userParts.push({
+          type: "text",
+          text: `\n\nEXISTING COVER LETTER — READ THIS CAREFULLY AND PRESERVE ITS VOICE & SPECIFIC CONTENT:\n${text}`,
+        });
       } else {
-        userParts.push(...buildFilePart(data.coverLetter, "\n\nEXISTING COVER LETTER — READ THIS CAREFULLY AND PRESERVE ITS VOICE & SPECIFIC CONTENT"));
+        userParts.push(
+          ...buildFilePart(
+            data.coverLetter,
+            "\n\nEXISTING COVER LETTER — READ THIS CAREFULLY AND PRESERVE ITS VOICE & SPECIFIC CONTENT",
+          ),
+        );
       }
     }
 
-    if (data.refine) userParts.push({ type: "text", text: `\n\nADDITIONAL REFINEMENT INSTRUCTIONS:\n${data.refine}` });
+    if (data.refine)
+      userParts.push({
+        type: "text",
+        text: `\n\nADDITIONAL REFINEMENT INSTRUCTIONS:\n${data.refine}`,
+      });
 
     const raw = await callGateway([
       { role: "system", content: system },
@@ -1064,10 +1174,10 @@ export const generateCoverLetter = createServerFn({ method: "POST" })
     const parsed = safeParse<CoverLetterResult>(raw);
     // Safety net: strip em-dashes / en-dashes that the model may still emit despite the system rule.
     const cleaned = String(parsed.letter ?? "")
-      .replace(/\s*[—–]\s*/g, ", ")  // " — " → ", "
-      .replace(/,\s*,/g, ",")         // collapse accidental double commas
+      .replace(/\s*[—–]\s*/g, ", ") // " — " → ", "
+      .replace(/,\s*,/g, ",") // collapse accidental double commas
       .slice(0, 8000);
-    return { 
+    return {
       letter: cleaned,
       candidateName: parsed.candidateName,
       candidateEmail: parsed.candidateEmail,
@@ -1120,41 +1230,94 @@ function ensureDomPolyfills() {
   if (typeof globalThis === "undefined") return;
   if (typeof (globalThis as any).DOMMatrix === "undefined") {
     (globalThis as any).DOMMatrix = class DOMMatrix {
-      a = 1; b = 0; c = 0; d = 1; e = 0; f = 0;
-      m11 = 1; m12 = 0; m13 = 0; m14 = 0;
-      m21 = 0; m22 = 1; m23 = 0; m24 = 0;
-      m31 = 0; m32 = 0; m33 = 1; m34 = 0;
-      m41 = 0; m42 = 0; m43 = 0; m44 = 1;
-      is2D = true; isIdentity = true;
+      a = 1;
+      b = 0;
+      c = 0;
+      d = 1;
+      e = 0;
+      f = 0;
+      m11 = 1;
+      m12 = 0;
+      m13 = 0;
+      m14 = 0;
+      m21 = 0;
+      m22 = 1;
+      m23 = 0;
+      m24 = 0;
+      m31 = 0;
+      m32 = 0;
+      m33 = 1;
+      m34 = 0;
+      m41 = 0;
+      m42 = 0;
+      m43 = 0;
+      m44 = 1;
+      is2D = true;
+      isIdentity = true;
       constructor(init?: any) {
         if (Array.isArray(init) && init.length >= 6) {
-          this.a = this.m11 = init[0]; this.b = this.m12 = init[1];
-          this.c = this.m21 = init[2]; this.d = this.m22 = init[3];
-          this.e = this.m41 = init[4]; this.f = this.m42 = init[5];
+          this.a = this.m11 = init[0];
+          this.b = this.m12 = init[1];
+          this.c = this.m21 = init[2];
+          this.d = this.m22 = init[3];
+          this.e = this.m41 = init[4];
+          this.f = this.m42 = init[5];
           this.isIdentity = false;
         }
       }
-      multiply() { return new (globalThis as any).DOMMatrix(); }
-      translate() { return new (globalThis as any).DOMMatrix(); }
-      scale() { return new (globalThis as any).DOMMatrix(); }
-      rotate() { return new (globalThis as any).DOMMatrix(); }
-      inverse() { return new (globalThis as any).DOMMatrix(); }
-      transformPoint(p: any) { return p || { x: 0, y: 0, z: 0, w: 1 }; }
-      toFloat64Array() { return new Float64Array(16); }
-      static fromMatrix() { return new (globalThis as any).DOMMatrix(); }
-      static fromFloat64Array() { return new (globalThis as any).DOMMatrix(); }
+      multiply() {
+        return new (globalThis as any).DOMMatrix();
+      }
+      translate() {
+        return new (globalThis as any).DOMMatrix();
+      }
+      scale() {
+        return new (globalThis as any).DOMMatrix();
+      }
+      rotate() {
+        return new (globalThis as any).DOMMatrix();
+      }
+      inverse() {
+        return new (globalThis as any).DOMMatrix();
+      }
+      transformPoint(p: any) {
+        return p || { x: 0, y: 0, z: 0, w: 1 };
+      }
+      toFloat64Array() {
+        return new Float64Array(16);
+      }
+      static fromMatrix() {
+        return new (globalThis as any).DOMMatrix();
+      }
+      static fromFloat64Array() {
+        return new (globalThis as any).DOMMatrix();
+      }
     };
   }
   if (typeof (globalThis as any).Path2D === "undefined") {
     (globalThis as any).Path2D = class Path2D {
-      addPath() {} closePath() {} moveTo() {} lineTo() {}
-      bezierCurveTo() {} quadraticCurveTo() {} arc() {} arcTo() {} ellipse() {} rect() {}
+      addPath() {}
+      closePath() {}
+      moveTo() {}
+      lineTo() {}
+      bezierCurveTo() {}
+      quadraticCurveTo() {}
+      arc() {}
+      arcTo() {}
+      ellipse() {}
+      rect() {}
     };
   }
   if (typeof (globalThis as any).ImageData === "undefined") {
     (globalThis as any).ImageData = class ImageData {
-      data: Uint8ClampedArray; width: number; height: number;
-      constructor(w: number, h: number) { this.width = w; this.height = h; this.data = new Uint8ClampedArray(w * h * 4); }
+      data: Uint8ClampedArray;
+      width: number;
+      height: number;
+      constructor(w: number, h: number) {
+        this.width = w;
+        this.height = h;
+        this.data = new Uint8ClampedArray(w * h * 4);
+      }
     };
   }
 }
@@ -1163,13 +1326,16 @@ function cleanPdfMetadata(raw: string): string {
   return raw
     .replace(/%PDF-[0-9.]+/g, " ")
     .replace(/\/([A-Z][a-zA-Z0-9]+)\b/g, " ")
-    .replace(/\b(obj|endobj|stream|endstream|xref|trailer|startxref|Catalog|Pages|Metadata|StructTreeRoot|MarkInfo|ViewerPreferences|Outlines|OutputIntents|CreationDate|ModDate|Keywords|Author|Producer|Creator|Length|Filter|FlateDecode)\b/gi, " ")
+    .replace(
+      /\b(obj|endobj|stream|endstream|xref|trailer|startxref|Catalog|Pages|Metadata|StructTreeRoot|MarkInfo|ViewerPreferences|Outlines|OutputIntents|CreationDate|ModDate|Keywords|Author|Producer|Creator|Length|Filter|FlateDecode)\b/gi,
+      " ",
+    )
     .replace(/\b[0-9]+\s+[0-9]+\s+R\b/g, " ")
     .replace(/<[?][^>]*[?]>/g, " ")
     .replace(/<[a-zA-Z:][^>]*>/g, " ")
     .replace(/<\/[a-zA-Z:]+>/g, " ")
     .replace(/\(D:[0-9T+':]+\)/g, " ")
-    .replace(/\([A-Za-z0-9,]+\)/g, (m) => m.length > 30 ? " " : m)
+    .replace(/\([A-Za-z0-9,]+\)/g, (m) => (m.length > 30 ? " " : m))
     .replace(/\s+/g, " ")
     .trim();
 }
@@ -1183,11 +1349,17 @@ function isQualityText(text: string): boolean {
   const words = text.split(/\s+/);
   if (words.length < 10) return false;
   // Check ratio of real words (3+ alphabetic chars) vs noise tokens
-  const realWords = words.filter((w) => /^[a-zA-ZäöüÄÖÜßéèêàâôûîïçñ\-']+$/.test(w) && w.length >= 3);
+  const realWords = words.filter(
+    (w) => /^[a-zA-ZäöüÄÖÜßéèêàâôûîïçñ\-']+$/.test(w) && w.length >= 3,
+  );
   const ratio = realWords.length / words.length;
   if (ratio < 0.25) return false;
   // Reject if dominated by PDF structural tokens
-  const pdfNoise = (text.match(/\b(obj|endobj|stream|endstream|xref|Catalog|StructTreeRoot|MarkInfo|FlateDecode|pdfjs|xpacket)\b/gi) || []).length;
+  const pdfNoise = (
+    text.match(
+      /\b(obj|endobj|stream|endstream|xref|Catalog|StructTreeRoot|MarkInfo|FlateDecode|pdfjs|xpacket)\b/gi,
+    ) || []
+  ).length;
   if (pdfNoise > 5) return false;
   // Reject if dominated by XML tags
   const xmlTags = (text.match(/<[a-zA-Z][^>]*>/g) || []).length;
@@ -1232,7 +1404,12 @@ export async function extractTextFromPdf(dataBase64: string): Promise<string> {
     const raw = buffer.toString("binary");
     const matches = raw.match(/\(([^()\\]|\\[\s\S])*\)\s*T[jJ]/g) || [];
     const extracted = matches
-      .map((m) => m.replace(/^\(/, "").replace(/\)\s*T[jJ]$/, "").replace(/\\([()])/g, "$1"))
+      .map((m) =>
+        m
+          .replace(/^\(/, "")
+          .replace(/\)\s*T[jJ]$/, "")
+          .replace(/\\([()])/g, "$1"),
+      )
       .filter((s) => s.trim().length > 1)
       .join(" ");
     const cleaned = cleanPdfMetadata(extracted);
@@ -1278,7 +1455,10 @@ export const translateCv = createServerFn({ method: "POST" })
         rawText = decodeBase64Text(data.file.data);
       }
     } catch (e) {
-      console.warn("PDF extraction failed in translateCv, falling back to callGateway native file upload:", e);
+      console.warn(
+        "PDF extraction failed in translateCv, falling back to callGateway native file upload:",
+        e,
+      );
     }
 
     const isDE = data.targetLang === "DE";
@@ -1353,7 +1533,10 @@ export const translateCv = createServerFn({ method: "POST" })
             model: "mistral-small-latest",
             messages: [
               { role: "system", content: system },
-              { role: "user", content: `Here is the raw CV text to translate/adapt:\n\n${rawText}` }
+              {
+                role: "user",
+                content: `Here is the raw CV text to translate/adapt:\n\n${rawText}`,
+              },
             ],
             response_format: { type: "json_object" },
           }),
@@ -1364,7 +1547,7 @@ export const translateCv = createServerFn({ method: "POST" })
           throw new Error(`Mistral API ${res.status}: ${text.slice(0, 250)}`);
         }
 
-        const json = await res.json() as any;
+        const json = (await res.json()) as any;
         rawResponse = json.choices?.[0]?.message?.content || "";
       } catch (e) {
         console.error("Mistral CV translate error, falling back to callGateway:", e);

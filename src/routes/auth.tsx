@@ -6,20 +6,37 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Sparkles, ShieldCheck, Trophy, ArrowLeft, Eye, EyeOff, Mail, Lock, User, CheckCircle2, Star, TrendingUp, FileText } from "lucide-react";
+import {
+  Loader2,
+  Sparkles,
+  ShieldCheck,
+  Trophy,
+  ArrowLeft,
+  Eye,
+  EyeOff,
+  Mail,
+  Lock,
+  User,
+  CheckCircle2,
+  Star,
+  TrendingUp,
+  FileText,
+} from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
+import { generateMeta } from "@/lib/seo";
 import { Logo } from "@/components/Logo";
 import { LangSwitcher } from "@/components/LangSwitcher";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
-  head: () => ({
-    meta: [
-      { title: "frankeApply - Sign in / Register" },
-      { name: "description", content: "Sign in or create your frankeApply account." },
-    ],
-  }),
+  head: () =>
+    generateMeta({
+      title: "frankeApply – Sign in / Register",
+      description: "Sign in or create your frankeApply account.",
+      url: "https://frankeapply.com/auth",
+      image: "https://frankeapply.com/og-image.png",
+    }),
   component: AuthPage,
 });
 
@@ -30,7 +47,13 @@ function AuthPage() {
   const [tab, setTab] = useState<"signup" | "login">("signup");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [form, setForm] = useState({ name: "", email: "", password: "", confirm: "", terms: false });
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    confirm: "",
+    terms: false,
+  });
   const [refCode, setRefCode] = useState("");
 
   useEffect(() => {
@@ -59,7 +82,11 @@ function AuthPage() {
         return;
       }
       if (!form.terms) {
-        toast.error(lang === "DE" ? "Bitte akzeptieren Sie die Nutzungsbedingungen" : "Please accept the terms to continue");
+        toast.error(
+          lang === "DE"
+            ? "Bitte akzeptieren Sie die Nutzungsbedingungen"
+            : "Please accept the terms to continue",
+        );
         return;
       }
     }
@@ -71,7 +98,11 @@ function AuthPage() {
         navigate({ to: "/" });
       } else {
         await signup(form.email, form.password, form.name, refCode);
-        toast.success(lang === "DE" ? "Konto erstellt! Bitte überprüfen Sie Ihre E-Mails zur Bestätigung." : "Account created! Check your email to confirm before logging in.");
+        toast.success(
+          lang === "DE"
+            ? "Konto erstellt! Bitte überprüfen Sie Ihre E-Mails zur Bestätigung."
+            : "Account created! Check your email to confirm before logging in.",
+        );
         setTab("login");
         setForm((f) => ({ ...f, password: "", confirm: "" }));
       }
@@ -92,7 +123,10 @@ function AuthPage() {
 
         {/* Top Header Navigation */}
         <div className="relative z-10 flex items-center justify-between">
-          <Link to="/" className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-all hover:bg-white/20 hover:scale-105 shadow-sm">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-1.5 text-xs font-semibold text-white backdrop-blur-md transition-all hover:bg-white/20 hover:scale-105 shadow-sm"
+          >
             <ArrowLeft className="h-3.5 w-3.5" />
             {lang === "DE" ? "Zurück zur Startseite" : "Back to Website"}
           </Link>
@@ -120,11 +154,19 @@ function AuthPage() {
                   <Trophy className="h-3.5 w-3.5" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-white">{lang === "DE" ? "ATS Match Engine" : "Live ATS Keyword Scoring"}</p>
-                  <p className="text-[10px] text-white/80">{lang === "DE" ? "Automatische Optimierung für Personal-Filter" : "Instant keyword matching & skill gap detection"}</p>
+                  <p className="text-xs font-bold text-white">
+                    {lang === "DE" ? "ATS Match Engine" : "Live ATS Keyword Scoring"}
+                  </p>
+                  <p className="text-[10px] text-white/80">
+                    {lang === "DE"
+                      ? "Automatische Optimierung für Personal-Filter"
+                      : "Instant keyword matching & skill gap detection"}
+                  </p>
                 </div>
               </div>
-              <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white border border-white/30 whitespace-nowrap">94% Match</span>
+              <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white border border-white/30 whitespace-nowrap">
+                94% Match
+              </span>
             </div>
 
             {/* Widget 2: DIN 5008 */}
@@ -134,11 +176,19 @@ function AuthPage() {
                   <FileText className="h-3.5 w-3.5" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-white">{lang === "DE" ? "DIN 5008 Standard" : "DIN 5008 Standard Layouts"}</p>
-                  <p className="text-[10px] text-white/80">{lang === "DE" ? "Formelle Ränder, Empfängerfeld & Betreff" : "Official German commercial letter formatting"}</p>
+                  <p className="text-xs font-bold text-white">
+                    {lang === "DE" ? "DIN 5008 Standard" : "DIN 5008 Standard Layouts"}
+                  </p>
+                  <p className="text-[10px] text-white/80">
+                    {lang === "DE"
+                      ? "Formelle Ränder, Empfängerfeld & Betreff"
+                      : "Official German commercial letter formatting"}
+                  </p>
                 </div>
               </div>
-              <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white border border-white/30 whitespace-nowrap">Verified</span>
+              <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white border border-white/30 whitespace-nowrap">
+                Verified
+              </span>
             </div>
 
             {/* Widget 3: Salary Signals */}
@@ -148,11 +198,19 @@ function AuthPage() {
                   <TrendingUp className="h-3.5 w-3.5" />
                 </div>
                 <div>
-                  <p className="text-xs font-bold text-white">{lang === "DE" ? "Arbeitsmarkt Gehaltsdaten" : "Real-Time Salary Insights"}</p>
-                  <p className="text-[10px] text-white/80">{lang === "DE" ? "Entgeltatlas-Signale für Verhandlungen" : "Official Entgeltatlas labor benchmarks"}</p>
+                  <p className="text-xs font-bold text-white">
+                    {lang === "DE" ? "Arbeitsmarkt Gehaltsdaten" : "Real-Time Salary Insights"}
+                  </p>
+                  <p className="text-[10px] text-white/80">
+                    {lang === "DE"
+                      ? "Entgeltatlas-Signale für Verhandlungen"
+                      : "Official Entgeltatlas labor benchmarks"}
+                  </p>
                 </div>
               </div>
-              <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white border border-white/30 whitespace-nowrap">Median based</span>
+              <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white border border-white/30 whitespace-nowrap">
+                Median based
+              </span>
             </div>
           </div>
         </div>
@@ -181,7 +239,10 @@ function AuthPage() {
         {/* Top Header Navbar */}
         <div className="flex items-center justify-between p-4 sm:p-5 border-b border-border/50 bg-card/80 backdrop-blur-md shrink-0">
           <div className="flex items-center gap-3">
-            <Link to="/" className="lg:hidden flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground mr-2">
+            <Link
+              to="/"
+              className="lg:hidden flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground mr-2"
+            >
               <ArrowLeft className="h-3.5 w-3.5" />
               {lang === "DE" ? "Startseite" : "Home"}
             </Link>
@@ -196,23 +257,41 @@ function AuthPage() {
             <div className="text-center space-y-1.5">
               <h2 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">
                 {tab === "signup"
-                  ? (lang === "DE" ? "Erstellen Sie Ihr Konto" : "Get Started Free")
-                  : (lang === "DE" ? "Willkommen zurück" : "Welcome Back")}
+                  ? lang === "DE"
+                    ? "Erstellen Sie Ihr Konto"
+                    : "Get Started Free"
+                  : lang === "DE"
+                    ? "Willkommen zurück"
+                    : "Welcome Back"}
               </h2>
               <p className="text-xs sm:text-sm md:text-base text-muted-foreground whitespace-nowrap w-full text-center tracking-tight">
                 {tab === "signup"
-                  ? (lang === "DE" ? "Optimieren Sie Ihre Bewerbungen für den deutschen Arbeitsmarkt." : "Optimize your application for the German job market.")
-                  : (lang === "DE" ? "Melden Sie sich an, um auf Ihre Werkstatt und Bewerbungen zuzugreifen." : "Sign in to manage your applications and career workstation.")}
+                  ? lang === "DE"
+                    ? "Optimieren Sie Ihre Bewerbungen für den deutschen Arbeitsmarkt."
+                    : "Optimize your application for the German job market."
+                  : lang === "DE"
+                    ? "Melden Sie sich an, um auf Ihre Werkstatt und Bewerbungen zuzugreifen."
+                    : "Sign in to manage your applications and career workstation."}
               </p>
             </div>
 
             {/* Auth Tab Controls */}
-            <Tabs value={tab} onValueChange={(v) => setTab(v as "signup" | "login")} className="w-full">
+            <Tabs
+              value={tab}
+              onValueChange={(v) => setTab(v as "signup" | "login")}
+              className="w-full"
+            >
               <TabsList className="grid w-full grid-cols-2 p-1 bg-muted/60 rounded-xl border border-border/40">
-                <TabsTrigger value="signup" className="rounded-lg py-1.5 text-xs sm:text-sm font-bold transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+                <TabsTrigger
+                  value="signup"
+                  className="rounded-lg py-1.5 text-xs sm:text-sm font-bold transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+                >
                   {t("auth.tab.signup")}
                 </TabsTrigger>
-                <TabsTrigger value="login" className="rounded-lg py-1.5 text-xs sm:text-sm font-bold transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm">
+                <TabsTrigger
+                  value="login"
+                  className="rounded-lg py-1.5 text-xs sm:text-sm font-bold transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm"
+                >
                   {t("auth.tab.login")}
                 </TabsTrigger>
               </TabsList>
@@ -221,7 +300,9 @@ function AuthPage() {
               <TabsContent value="signup" className="mt-4 animate-in fade-in duration-200">
                 <form onSubmit={submit} className="space-y-3">
                   <div className="space-y-1">
-                    <Label className="text-xs sm:text-sm font-semibold text-foreground">{t("auth.fullname")}</Label>
+                    <Label className="text-xs sm:text-sm font-semibold text-foreground">
+                      {t("auth.fullname")}
+                    </Label>
                     <div className="relative">
                       <User className="absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" />
                       <Input
@@ -234,7 +315,9 @@ function AuthPage() {
                   </div>
 
                   <div className="space-y-1">
-                    <Label className="text-xs sm:text-sm font-semibold text-foreground">{t("auth.email")}</Label>
+                    <Label className="text-xs sm:text-sm font-semibold text-foreground">
+                      {t("auth.email")}
+                    </Label>
                     <div className="relative">
                       <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" />
                       <Input
@@ -250,7 +333,9 @@ function AuthPage() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     <div className="space-y-1">
-                      <Label className="text-xs sm:text-sm font-semibold text-foreground">{t("auth.password")}</Label>
+                      <Label className="text-xs sm:text-sm font-semibold text-foreground">
+                        {t("auth.password")}
+                      </Label>
                       <div className="relative">
                         <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" />
                         <Input
@@ -265,13 +350,19 @@ function AuthPage() {
                           onClick={() => setShowPassword(!showPassword)}
                           className="absolute right-3 top-3.5 text-muted-foreground hover:text-foreground transition-colors"
                         >
-                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                          {showPassword ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
                         </button>
                       </div>
                     </div>
 
                     <div className="space-y-1">
-                      <Label className="text-xs sm:text-sm font-semibold text-foreground">{t("auth.confirm")}</Label>
+                      <Label className="text-xs sm:text-sm font-semibold text-foreground">
+                        {t("auth.confirm")}
+                      </Label>
                       <div className="relative">
                         <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" />
                         <Input
@@ -292,21 +383,44 @@ function AuthPage() {
                       onCheckedChange={(v) => setForm({ ...form, terms: Boolean(v) })}
                       className="mt-0.5"
                     />
-                    <Label htmlFor="terms" className="text-xs leading-relaxed text-muted-foreground font-normal cursor-pointer">
+                    <Label
+                      htmlFor="terms"
+                      className="text-xs leading-relaxed text-muted-foreground font-normal cursor-pointer"
+                    >
                       {t("auth.terms")}{" "}
-                      <Link to="/terms" target="_blank" className="text-primary hover:underline font-semibold">Terms</Link>
+                      <Link
+                        to="/terms"
+                        target="_blank"
+                        className="text-primary hover:underline font-semibold"
+                      >
+                        Terms
+                      </Link>
                       {" & "}
-                      <Link to="/privacy" target="_blank" className="text-primary hover:underline font-semibold">Privacy</Link>
+                      <Link
+                        to="/privacy"
+                        target="_blank"
+                        className="text-primary hover:underline font-semibold"
+                      >
+                        Privacy
+                      </Link>
                     </Label>
                   </div>
 
-                  <Button type="submit" disabled={loading} className="w-full h-11 bg-primary text-primary-foreground hover:bg-primary-hover shadow-md font-bold text-sm sm:text-base transition-all hover:scale-[1.01]">
+                  <Button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full h-11 bg-primary text-primary-foreground hover:bg-primary-hover shadow-md font-bold text-sm sm:text-base transition-all hover:scale-[1.01]"
+                  >
                     {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t("auth.signup")}
                   </Button>
 
                   <Divider text={t("auth.or")} />
 
-                  <GoogleButton onClick={handleGoogle} disabled={loading} label={t("auth.google")} />
+                  <GoogleButton
+                    onClick={handleGoogle}
+                    disabled={loading}
+                    label={t("auth.google")}
+                  />
                 </form>
               </TabsContent>
 
@@ -314,7 +428,9 @@ function AuthPage() {
               <TabsContent value="login" className="mt-4 animate-in fade-in duration-200">
                 <form onSubmit={submit} className="space-y-3.5">
                   <div className="space-y-1">
-                    <Label className="text-xs sm:text-sm font-semibold text-foreground">{t("auth.email")}</Label>
+                    <Label className="text-xs sm:text-sm font-semibold text-foreground">
+                      {t("auth.email")}
+                    </Label>
                     <div className="relative">
                       <Mail className="absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" />
                       <Input
@@ -330,7 +446,9 @@ function AuthPage() {
 
                   <div className="space-y-1">
                     <div className="flex items-center justify-between">
-                      <Label className="text-xs sm:text-sm font-semibold text-foreground">{t("auth.password")}</Label>
+                      <Label className="text-xs sm:text-sm font-semibold text-foreground">
+                        {t("auth.password")}
+                      </Label>
                     </div>
                     <div className="relative">
                       <Lock className="absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" />
@@ -346,18 +464,30 @@ function AuthPage() {
                         onClick={() => setShowPassword(!showPassword)}
                         className="absolute right-3 top-3.5 text-muted-foreground hover:text-foreground transition-colors"
                       >
-                        {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        {showPassword ? (
+                          <EyeOff className="h-4 w-4" />
+                        ) : (
+                          <Eye className="h-4 w-4" />
+                        )}
                       </button>
                     </div>
                   </div>
 
-                  <Button type="submit" disabled={loading} className="w-full h-11 bg-primary text-primary-foreground hover:bg-primary-hover shadow-md font-bold text-sm sm:text-base transition-all hover:scale-[1.01]">
+                  <Button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full h-11 bg-primary text-primary-foreground hover:bg-primary-hover shadow-md font-bold text-sm sm:text-base transition-all hover:scale-[1.01]"
+                  >
                     {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t("auth.login")}
                   </Button>
 
                   <Divider text={t("auth.or")} />
 
-                  <GoogleButton onClick={handleGoogle} disabled={loading} label={t("auth.google")} />
+                  <GoogleButton
+                    onClick={handleGoogle}
+                    disabled={loading}
+                    label={t("auth.google")}
+                  />
                 </form>
               </TabsContent>
             </Tabs>
@@ -366,9 +496,13 @@ function AuthPage() {
 
         {/* Trust Footer Bar */}
         <div className="p-3 text-center border-t border-border/50 bg-card/80 text-xs text-muted-foreground flex flex-wrap items-center justify-center gap-2.5 font-medium shrink-0">
-          <span className="flex items-center gap-1"><ShieldCheck className="h-3.5 w-3.5 text-emerald-500" /> 256-bit SSL Encrypted</span>
+          <span className="flex items-center gap-1">
+            <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" /> 256-bit SSL Encrypted
+          </span>
           <span className="hidden sm:inline">•</span>
-          <span className="flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5 text-blue-500" /> GDPR Compliant (EU Hosted)</span>
+          <span className="flex items-center gap-1">
+            <CheckCircle2 className="h-3.5 w-3.5 text-blue-500" /> GDPR Compliant (EU Hosted)
+          </span>
         </div>
       </div>
     </div>
@@ -378,20 +512,50 @@ function AuthPage() {
 function Divider({ text }: { text: string }) {
   return (
     <div className="relative my-4 text-center">
-      <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-border/60" /></div>
-      <span className="relative bg-card px-3 text-xs sm:text-sm font-bold uppercase tracking-wider text-muted-foreground">{text}</span>
+      <div className="absolute inset-0 flex items-center">
+        <div className="w-full border-t border-border/60" />
+      </div>
+      <span className="relative bg-card px-3 text-xs sm:text-sm font-bold uppercase tracking-wider text-muted-foreground">
+        {text}
+      </span>
     </div>
   );
 }
 
-function GoogleButton({ onClick, disabled, label }: { onClick: () => void; disabled: boolean; label: string }) {
+function GoogleButton({
+  onClick,
+  disabled,
+  label,
+}: {
+  onClick: () => void;
+  disabled: boolean;
+  label: string;
+}) {
   return (
-    <Button type="button" variant="outline" onClick={onClick} disabled={disabled} className="w-full h-11 gap-2.5 text-xs sm:text-sm font-semibold border-border/80 bg-background hover:bg-accent hover:text-accent-foreground shadow-xs transition-all hover:scale-[1.01]">
+    <Button
+      type="button"
+      variant="outline"
+      onClick={onClick}
+      disabled={disabled}
+      className="w-full h-11 gap-2.5 text-xs sm:text-sm font-semibold border-border/80 bg-background hover:bg-accent hover:text-accent-foreground shadow-xs transition-all hover:scale-[1.01]"
+    >
       <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24">
-        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
-        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.99.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
-        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" />
-        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z" />
+        <path
+          fill="#4285F4"
+          d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+        />
+        <path
+          fill="#34A853"
+          d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.99.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+        />
+        <path
+          fill="#FBBC05"
+          d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"
+        />
+        <path
+          fill="#EA4335"
+          d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38z"
+        />
       </svg>
       {label}
     </Button>

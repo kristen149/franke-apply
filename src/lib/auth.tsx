@@ -32,7 +32,9 @@ function mapUser(su: SupabaseUser, dbProfile?: { full_name?: string } | null): U
     (meta.name as string | undefined) ||
     email.split("@")[0];
   const plan: "free" | "premium" =
-    email === ADMIN_EMAIL || email === "nguyenmy080863@gmail.com" || meta.plan === "premium" ? "premium" : "free";
+    email === ADMIN_EMAIL || email === "nguyenmy080863@gmail.com" || meta.plan === "premium"
+      ? "premium"
+      : "free";
   return {
     id: su.id,
     email,
@@ -56,13 +58,13 @@ const Ctx = createContext<{
 }>({
   user: null,
   ready: false,
-  login: async () => { },
-  signup: async () => { },
-  loginWithGoogle: async () => { },
-  logout: async () => { },
-  upgrade: async () => { },
-  updateProfile: async () => { },
-  deleteAccount: async () => { },
+  login: async () => {},
+  signup: async () => {},
+  loginWithGoogle: async () => {},
+  logout: async () => {},
+  upgrade: async () => {},
+  updateProfile: async () => {},
+  deleteAccount: async () => {},
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -71,7 +73,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loadUser = async (su: SupabaseUser) => {
     try {
-      const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", su.id).maybeSingle();
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name")
+        .eq("id", su.id)
+        .maybeSingle();
       setUser(mapUser(su, profile));
     } catch {
       setUser(mapUser(su));
@@ -84,7 +90,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setReady(true);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") {
         setUser(null);
       } else {
@@ -138,11 +146,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
                     const listRaw = localStorage.getItem(`fa.ref_list.${uid}`);
                     let list = [];
-                    try { list = listRaw ? JSON.parse(listRaw) : []; } catch {}
+                    try {
+                      list = listRaw ? JSON.parse(listRaw) : [];
+                    } catch {}
                     list.unshift({
                       id: data.user.id,
                       friendName: name || email.split("@")[0],
-                      emailMasked: email.replace(/(.{2})(.*)(?=@)/, (_m, p1, p2) => p1 + "*".repeat(p2.length)),
+                      emailMasked: email.replace(
+                        /(.{2})(.*)(?=@)/,
+                        (_m, p1, p2) => p1 + "*".repeat(p2.length),
+                      ),
                       status: "Joined",
                       date: new Date().toLocaleDateString(),
                     });
@@ -182,7 +195,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           }
           const prevMeta = current.user.user_metadata ?? {};
           const newProfile = { ...(prevMeta.profile ?? {}), ...(patch.profile ?? {}) };
-          const newFullName = patch.fullName?.trim() || prevMeta.custom_full_name || prevMeta.full_name;
+          const newFullName =
+            patch.fullName?.trim() || prevMeta.custom_full_name || prevMeta.full_name;
 
           const { data, error } = await supabase.auth.updateUser({
             data: {

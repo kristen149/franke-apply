@@ -32,7 +32,8 @@ import {
   Briefcase,
   ZoomIn,
   ChevronLeft,
-  X
+  X,
+  Linkedin,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -101,7 +102,9 @@ function IndexRoute() {
 
 function PublicLandingPage() {
   const { t } = useI18n();
-  const [activeTab, setActiveTab] = useState<"kanban" | "jobsearch" | "ats" | "translate" | "salary">("kanban");
+  const [activeTab, setActiveTab] = useState<
+    "kanban" | "jobsearch" | "ats" | "translate" | "salary"
+  >("kanban");
   const [isAutoCycling, setIsAutoCycling] = useState(true);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
@@ -127,7 +130,9 @@ function PublicLandingPage() {
       } else if (e.key === "ArrowRight") {
         setLightboxIndex((prev) => (prev !== null ? (prev + 1) % successImages.length : null));
       } else if (e.key === "ArrowLeft") {
-        setLightboxIndex((prev) => (prev !== null ? (prev - 1 + successImages.length) % successImages.length : null));
+        setLightboxIndex((prev) =>
+          prev !== null ? (prev - 1 + successImages.length) % successImages.length : null,
+        );
       }
     };
 
@@ -149,7 +154,13 @@ function PublicLandingPage() {
   // Auto-cycle tabs for dynamic animation effect
   useEffect(() => {
     if (!isAutoCycling) return;
-    const tabs: ("kanban" | "jobsearch" | "ats" | "translate" | "salary")[] = ["kanban", "jobsearch", "ats", "translate", "salary"];
+    const tabs: ("kanban" | "jobsearch" | "ats" | "translate" | "salary")[] = [
+      "kanban",
+      "jobsearch",
+      "ats",
+      "translate",
+      "salary",
+    ];
     const interval = setInterval(() => {
       setActiveTab((prev) => {
         const idx = tabs.indexOf(prev);
@@ -182,18 +193,64 @@ function PublicLandingPage() {
           </Link>
 
           <nav className="hidden items-center gap-8 text-sm font-medium md:flex">
-            <a href="#features" onClick={(e) => scrollToSection(e, "features")} className="text-muted-foreground transition-colors hover:text-foreground">{t("landing.nav.features")}</a>
-            <a href="#how-it-works" onClick={(e) => scrollToSection(e, "how-it-works")} className="text-muted-foreground transition-colors hover:text-foreground">{t("landing.nav.howItWorks")}</a>
-            <a href="#community" onClick={(e) => scrollToSection(e, "community")} className="text-muted-foreground transition-colors hover:text-foreground">{t("landing.nav.community")}</a>
-            <a href="#success-stories" onClick={(e) => scrollToSection(e, "success-stories")} className="text-muted-foreground transition-colors hover:text-foreground">{t("landing.nav.successStories")}</a>
-            <Link to="/pricing" className="text-muted-foreground transition-colors hover:text-foreground">{t("landing.nav.pricing")}</Link>
-            <a href="#faq" onClick={(e) => scrollToSection(e, "faq")} className="text-muted-foreground transition-colors hover:text-foreground">{t("landing.nav.faq")}</a>
+            <a
+              href="#features"
+              onClick={(e) => scrollToSection(e, "features")}
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {t("landing.nav.features")}
+            </a>
+            <a
+              href="#how-it-works"
+              onClick={(e) => scrollToSection(e, "how-it-works")}
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {t("landing.nav.howItWorks")}
+            </a>
+            <a
+              href="#community"
+              onClick={(e) => scrollToSection(e, "community")}
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {t("landing.nav.community")}
+            </a>
+            <a
+              href="#success-stories"
+              onClick={(e) => scrollToSection(e, "success-stories")}
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {t("landing.nav.successStories")}
+            </a>
+            <Link
+              to="/pricing"
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {t("landing.nav.pricing")}
+            </Link>
+            <Link
+              to="/blog"
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Blog
+            </Link>
+            <a
+              href="#faq"
+              onClick={(e) => scrollToSection(e, "faq")}
+              className="text-muted-foreground transition-colors hover:text-foreground"
+            >
+              {t("landing.nav.faq")}
+            </a>
           </nav>
 
           <div className="flex items-center gap-3">
             <LangSwitcher />
             <Link to="/auth">
-              <Button size="sm" className="bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm">{t("landing.nav.signin")}</Button>
+              <Button
+                size="sm"
+                className="bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm"
+              >
+                {t("landing.nav.signin")}
+              </Button>
             </Link>
           </div>
         </div>
@@ -213,7 +270,10 @@ function PublicLandingPage() {
           </div>
 
           <h1 className="mx-auto mt-6 max-w-4xl text-4xl font-extrabold tracking-tight md:text-6xl lg:text-7xl">
-            {t("landing.hero.title1")}<span className="bg-gradient-to-r from-primary via-[#f08434] to-amber-500 bg-clip-text text-transparent">frankeApply</span>
+            {t("landing.hero.title1")}
+            <span className="bg-gradient-to-r from-primary via-[#f08434] to-amber-500 bg-clip-text text-transparent">
+              frankeApply
+            </span>
           </h1>
 
           <div className="mx-auto mt-8 max-w-3xl space-y-5">
@@ -249,7 +309,10 @@ function PublicLandingPage() {
             {/* Transition & solution */}
             <div className="space-y-2 text-center">
               <p className="text-base sm:text-lg md:text-xl font-bold text-foreground tracking-tight text-justify [text-align-last:center] mx-auto">
-                {t("landing.hero.trans1")} <span className="bg-gradient-to-r from-primary to-amber-500 bg-clip-text text-transparent">{t("landing.hero.trans2")}</span>
+                {t("landing.hero.trans1")}{" "}
+                <span className="bg-gradient-to-r from-primary to-amber-500 bg-clip-text text-transparent">
+                  {t("landing.hero.trans2")}
+                </span>
               </p>
               <p className="text-sm md:text-base text-muted-foreground max-w-2xl mx-auto leading-relaxed">
                 {t("landing.hero.sub")}
@@ -259,19 +322,27 @@ function PublicLandingPage() {
 
           <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
             <Link to="/auth" className="w-full sm:w-auto">
-              <Button size="lg" className="w-full gap-2 bg-primary px-8 text-base font-semibold text-primary-foreground hover:bg-primary-hover shadow-lg shadow-primary/25 sm:w-auto">
+              <Button
+                size="lg"
+                className="w-full gap-2 bg-primary px-8 text-base font-semibold text-primary-foreground hover:bg-primary-hover shadow-lg shadow-primary/25 sm:w-auto"
+              >
                 {t("landing.hero.cta")}
                 <ArrowRight className="h-5 w-5" />
               </Button>
             </Link>
-            <Link to="/pricing" className="w-full sm:w-auto">
-            </Link>
+            <Link to="/pricing" className="w-full sm:w-auto"></Link>
           </div>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-6 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-primary" /> {t("landing.hero.trust1")}</span>
-            <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-primary" /> {t("landing.hero.trust2")}</span>
-            <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-primary" /> {t("landing.hero.trust3")}</span>
+            <span className="flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-primary" /> {t("landing.hero.trust1")}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-primary" /> {t("landing.hero.trust2")}
+            </span>
+            <span className="flex items-center gap-1.5">
+              <CheckCircle2 className="h-4 w-4 text-primary" /> {t("landing.hero.trust3")}
+            </span>
           </div>
 
           {/* Dynamic Interactive Workstation Preview / Animation matching frankeApply UI */}
@@ -316,7 +387,9 @@ function PublicLandingPage() {
                 </button>
               </div>
               <div className="hidden items-center gap-1.5 text-xs text-muted-foreground md:flex">
-                <span className={`h-2 w-2 rounded-full ${isAutoCycling ? "bg-emerald-500 animate-ping" : "bg-amber-500"}`} />
+                <span
+                  className={`h-2 w-2 rounded-full ${isAutoCycling ? "bg-emerald-500 animate-ping" : "bg-amber-500"}`}
+                />
                 <span>{isAutoCycling ? t("landing.sim.live") : t("landing.sim.view")}</span>
               </div>
             </div>
@@ -327,10 +400,16 @@ function PublicLandingPage() {
                 <div className="space-y-4 animate-in fade-in duration-300">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="text-base font-semibold text-foreground">Application Kanban Tracker</h3>
-                      <p className="text-xs text-muted-foreground">Seamless integration between job search and your Kanban board</p>
+                      <h3 className="text-base font-semibold text-foreground">
+                        Application Kanban Tracker
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        Seamless integration between job search and your Kanban board
+                      </p>
                     </div>
-                    <Badge variant="outline" className="text-xs bg-primary/5">5 Active Stages</Badge>
+                    <Badge variant="outline" className="text-xs bg-primary/5">
+                      5 Active Stages
+                    </Badge>
                   </div>
 
                   {/* Authentic frankeApply 5-Column Kanban Board Layout */}
@@ -339,16 +418,22 @@ function PublicLandingPage() {
                     <div className="rounded-2xl border bg-card p-3 shadow-soft">
                       <div className="mb-3 flex items-center justify-between px-1">
                         <h4 className="text-xs font-semibold text-foreground">Wishlist</h4>
-                        <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">2</span>
+                        <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                          2
+                        </span>
                       </div>
                       <div className="space-y-2.5">
                         <div className="group cursor-pointer rounded-xl border bg-card p-3 shadow-soft transition-all hover:-translate-y-0.5 hover:border-primary/40">
                           <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                             <Building2 className="h-3 w-3" /> Zalando
                           </div>
-                          <p className="mt-1 text-xs font-semibold text-foreground">Product Manager</p>
+                          <p className="mt-1 text-xs font-semibold text-foreground">
+                            Product Manager
+                          </p>
                           <div className="mt-2.5 flex items-center justify-between">
-                            <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200">€70k–85k</span>
+                            <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                              €70k–85k
+                            </span>
                             <Sparkles className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
                           </div>
                         </div>
@@ -356,7 +441,9 @@ function PublicLandingPage() {
                           <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                             <Building2 className="h-3 w-3" /> N26
                           </div>
-                          <p className="mt-1 text-xs font-semibold text-foreground">Frontend Developer</p>
+                          <p className="mt-1 text-xs font-semibold text-foreground">
+                            Frontend Developer
+                          </p>
                         </div>
                       </div>
                     </div>
@@ -365,19 +452,25 @@ function PublicLandingPage() {
                     <div className="rounded-2xl border border-primary/30 bg-primary-soft/30 p-3 shadow-soft">
                       <div className="mb-3 flex items-center justify-between px-1">
                         <h4 className="text-xs font-semibold text-primary">Applied</h4>
-                        <span className="rounded-full bg-primary text-primary-foreground px-2 py-0.5 text-[11px] font-medium">1</span>
+                        <span className="rounded-full bg-primary text-primary-foreground px-2 py-0.5 text-[11px] font-medium">
+                          1
+                        </span>
                       </div>
                       <div className="space-y-2.5">
                         <div className="group cursor-pointer rounded-xl border border-primary/40 bg-card p-3 shadow-card transition-all hover:-translate-y-0.5">
                           <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                             <Building2 className="h-3 w-3" /> SAP
                           </div>
-                          <p className="mt-1 text-xs font-semibold text-foreground">Software Engineer</p>
+                          <p className="mt-1 text-xs font-semibold text-foreground">
+                            Software Engineer
+                          </p>
                           <div className="mt-2 inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
                             <Send className="h-3 w-3" /> 2 days ago
                           </div>
                           <div className="mt-2.5 flex items-center justify-between">
-                            <span className="inline-flex items-center rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary">ATS · 92%</span>
+                            <span className="inline-flex items-center rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary">
+                              ATS · 92%
+                            </span>
                             <Sparkles className="h-3.5 w-3.5 text-primary" />
                           </div>
                         </div>
@@ -388,7 +481,9 @@ function PublicLandingPage() {
                     <div className="rounded-2xl border bg-card p-3 shadow-soft">
                       <div className="mb-3 flex items-center justify-between px-1">
                         <h4 className="text-xs font-semibold text-foreground">Interviewing</h4>
-                        <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">1</span>
+                        <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                          1
+                        </span>
                       </div>
                       <div className="space-y-2.5">
                         <div className="group cursor-pointer rounded-xl border bg-card p-3 shadow-soft transition-all hover:-translate-y-0.5 hover:border-primary/40">
@@ -406,17 +501,25 @@ function PublicLandingPage() {
                     {/* Offers Column */}
                     <div className="rounded-2xl border border-emerald-500/30 bg-emerald-50/20 p-3 shadow-soft">
                       <div className="mb-3 flex items-center justify-between px-1">
-                        <h4 className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">Offers</h4>
-                        <span className="rounded-full bg-emerald-500 text-white px-2 py-0.5 text-[11px] font-medium">1</span>
+                        <h4 className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                          Offers
+                        </h4>
+                        <span className="rounded-full bg-emerald-500 text-white px-2 py-0.5 text-[11px] font-medium">
+                          1
+                        </span>
                       </div>
                       <div className="space-y-2.5">
                         <div className="group cursor-pointer rounded-xl border border-emerald-500/30 bg-card p-3 shadow-card transition-all hover:-translate-y-0.5">
                           <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                             <Building2 className="h-3 w-3" /> Siemens
                           </div>
-                          <p className="mt-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">UX Researcher</p>
+                          <p className="mt-1 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+                            UX Researcher
+                          </p>
                           <div className="mt-2.5 flex items-center justify-between">
-                            <span className="inline-flex items-center rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[10px] font-bold">Offer Received</span>
+                            <span className="inline-flex items-center rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[10px] font-bold">
+                              Offer Received
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -426,7 +529,9 @@ function PublicLandingPage() {
                     <div className="rounded-2xl border bg-card/60 p-3 shadow-soft opacity-75">
                       <div className="mb-3 flex items-center justify-between px-1">
                         <h4 className="text-xs font-semibold text-muted-foreground">Rejected</h4>
-                        <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">0</span>
+                        <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                          0
+                        </span>
                       </div>
                       <div className="min-h-20 flex items-center justify-center rounded-xl border border-dashed text-[11px] text-muted-foreground/60">
                         No rejected applications
@@ -451,7 +556,11 @@ function PublicLandingPage() {
                     <div className="grid gap-3 md:grid-cols-[1fr_200px]">
                       <div className="space-y-1">
                         <Label className="text-xs text-muted-foreground">Role / Keyword</Label>
-                        <Input value="Software Engineer (m/w/d)" readOnly className="h-8 text-xs bg-muted/20" />
+                        <Input
+                          value="Software Engineer (m/w/d)"
+                          readOnly
+                          className="h-8 text-xs bg-muted/20"
+                        />
                       </div>
                       <div className="space-y-1">
                         <Label className="text-xs text-muted-foreground">City / Location</Label>
@@ -468,7 +577,10 @@ function PublicLandingPage() {
                         <Globe className="h-3.5 w-3.5 text-muted-foreground" />
                         Company Portals
                       </label>
-                      <Button size="sm" className="ml-auto h-7 gap-1.5 text-xs bg-primary text-primary-foreground">
+                      <Button
+                        size="sm"
+                        className="ml-auto h-7 gap-1.5 text-xs bg-primary text-primary-foreground"
+                      >
                         <Sparkles className="h-3.5 w-3.5" />
                         Search Jobs
                       </Button>
@@ -494,10 +606,14 @@ function PublicLandingPage() {
                               Senior React & Frontend Engineer
                             </p>
                             <p className="mt-0.5 text-xs text-muted-foreground">
-                              Siemens Healthineers · Erlangen / München · <span className="text-[10px] text-muted-foreground/60">2d ago</span>
+                              Siemens Healthineers · Erlangen / München ·{" "}
+                              <span className="text-[10px] text-muted-foreground/60">2d ago</span>
                             </p>
                           </div>
-                          <Badge variant="outline" className="shrink-0 gap-1 border-border/60 py-0 text-[10px] font-normal text-muted-foreground whitespace-nowrap">
+                          <Badge
+                            variant="outline"
+                            className="shrink-0 gap-1 border-border/60 py-0 text-[10px] font-normal text-muted-foreground whitespace-nowrap"
+                          >
                             <Landmark className="h-2.5 w-2.5" />
                             Bundesagentur für Arbeit
                           </Badge>
@@ -508,9 +624,16 @@ function PublicLandingPage() {
                             <span className="font-bold text-primary flex items-center gap-1">
                               <Sparkles className="h-3 w-3" /> Crawler Extract: HR Recruiter Contact
                             </span>
-                            <span className="text-[10px] text-emerald-600 font-semibold bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded">Auto-Extracted</span>
+                            <span className="text-[10px] text-emerald-600 font-semibold bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded">
+                              Auto-Extracted
+                            </span>
                           </div>
-                          <p className="text-foreground font-medium">HR Talent Acquisition Team · <span className="text-primary hover:underline">recruiting@company-domain.de</span></p>
+                          <p className="text-foreground font-medium">
+                            HR Talent Acquisition Team ·{" "}
+                            <span className="text-primary hover:underline">
+                              recruiting@company-domain.de
+                            </span>
+                          </p>
                         </div>
 
                         <a className="mt-2 inline-flex items-center gap-1 text-[11px] text-primary/70 hover:text-primary">
@@ -533,16 +656,21 @@ function PublicLandingPage() {
                               Fullstack Web Developer (m/w/d)
                             </p>
                             <p className="mt-0.5 text-xs text-muted-foreground">
-                              BMW Group · München HQ · <span className="text-[10px] text-muted-foreground/60">1d ago</span>
+                              BMW Group · München HQ ·{" "}
+                              <span className="text-[10px] text-muted-foreground/60">1d ago</span>
                             </p>
                           </div>
-                          <Badge variant="outline" className="shrink-0 gap-1 border-border/60 py-0 text-[10px] font-normal text-muted-foreground whitespace-nowrap">
+                          <Badge
+                            variant="outline"
+                            className="shrink-0 gap-1 border-border/60 py-0 text-[10px] font-normal text-muted-foreground whitespace-nowrap"
+                          >
                             <Globe className="h-2.5 w-2.5" />
                             Company Portal
                           </Badge>
                         </div>
                         <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
-                          Entwicklung moderner Cloud-Anwendungen mit React, TypeScript und Python. Zusammenarbeit in agilen Teams zur Gestaltung digitaler Services...
+                          Entwicklung moderner Cloud-Anwendungen mit React, TypeScript und Python.
+                          Zusammenarbeit in agilen Teams zur Gestaltung digitaler Services...
                         </p>
                         <a className="mt-2 inline-flex items-center gap-1 text-[11px] text-primary/70 hover:text-primary">
                           View posting on BMW Careers <ExternalLink className="h-2.5 w-2.5" />
@@ -550,7 +678,10 @@ function PublicLandingPage() {
                       </div>
 
                       <div className="flex w-[100px] shrink-0 flex-col items-end justify-start gap-1.5">
-                        <Button size="sm" className="h-7 gap-1 px-3 text-xs whitespace-nowrap bg-primary text-primary-foreground">
+                        <Button
+                          size="sm"
+                          className="h-7 gap-1 px-3 text-xs whitespace-nowrap bg-primary text-primary-foreground"
+                        >
                           <Plus className="h-3 w-3" /> Add
                         </Button>
                         <button className="text-xs text-muted-foreground/70 hover:text-muted-foreground whitespace-nowrap mt-1">
@@ -582,9 +713,17 @@ function PublicLandingPage() {
                             <stop offset="100%" stopColor="#f59e0b" />
                           </linearGradient>
                         </defs>
-                        <circle cx="50" cy="50" r="42" className="fill-none stroke-border" strokeWidth="8" />
                         <circle
-                          cx="50" cy="50" r="42"
+                          cx="50"
+                          cy="50"
+                          r="42"
+                          className="fill-none stroke-border"
+                          strokeWidth="8"
+                        />
+                        <circle
+                          cx="50"
+                          cy="50"
+                          r="42"
                           stroke="url(#sim-ats-grad)"
                           strokeWidth="8"
                           strokeLinecap="round"
@@ -596,7 +735,9 @@ function PublicLandingPage() {
                       </svg>
                       <div className="absolute inset-0 flex flex-col items-center justify-center">
                         <span className="text-xl font-extrabold text-foreground">88%</span>
-                        <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold">Match</span>
+                        <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-semibold">
+                          Match
+                        </span>
                       </div>
                     </div>
 
@@ -604,11 +745,25 @@ function PublicLandingPage() {
                       <div>
                         <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-amber-600">
                           <CheckCircle2 className="h-3.5 w-3.5" /> Matched keywords
-                          <span className="flex h-4 min-w-[18px] items-center justify-center rounded-full bg-amber-600 px-1.5 text-[10px] font-bold text-white shadow-xs">14</span>
+                          <span className="flex h-4 min-w-[18px] items-center justify-center rounded-full bg-amber-600 px-1.5 text-[10px] font-bold text-white shadow-xs">
+                            14
+                          </span>
                         </div>
                         <div className="flex flex-wrap gap-1.5">
-                          {["Agile / Scrum", "Projektmanagement", "DIN 5008", "TypeScript", "React.js", "Deutsch C1"].map((k) => (
-                            <span key={k} className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">{k}</span>
+                          {[
+                            "Agile / Scrum",
+                            "Projektmanagement",
+                            "DIN 5008",
+                            "TypeScript",
+                            "React.js",
+                            "Deutsch C1",
+                          ].map((k) => (
+                            <span
+                              key={k}
+                              className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
+                            >
+                              {k}
+                            </span>
                           ))}
                         </div>
                       </div>
@@ -616,11 +771,18 @@ function PublicLandingPage() {
                       <div>
                         <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-destructive">
                           <AlertCircle className="h-3.5 w-3.5" /> Missing keywords
-                          <span className="flex h-4 min-w-[18px] items-center justify-center rounded-full bg-destructive px-1.5 text-xs font-bold text-white shadow-xs">2</span>
+                          <span className="flex h-4 min-w-[18px] items-center justify-center rounded-full bg-destructive px-1.5 text-xs font-bold text-white shadow-xs">
+                            2
+                          </span>
                         </div>
                         <div className="flex flex-wrap gap-1.5">
                           {["Budgetverantwortung", "Jira Enterprise"].map((k) => (
-                            <span key={k} className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">{k}</span>
+                            <span
+                              key={k}
+                              className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive"
+                            >
+                              {k}
+                            </span>
                           ))}
                         </div>
                       </div>
@@ -629,13 +791,18 @@ function PublicLandingPage() {
 
                   <div className="space-y-2.5 pt-1">
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground/80">
-                      <BookOpen className="h-3.5 w-3.5 text-primary" /> Recommended Courses to Bridge Skill Gaps
+                      <BookOpen className="h-3.5 w-3.5 text-primary" /> Recommended Courses to
+                      Bridge Skill Gaps
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                       <div className="rounded-lg border border-border bg-card p-3 space-y-1.5 shadow-xs">
                         <div className="flex flex-wrap items-center justify-between gap-1">
-                          <span className="text-xs font-semibold text-foreground">Budgetverantwortung</span>
-                          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">Financial Planning</span>
+                          <span className="text-xs font-semibold text-foreground">
+                            Budgetverantwortung
+                          </span>
+                          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+                            Financial Planning
+                          </span>
                         </div>
                         <div className="flex flex-wrap gap-1.5 pt-1">
                           <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-[10px] text-foreground/70 hover:text-primary">
@@ -649,8 +816,12 @@ function PublicLandingPage() {
 
                       <div className="rounded-lg border border-border bg-card p-3 space-y-1.5 shadow-xs">
                         <div className="flex flex-wrap items-center justify-between gap-1">
-                          <span className="text-xs font-semibold text-foreground">Jira Enterprise Management</span>
-                          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">Agile Certification</span>
+                          <span className="text-xs font-semibold text-foreground">
+                            Jira Enterprise Management
+                          </span>
+                          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+                            Agile Certification
+                          </span>
                         </div>
                         <div className="flex flex-wrap gap-1.5 pt-1">
                           <span className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-[10px] text-foreground/70 hover:text-primary">
@@ -670,32 +841,53 @@ function PublicLandingPage() {
                 <div className="space-y-4 animate-in fade-in duration-300">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="text-base font-semibold text-foreground">English ↔ German CV & Lebenslauf Translator</h3>
-                      <p className="text-xs text-muted-foreground">Adapts resume accomplishments into authentic German industry terms</p>
+                      <h3 className="text-base font-semibold text-foreground">
+                        English ↔ German CV & Lebenslauf Translator
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        Adapts resume accomplishments into authentic German industry terms
+                      </p>
                     </div>
-                    <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">DIN Standard</span>
+                    <span className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
+                      DIN Standard
+                    </span>
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2 pt-2">
                     <div className="rounded-xl border bg-card p-4 shadow-soft">
                       <div className="mb-2 flex items-center justify-between border-b pb-2 text-xs font-semibold text-muted-foreground">
                         <span>Master English Resume</span>
-                        <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px]">Original</span>
+                        <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px]">
+                          Original
+                        </span>
                       </div>
                       <div className="space-y-2 text-xs text-muted-foreground leading-relaxed font-mono bg-muted/30 p-3 rounded-lg">
-                        <p className="font-semibold text-foreground font-sans">Professional Summary:</p>
-                        <p>"Led cross-functional software engineering team delivering cloud microservices for enterprise clients. Reduced deployment latency by 35%."</p>
+                        <p className="font-semibold text-foreground font-sans">
+                          Professional Summary:
+                        </p>
+                        <p>
+                          "Led cross-functional software engineering team delivering cloud
+                          microservices for enterprise clients. Reduced deployment latency by 35%."
+                        </p>
                       </div>
                     </div>
 
                     <div className="rounded-xl border border-primary/40 bg-primary/5 p-4 shadow-card">
                       <div className="mb-2 flex items-center justify-between border-b border-primary/20 pb-2 text-xs font-semibold text-primary">
                         <span>Deutscher Lebenslauf (DIN 5008)</span>
-                        <span className="rounded bg-primary text-primary-foreground px-1.5 py-0.5 text-[10px]">AI Adapted</span>
+                        <span className="rounded bg-primary text-primary-foreground px-1.5 py-0.5 text-[10px]">
+                          AI Adapted
+                        </span>
                       </div>
                       <div className="space-y-2 text-xs text-foreground leading-relaxed font-mono bg-card p-3 rounded-lg border border-primary/20 shadow-xs">
-                        <p className="font-semibold text-primary font-sans">Beruflicher Werdegang:</p>
-                        <p>"Leitung eines teambewerübergreifenden Softwareentwicklungsteams zur Bereitstellung von Cloud-Mikrodiensten für Unternehmenskunden. Reduzierung der Bereitstellungslatenz um 35 %."</p>
+                        <p className="font-semibold text-primary font-sans">
+                          Beruflicher Werdegang:
+                        </p>
+                        <p>
+                          "Leitung eines teambewerübergreifenden Softwareentwicklungsteams zur
+                          Bereitstellung von Cloud-Mikrodiensten für Unternehmenskunden. Reduzierung
+                          der Bereitstellungslatenz um 35 %."
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -706,41 +898,67 @@ function PublicLandingPage() {
                 <div className="space-y-4 animate-in fade-in duration-300">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="text-base font-semibold text-foreground">Real-Time Position Salary Insights</h3>
-                      <p className="text-xs text-muted-foreground">Official German Entgeltatlas labor market benchmarks and signals</p>
+                      <h3 className="text-base font-semibold text-foreground">
+                        Real-Time Position Salary Insights
+                      </h3>
+                      <p className="text-xs text-muted-foreground">
+                        Official German Entgeltatlas labor market benchmarks and signals
+                      </p>
                     </div>
-                    <span className="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">Verified Market Signals</span>
+                    <span className="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+                      Verified Market Signals
+                    </span>
                   </div>
 
                   <div className="rounded-xl border bg-card p-5 shadow-card space-y-4">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b pb-4">
                       <div>
-                        <span className="text-xs font-medium text-muted-foreground">Estimated Gross Annual Salary Range</span>
+                        <span className="text-xs font-medium text-muted-foreground">
+                          Estimated Gross Annual Salary Range
+                        </span>
                         <div className="flex items-baseline gap-2 mt-1">
-                          <span className="text-3xl md:text-4xl font-black text-foreground tracking-tight">€65,000 – €78,000</span>
-                          <span className="text-xs font-semibold text-muted-foreground">/ year gross</span>
+                          <span className="text-3xl md:text-4xl font-black text-foreground tracking-tight">
+                            €65,000 – €78,000
+                          </span>
+                          <span className="text-xs font-semibold text-muted-foreground">
+                            / year gross
+                          </span>
                         </div>
                       </div>
                       <div className="flex gap-2">
                         <div className="rounded-xl bg-secondary px-4 py-2 text-center">
-                          <span className="block text-[10px] uppercase font-bold tracking-wider text-muted-foreground">Monthly Median</span>
-                          <span className="text-base font-extrabold text-foreground">€5,850 / mo</span>
+                          <span className="block text-[10px] uppercase font-bold tracking-wider text-muted-foreground">
+                            Monthly Median
+                          </span>
+                          <span className="text-base font-extrabold text-foreground">
+                            €5,850 / mo
+                          </span>
                         </div>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1 text-xs">
                       <div className="rounded-lg border bg-muted/30 p-2.5">
-                        <span className="text-muted-foreground block text-[11px]">Location Factor</span>
-                        <span className="font-semibold text-foreground">Berlin / Munich (+12%)</span>
+                        <span className="text-muted-foreground block text-[11px]">
+                          Location Factor
+                        </span>
+                        <span className="font-semibold text-foreground">
+                          Berlin / Munich (+12%)
+                        </span>
                       </div>
                       <div className="rounded-lg border bg-muted/30 p-2.5">
-                        <span className="text-muted-foreground block text-[11px]">Experience Level</span>
+                        <span className="text-muted-foreground block text-[11px]">
+                          Experience Level
+                        </span>
                         <span className="font-semibold text-foreground">Mid-Senior (3-5 yrs)</span>
                       </div>
                       <div className="rounded-lg border bg-muted/30 p-2.5">
-                        <span className="text-muted-foreground block text-[11px]">Source Confidence</span>
-                        <span className="font-semibold text-emerald-600">High (Entgeltatlas BA)</span>
+                        <span className="text-muted-foreground block text-[11px]">
+                          Source Confidence
+                        </span>
+                        <span className="font-semibold text-emerald-600">
+                          High (Entgeltatlas BA)
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -755,8 +973,12 @@ function PublicLandingPage() {
       <section id="features" className="border-t bg-muted/30 py-20 md:py-28">
         <div className="mx-auto max-w-7xl px-4 md:px-8">
           <div className="text-center">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-primary">{t("landing.feat.badge")}</h2>
-            <p className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">{t("landing.feat.title")}</p>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-primary">
+              {t("landing.feat.badge")}
+            </h2>
+            <p className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">
+              {t("landing.feat.title")}
+            </p>
             <p className="mx-auto mt-3 max-w-2xl text-base text-muted-foreground">
               {t("landing.feat.sub")}
             </p>
@@ -768,9 +990,7 @@ function PublicLandingPage() {
                 <FileText className="h-6 w-6" />
               </div>
               <h3 className="text-lg font-bold">{t("landing.feat.f1title")}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {t("landing.feat.f1desc")}
-              </p>
+              <p className="mt-2 text-sm text-muted-foreground">{t("landing.feat.f1desc")}</p>
             </Card>
 
             <Card className="p-6 transition-all hover:shadow-md">
@@ -778,9 +998,7 @@ function PublicLandingPage() {
                 <Zap className="h-6 w-6" />
               </div>
               <h3 className="text-lg font-bold">{t("landing.feat.f2title")}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {t("landing.feat.f2desc")}
-              </p>
+              <p className="mt-2 text-sm text-muted-foreground">{t("landing.feat.f2desc")}</p>
             </Card>
 
             <Card className="p-6 transition-all hover:shadow-md">
@@ -788,9 +1006,7 @@ function PublicLandingPage() {
                 <Languages className="h-6 w-6" />
               </div>
               <h3 className="text-lg font-bold">{t("landing.feat.f3title")}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {t("landing.feat.f3desc")}
-              </p>
+              <p className="mt-2 text-sm text-muted-foreground">{t("landing.feat.f3desc")}</p>
             </Card>
 
             <Card className="p-6 transition-all hover:shadow-md">
@@ -798,9 +1014,7 @@ function PublicLandingPage() {
                 <TrendingUp className="h-6 w-6" />
               </div>
               <h3 className="text-lg font-bold">{t("landing.feat.f4title")}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {t("landing.feat.f4desc")}
-              </p>
+              <p className="mt-2 text-sm text-muted-foreground">{t("landing.feat.f4desc")}</p>
             </Card>
 
             <Card className="p-6 transition-all hover:shadow-md">
@@ -808,9 +1022,7 @@ function PublicLandingPage() {
                 <LayoutDashboard className="h-6 w-6" />
               </div>
               <h3 className="text-lg font-bold">{t("landing.feat.f5title")}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {t("landing.feat.f5desc")}
-              </p>
+              <p className="mt-2 text-sm text-muted-foreground">{t("landing.feat.f5desc")}</p>
             </Card>
 
             <Card className="p-6 transition-all hover:shadow-md">
@@ -818,9 +1030,7 @@ function PublicLandingPage() {
                 <Users className="h-6 w-6" />
               </div>
               <h3 className="text-lg font-bold">{t("landing.feat.f6title")}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {t("landing.feat.f6desc")}
-              </p>
+              <p className="mt-2 text-sm text-muted-foreground">{t("landing.feat.f6desc")}</p>
             </Card>
           </div>
         </div>
@@ -830,8 +1040,12 @@ function PublicLandingPage() {
       <section id="how-it-works" className="py-20 md:py-28">
         <div className="mx-auto max-w-7xl px-4 md:px-8">
           <div className="text-center">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-primary">{t("landing.hiw.badge")}</h2>
-            <p className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">{t("landing.hiw.title")}</p>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-primary">
+              {t("landing.hiw.badge")}
+            </h2>
+            <p className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">
+              {t("landing.hiw.title")}
+            </p>
             <p className="mt-3 text-muted-foreground">{t("landing.hiw.sub")}</p>
           </div>
 
@@ -873,11 +1087,16 @@ function PublicLandingPage() {
       </section>
 
       {/* Community Spotlight Section */}
-      <section id="community" className="border-t bg-gradient-to-br from-primary/10 via-background to-amber-500/10 py-20 md:py-28">
+      <section
+        id="community"
+        className="border-t bg-gradient-to-br from-primary/10 via-background to-amber-500/10 py-20 md:py-28"
+      >
         <div className="mx-auto max-w-7xl px-4 md:px-8">
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-2">
             <div>
-              <Badge className="mb-4 bg-primary/20 text-primary hover:bg-primary/30">{t("landing.comm.badge")}</Badge>
+              <Badge className="mb-4 bg-primary/20 text-primary hover:bg-primary/30">
+                {t("landing.comm.badge")}
+              </Badge>
               <h2 className="text-3xl font-bold tracking-tight md:text-4xl">
                 {t("landing.comm.title")}
               </h2>
@@ -909,7 +1128,10 @@ function PublicLandingPage() {
 
               <div className="mt-8">
                 <Link to="/community">
-                  <Button size="lg" className="gap-2 bg-primary text-primary-foreground hover:bg-primary-hover">
+                  <Button
+                    size="lg"
+                    className="gap-2 bg-primary text-primary-foreground hover:bg-primary-hover"
+                  >
                     {t("landing.comm.cta")}
                     <ArrowUpRight className="h-4 w-4" />
                   </Button>
@@ -919,16 +1141,25 @@ function PublicLandingPage() {
 
             <div className="rounded-2xl border bg-card p-6 shadow-xl space-y-4">
               <div className="flex items-center justify-between border-b pb-3">
-                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">{t("landing.comm.active")}</span>
-                <span className="text-xs text-primary font-medium">{t("landing.comm.trending")}</span>
+                <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                  {t("landing.comm.active")}
+                </span>
+                <span className="text-xs text-primary font-medium">
+                  {t("landing.comm.trending")}
+                </span>
               </div>
 
               <div className="rounded-lg border bg-muted/30 p-4 transition-colors hover:bg-muted/50">
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span className="font-semibold text-foreground">Tips for Munich Tech Interviews</span>
+                  <span className="font-semibold text-foreground">
+                    Tips for Munich Tech Interviews
+                  </span>
                   <span>2 hours ago</span>
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">"Shared my experiences interviewing with 3 mid-sized startups in Bavaria as an English speaker..."</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  "Shared my experiences interviewing with 3 mid-sized startups in Bavaria as an
+                  English speaker..."
+                </p>
                 <div className="mt-3 flex items-center gap-4 text-[11px] text-muted-foreground">
                   <span>💬 14 replies</span>
                   <span>👍 28 helpful</span>
@@ -937,10 +1168,15 @@ function PublicLandingPage() {
 
               <div className="rounded-lg border bg-muted/30 p-4 transition-colors hover:bg-muted/50">
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span className="font-semibold text-foreground">Referral for Junior Data Role in Berlin</span>
+                  <span className="font-semibold text-foreground">
+                    Referral for Junior Data Role in Berlin
+                  </span>
                   <span>5 hours ago</span>
                 </div>
-                <p className="mt-1 text-xs text-muted-foreground">"Our team at FinTech HQ is looking for a junior analyst. Happy to refer community members!"</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  "Our team at FinTech HQ is looking for a junior analyst. Happy to refer community
+                  members!"
+                </p>
                 <div className="mt-3 flex items-center gap-4 text-[11px] text-muted-foreground">
                   <span>💬 9 replies</span>
                   <span>🤝 Referral open</span>
@@ -955,8 +1191,12 @@ function PublicLandingPage() {
       <section id="success-stories" className="border-t bg-muted/20 py-20 md:py-28">
         <div className="mx-auto max-w-7xl px-4 md:px-8">
           <div className="text-center">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-primary">{t("landing.succ.badge")}</h2>
-            <p className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">{t("landing.succ.title")}</p>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-primary">
+              {t("landing.succ.badge")}
+            </h2>
+            <p className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">
+              {t("landing.succ.title")}
+            </p>
             <p className="mx-auto mt-3 max-w-2xl text-base text-muted-foreground">
               {t("landing.succ.sub")}
             </p>
@@ -965,7 +1205,9 @@ function PublicLandingPage() {
           <div className="mx-auto mt-14 flex max-w-3xl flex-col gap-8">
             <Card className="flex flex-col justify-between p-8 transition-all hover:shadow-xl border-primary/20 bg-card/90 backdrop-blur">
               <div className="relative">
-                <span className="absolute -top-3 -left-2 text-4xl font-serif text-primary/30 select-none">“</span>
+                <span className="absolute -top-3 -left-2 text-4xl font-serif text-primary/30 select-none">
+                  “
+                </span>
                 <p className="relative z-10 text-base md:text-lg leading-relaxed text-foreground/90 italic font-medium text-justify [text-align-last:left] pt-2">
                   {t("landing.succ.q1")}
                 </p>
@@ -978,7 +1220,9 @@ function PublicLandingPage() {
 
             <Card className="flex flex-col justify-between p-8 transition-all hover:shadow-xl border-primary/20 bg-card/90 backdrop-blur">
               <div className="relative">
-                <span className="absolute -top-3 -left-2 text-4xl font-serif text-primary/30 select-none">“</span>
+                <span className="absolute -top-3 -left-2 text-4xl font-serif text-primary/30 select-none">
+                  “
+                </span>
                 <p className="relative z-10 text-base md:text-lg leading-relaxed text-foreground/90 italic font-medium text-justify [text-align-last:left] pt-2">
                   {t("landing.succ.q2")}
                 </p>
@@ -1010,33 +1254,63 @@ function PublicLandingPage() {
                 </span>
                 <div className="flex flex-wrap items-center justify-center gap-x-12 md:gap-x-16 gap-y-6 opacity-75 hover:opacity-100 transition-opacity duration-300">
                   {/* BMW */}
-                  <div className="flex h-14 items-center justify-center grayscale hover:grayscale-0 transition-all duration-300" title="BMW">
+                  <div
+                    className="flex h-14 items-center justify-center grayscale hover:grayscale-0 transition-all duration-300"
+                    title="BMW"
+                  >
                     <img src={bmwLogo} alt="BMW Logo" className="h-14 w-auto object-contain" />
                   </div>
 
                   {/* PricewaterhouseCoopers (PwC) */}
-                  <div className="flex h-14 items-center justify-center grayscale hover:grayscale-0 transition-all duration-300" title="PwC">
+                  <div
+                    className="flex h-14 items-center justify-center grayscale hover:grayscale-0 transition-all duration-300"
+                    title="PwC"
+                  >
                     <img src={pwcLogo} alt="PwC Logo" className="h-12 w-auto object-contain" />
                   </div>
 
                   {/* MediaMarkt */}
-                  <div className="flex h-14 items-center justify-center grayscale hover:grayscale-0 transition-all duration-300" title="MediaMarkt">
-                    <img src={mediaMarktLogo} alt="MediaMarkt Logo" className="h-10 w-auto object-contain" />
+                  <div
+                    className="flex h-14 items-center justify-center grayscale hover:grayscale-0 transition-all duration-300"
+                    title="MediaMarkt"
+                  >
+                    <img
+                      src={mediaMarktLogo}
+                      alt="MediaMarkt Logo"
+                      className="h-10 w-auto object-contain"
+                    />
                   </div>
 
                   {/* CHECK24 */}
-                  <div className="flex h-14 items-center justify-center grayscale hover:grayscale-0 transition-all duration-300" title="CHECK24">
-                    <img src={check24Logo} alt="CHECK24 Logo" className="h-11 w-auto object-contain" />
+                  <div
+                    className="flex h-14 items-center justify-center grayscale hover:grayscale-0 transition-all duration-300"
+                    title="CHECK24"
+                  >
+                    <img
+                      src={check24Logo}
+                      alt="CHECK24 Logo"
+                      className="h-11 w-auto object-contain"
+                    />
                   </div>
 
                   {/* Audi */}
-                  <div className="flex h-14 items-center justify-center grayscale hover:grayscale-0 transition-all duration-300" title="Audi">
+                  <div
+                    className="flex h-14 items-center justify-center grayscale hover:grayscale-0 transition-all duration-300"
+                    title="Audi"
+                  >
                     <img src={audiLogo} alt="Audi Logo" className="h-10 w-auto object-contain" />
                   </div>
 
                   {/* Netzsch */}
-                  <div className="flex h-14 items-center justify-center grayscale hover:grayscale-0 transition-all duration-300" title="Netzsch">
-                    <img src={netzschLogo} alt="Netzsch Logo" className="h-9 w-auto object-contain" />
+                  <div
+                    className="flex h-14 items-center justify-center grayscale hover:grayscale-0 transition-all duration-300"
+                    title="Netzsch"
+                  >
+                    <img
+                      src={netzschLogo}
+                      alt="Netzsch Logo"
+                      className="h-9 w-auto object-contain"
+                    />
                   </div>
                 </div>
               </div>
@@ -1071,8 +1345,12 @@ function PublicLandingPage() {
       <section id="faq" className="py-20 md:py-28">
         <div className="mx-auto max-w-4xl px-4 md:px-8">
           <div className="text-center">
-            <h2 className="text-xs font-bold uppercase tracking-widest text-primary">{t("landing.faq.badge")}</h2>
-            <p className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">{t("landing.faq.title")}</p>
+            <h2 className="text-xs font-bold uppercase tracking-widest text-primary">
+              {t("landing.faq.badge")}
+            </h2>
+            <p className="mt-2 text-3xl font-bold tracking-tight md:text-4xl">
+              {t("landing.faq.title")}
+            </p>
             <p className="mt-3 text-muted-foreground">{t("landing.faq.sub")}</p>
           </div>
 
@@ -1142,12 +1420,13 @@ function PublicLandingPage() {
           <h2 className="text-3xl font-extrabold tracking-tight md:text-4xl">
             {t("landing.cta.title")}
           </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">
-            {t("landing.cta.sub")}
-          </p>
+          <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">{t("landing.cta.sub")}</p>
           <div className="mt-8 flex justify-center gap-4">
             <Link to="/auth">
-              <Button size="lg" className="gap-2 bg-primary px-8 text-primary-foreground hover:bg-primary-hover shadow-lg shadow-primary/20">
+              <Button
+                size="lg"
+                className="gap-2 bg-primary px-8 text-primary-foreground hover:bg-primary-hover shadow-lg shadow-primary/20"
+              >
                 {t("landing.cta.button")}
                 <ArrowRight className="h-5 w-5" />
               </Button>
@@ -1161,18 +1440,33 @@ function PublicLandingPage() {
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 text-xs text-muted-foreground md:flex-row md:px-8">
           <div className="flex items-center gap-3">
             <Logo className="h-5 w-auto" />
-            <span>© {new Date().getFullYear()} Franke Personal. {t("landing.footer.rights")}</span>
+            <span>
+              © {new Date().getFullYear()} Franke Personal. {t("landing.footer.rights")}
+            </span>
           </div>
-          <div className="flex flex-wrap gap-6">
-            <Link to="/community" className="hover:text-foreground">{t("landing.nav.community")}</Link>
-            <Link to="/pricing" className="hover:text-foreground">{t("landing.nav.pricing")}</Link>
+          <div className="flex flex-wrap gap-6 items-center">
+            <a
+              href="https://www.linkedin.com/company/frankeapply/"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-foreground flex items-center gap-1.5"
+            >
+              <Linkedin className="h-4 w-4" />
+              <span>LinkedIn</span>
+            </a>
+            <Link to="/community" className="hover:text-foreground">
+              {t("landing.nav.community")}
+            </Link>
+            <Link to="/pricing" className="hover:text-foreground">
+              {t("landing.nav.pricing")}
+            </Link>
           </div>
         </div>
       </footer>
 
       {/* Lightbox Modal */}
       {lightboxIndex !== null && (
-        <div 
+        <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 backdrop-blur-md transition-all animate-in fade-in duration-200"
           onClick={() => setLightboxIndex(null)}
         >
@@ -1189,7 +1483,9 @@ function PublicLandingPage() {
           <button
             onClick={(e) => {
               e.stopPropagation();
-              setLightboxIndex((prev) => (prev !== null ? (prev - 1 + successImages.length) % successImages.length : null));
+              setLightboxIndex((prev) =>
+                prev !== null ? (prev - 1 + successImages.length) % successImages.length : null,
+              );
             }}
             className="absolute left-4 md:left-8 z-[110] rounded-full bg-white/10 p-3 text-white/80 transition-colors hover:bg-white/20 hover:text-white"
             aria-label="Previous image"
@@ -1198,7 +1494,7 @@ function PublicLandingPage() {
           </button>
 
           {/* Image Container */}
-          <div 
+          <div
             className="relative max-h-[85vh] max-w-[90vw] overflow-hidden rounded-xl border border-white/10 bg-zinc-950/80 shadow-2xl animate-in zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
@@ -1218,7 +1514,9 @@ function PublicLandingPage() {
           <button
             onClick={(e) => {
               e.stopPropagation();
-              setLightboxIndex((prev) => (prev !== null ? (prev + 1) % successImages.length : null));
+              setLightboxIndex((prev) =>
+                prev !== null ? (prev + 1) % successImages.length : null,
+              );
             }}
             className="absolute right-4 md:right-8 z-[110] rounded-full bg-white/10 p-3 text-white/80 transition-colors hover:bg-white/20 hover:text-white"
             aria-label="Next image"
@@ -1246,7 +1544,9 @@ function DashboardPage() {
       <div className="mx-auto max-w-[1400px] px-4 py-8 md:px-8">
         <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">{t("kanban.title")}</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">
+              {t("kanban.title")}
+            </h1>
             <p className="mt-1 text-sm text-muted-foreground">{t("kanban.subtitle")}</p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -1259,11 +1559,20 @@ function DashboardPage() {
                 className="w-full pl-9 md:w-72"
               />
             </div>
-            <Button data-tour="find-job-btn" onClick={() => setSearchOpen(true)} variant="outline" className="gap-1.5 border-primary/40 text-primary hover:bg-primary/5">
+            <Button
+              data-tour="find-job-btn"
+              onClick={() => setSearchOpen(true)}
+              variant="outline"
+              className="gap-1.5 border-primary/40 text-primary hover:bg-primary/5"
+            >
               <Globe className="h-4 w-4" />
               {t("kanban.findJob")}
             </Button>
-            <Button data-tour="add-job-btn" onClick={() => setOpen(true)} className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover">
+            <Button
+              data-tour="add-job-btn"
+              onClick={() => setOpen(true)}
+              className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
+            >
               <Plus className="h-4 w-4" />
               {t("kanban.add")}
             </Button>

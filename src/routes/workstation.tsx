@@ -3,9 +3,35 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import {
-  ArrowLeft, Upload, FileText, Sparkles, Copy, Download, Loader2, SearchAlert, Info,
-  UserSearch, CheckCircle2, AlertCircle, Wand2, Lock, X, Pencil,
-  Plus, Trash, Printer, UploadCloud, Globe, Palette, Layout, User, ExternalLink, BookOpen, TrendingUp, Bug, Code
+  ArrowLeft,
+  Upload,
+  FileText,
+  Sparkles,
+  Copy,
+  Download,
+  Loader2,
+  SearchAlert,
+  Info,
+  UserSearch,
+  CheckCircle2,
+  AlertCircle,
+  Wand2,
+  Lock,
+  X,
+  Pencil,
+  Plus,
+  Trash,
+  Printer,
+  UploadCloud,
+  Globe,
+  Palette,
+  Layout,
+  User,
+  ExternalLink,
+  BookOpen,
+  TrendingUp,
+  Bug,
+  Code,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -19,8 +45,18 @@ import { useAuth } from "@/lib/auth";
 import { useJobs, ATS_FREE_LIMIT } from "@/lib/jobs";
 import { supabase } from "@/lib/supabase";
 import {
-  analyzeAts, suggestCourses, generateCoverLetter, translateCv, estimateSalary, debugAtsParser,
-  type UploadedFile, type AtsResult, type CVStructure, type CourseRec, type SalaryResult, type AtsDebugResult
+  analyzeAts,
+  suggestCourses,
+  generateCoverLetter,
+  translateCv,
+  estimateSalary,
+  debugAtsParser,
+  type UploadedFile,
+  type AtsResult,
+  type CVStructure,
+  type CourseRec,
+  type SalaryResult,
+  type AtsDebugResult,
 } from "@/lib/aiWorkstation.functions";
 import { buildCourseUrl } from "@/lib/courseRecommendations";
 import { downloadCoverLetterPdf } from "@/lib/coverLetterPdf";
@@ -112,7 +148,12 @@ function setJobAtsCache(jobId: string, ats: AtsResult, courses: CourseRec[]) {
   }
 }
 
-async function hashSalaryInputs(title: string, company: string, jd: string, lang: string): Promise<string> {
+async function hashSalaryInputs(
+  title: string,
+  company: string,
+  jd: string,
+  lang: string,
+): Promise<string> {
   const buffer = await crypto.subtle.digest(
     "SHA-256",
     new TextEncoder().encode(`salary::${lang}::${title}::${company}::${jd}`),
@@ -147,7 +188,10 @@ function setSalaryCache(hash: string, result: SalaryResult) {
 }
 
 function formatSalaryRange(min: number, max: number): string {
-  const fmt = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  const fmt = new Intl.NumberFormat("de-DE", {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  });
   return `€${fmt.format(min)} – €${fmt.format(max)}`;
 }
 
@@ -164,7 +208,10 @@ function WorkstationPage() {
   const [mode, setMode] = useState<Mode>("din");
   const [letter, setLetter] = useState("");
   const [candidateInfo, setCandidateInfo] = useState<{
-    name?: string; email?: string; phone?: string; address?: string;
+    name?: string;
+    email?: string;
+    phone?: string;
+    address?: string;
   } | null>(null);
   const [generating, setGenerating] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
@@ -182,7 +229,12 @@ function WorkstationPage() {
     const storedRef = parseInt(localStorage.getItem(`fa.ref_credits.${user.id}`) ?? "0", 10);
     setRefBonus(storedRef);
     Promise.all([
-      supabase.from("usage_counters").select("ats_count, salary_count").eq("user_id", user.id).eq("month", month).maybeSingle(),
+      supabase
+        .from("usage_counters")
+        .select("ats_count, salary_count")
+        .eq("user_id", user.id)
+        .eq("month", month)
+        .maybeSingle(),
       supabase.from("profiles").select("has_community_post").eq("id", user.id).single(),
     ]).then(([counters, profile]) => {
       if (counters.data) {
@@ -237,12 +289,17 @@ function WorkstationPage() {
   const runDebugAts = useServerFn(debugAtsParser);
 
   const handleRunDebug = async () => {
-    if (!resume) { toast.error("Please upload a resume file first."); return; }
+    if (!resume) {
+      toast.error("Please upload a resume file first.");
+      return;
+    }
     setDebugLoading(true);
     setShowDebugModal(true);
     setDebugData(null);
     try {
-      const res = await runDebugAts({ data: { resume, jobDescription: jd.trim() || "Sample Job Description", lang } });
+      const res = await runDebugAts({
+        data: { resume, jobDescription: jd.trim() || "Sample Job Description", lang },
+      });
       setDebugData(res);
     } catch (e: any) {
       toast.error(e?.message || "Debug execution failed");
@@ -268,24 +325,26 @@ function WorkstationPage() {
       }
 
       // 2. Restore Salary estimate for this job from cache or job properties
-      hashSalaryInputs(job.title ?? "", job.company ?? "", job.description ?? "", lang).then((hash) => {
-        const cachedSal = getSalaryCache(hash);
-        if (cachedSal) {
-          setSalary(cachedSal);
-        } else if (job.salaryMin != null && job.salaryMax != null) {
-          setSalary({
-            min: job.salaryMin,
-            max: job.salaryMax,
-            currency: job.salaryCurrency || "EUR",
-            period: job.salaryPeriod || "year",
-            confidence: job.salaryConfidence || "medium",
-            factors: [],
-            source: job.salarySource || "ai",
-          });
-        } else {
-          setSalary(null);
-        }
-      });
+      hashSalaryInputs(job.title ?? "", job.company ?? "", job.description ?? "", lang).then(
+        (hash) => {
+          const cachedSal = getSalaryCache(hash);
+          if (cachedSal) {
+            setSalary(cachedSal);
+          } else if (job.salaryMin != null && job.salaryMax != null) {
+            setSalary({
+              min: job.salaryMin,
+              max: job.salaryMax,
+              currency: job.salaryCurrency || "EUR",
+              period: job.salaryPeriod || "year",
+              confidence: job.salaryConfidence || "medium",
+              factors: [],
+              source: job.salarySource || "ai",
+            });
+          } else {
+            setSalary(null);
+          }
+        },
+      );
     } else {
       setAts(null);
       setCourseRecs([]);
@@ -322,9 +381,18 @@ function WorkstationPage() {
   }, [lang]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const analyze = async () => {
-    if (!resume) { toast.error(t("ws.needResume")); return; }
-    if (!jd.trim() || jd.trim().length < 30) { toast.error(t("ws.needJd")); return; }
-    if (isFree && atsUsed >= freeLimit) { setPaywall(true); return; }
+    if (!resume) {
+      toast.error(t("ws.needResume"));
+      return;
+    }
+    if (!jd.trim() || jd.trim().length < 30) {
+      toast.error(t("ws.needJd"));
+      return;
+    }
+    if (isFree && atsUsed >= freeLimit) {
+      setPaywall(true);
+      return;
+    }
 
     const hash = await hashInputs(resume.data, jd.trim(), lang);
     const cached = getAtsCache(hash);
@@ -374,23 +442,47 @@ function WorkstationPage() {
   };
 
   const estimateSal = async () => {
-    if (!jd.trim() || jd.trim().length < 30) { toast.error(t("ws.needJd")); return; }
-    if (isFree && salaryUsed >= freeLimit) { setPaywall(true); return; }
+    if (!jd.trim() || jd.trim().length < 30) {
+      toast.error(t("ws.needJd"));
+      return;
+    }
+    if (isFree && salaryUsed >= freeLimit) {
+      setPaywall(true);
+      return;
+    }
 
     const hash = await hashSalaryInputs(job?.title ?? "", job?.company ?? "", jd.trim(), lang);
     const cached = getSalaryCache(hash);
     if (cached) {
       setSalary(cached);
-      if (job) updateJob(job.id, { salaryMin: cached.min, salaryMax: cached.max, salaryCurrency: cached.currency, salaryPeriod: cached.period, salaryConfidence: cached.confidence, salarySource: cached.source });
+      if (job)
+        updateJob(job.id, {
+          salaryMin: cached.min,
+          salaryMax: cached.max,
+          salaryCurrency: cached.currency,
+          salaryPeriod: cached.period,
+          salaryConfidence: cached.confidence,
+          salarySource: cached.source,
+        });
       toast.success(t("ws.salary.done"));
       return;
     }
 
     setEstimatingSalary(true);
     try {
-      const result = await runEstimateSalary({ data: { title: job?.title ?? "", company: job?.company ?? "", jobDescription: jd, lang } });
+      const result = await runEstimateSalary({
+        data: { title: job?.title ?? "", company: job?.company ?? "", jobDescription: jd, lang },
+      });
       setSalary(result);
-      if (job) updateJob(job.id, { salaryMin: result.min, salaryMax: result.max, salaryCurrency: result.currency, salaryPeriod: result.period, salaryConfidence: result.confidence, salarySource: result.source });
+      if (job)
+        updateJob(job.id, {
+          salaryMin: result.min,
+          salaryMax: result.max,
+          salaryCurrency: result.currency,
+          salaryPeriod: result.period,
+          salaryConfidence: result.confidence,
+          salarySource: result.source,
+        });
       setSalaryCache(hash, result);
       if (isFree && user) {
         const month = new Date().toISOString().slice(0, 7);
@@ -407,8 +499,14 @@ function WorkstationPage() {
   };
 
   const generate = async () => {
-    if (isFree) { setPaywall(true); return; }
-    if (!jd.trim() || jd.trim().length < 30) { toast.error(t("ws.needJd")); return; }
+    if (isFree) {
+      setPaywall(true);
+      return;
+    }
+    if (!jd.trim() || jd.trim().length < 30) {
+      toast.error(t("ws.needJd"));
+      return;
+    }
     setGenerating(true);
     try {
       const result = await runGenerate({
@@ -441,7 +539,10 @@ function WorkstationPage() {
   return (
     <AppShell>
       <div className="mx-auto max-w-[1500px] px-4 py-6 md:px-8">
-        <Link to="/" className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <Link
+          to="/"
+          className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
           <ArrowLeft className="h-4 w-4" /> {t("ws.back")}
         </Link>
 
@@ -467,7 +568,9 @@ function WorkstationPage() {
               {/* LEFT */}
               <div className="space-y-4">
                 <Card title={t("ws.left.title")} data-tour="jd-section">
-                  <Label className="text-xs font-medium text-muted-foreground">{t("ws.jdLabel")}</Label>
+                  <Label className="text-xs font-medium text-muted-foreground">
+                    {t("ws.jdLabel")}
+                  </Label>
                   <Textarea
                     rows={10}
                     value={jd}
@@ -484,9 +587,19 @@ function WorkstationPage() {
                   />
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     <div data-tour="resume-dropzone">
-                      <Dropzone label={t("ws.uploadResume")} hint={t("ws.dropHint")} file={resume} onFile={setResume} />
+                      <Dropzone
+                        label={t("ws.uploadResume")}
+                        hint={t("ws.dropHint")}
+                        file={resume}
+                        onFile={setResume}
+                      />
                     </div>
-                    <Dropzone label={t("ws.uploadCL")} hint={t("ws.dropHint")} file={coverLetter} onFile={setCoverLetter} />
+                    <Dropzone
+                      label={t("ws.uploadCL")}
+                      hint={t("ws.dropHint")}
+                      file={coverLetter}
+                      onFile={setCoverLetter}
+                    />
                   </div>
                   <p className="mt-2 text-[11px] text-muted-foreground">{t("ws.fileTypes")}</p>
                 </Card>
@@ -499,7 +612,9 @@ function WorkstationPage() {
                           <Label className="text-xs text-muted-foreground">Name</Label>
                           <Input
                             value={contactDraft.name}
-                            onChange={(e) => setContactDraft((d) => ({ ...d, name: e.target.value }))}
+                            onChange={(e) =>
+                              setContactDraft((d) => ({ ...d, name: e.target.value }))
+                            }
                             placeholder="e.g. Anna Becker"
                             className="mt-1 h-8 text-sm"
                           />
@@ -509,7 +624,9 @@ function WorkstationPage() {
                           <Input
                             type="email"
                             value={contactDraft.email}
-                            onChange={(e) => setContactDraft((d) => ({ ...d, email: e.target.value }))}
+                            onChange={(e) =>
+                              setContactDraft((d) => ({ ...d, email: e.target.value }))
+                            }
                             placeholder="e.g. hr@company.com"
                             className="mt-1 h-8 text-sm"
                           />
@@ -519,14 +636,21 @@ function WorkstationPage() {
                           <Input
                             type="tel"
                             value={contactDraft.phone}
-                            onChange={(e) => setContactDraft((d) => ({ ...d, phone: e.target.value }))}
+                            onChange={(e) =>
+                              setContactDraft((d) => ({ ...d, phone: e.target.value }))
+                            }
                             placeholder="e.g. +49 89 1234567"
                             className="mt-1 h-8 text-sm"
                           />
                         </div>
                       </div>
                       <div className="flex justify-end gap-2">
-                        <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setEditingContact(false)}>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-7 text-xs"
+                          onClick={() => setEditingContact(false)}
+                        >
                           Cancel
                         </Button>
                         <Button
@@ -539,48 +663,70 @@ function WorkstationPage() {
                         </Button>
                       </div>
                     </div>
-                  ) : (job?.interviewerEmail || job?.interviewerPhone) ? (
+                  ) : job?.interviewerEmail || job?.interviewerPhone ? (
                     <div className="flex items-center gap-3 rounded-xl bg-primary-soft/50 p-4">
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground font-semibold">
                         {(job?.interviewerName ?? "HR").slice(0, 2).toUpperCase()}
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-medium uppercase tracking-wider text-primary">{t("ws.intel.found")}</span>
+                          <span className="text-xs font-medium uppercase tracking-wider text-primary">
+                            {t("ws.intel.found")}
+                          </span>
                           <span className="inline-flex items-center gap-1 rounded-full bg-amber/10 px-2 py-0.5 text-[10px] font-medium text-amber">
                             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber" />
                             {t("ws.intel.status")}
                           </span>
                         </div>
                         {job?.interviewerName && (
-                          <div className="mt-0.5 font-semibold text-foreground">{job.interviewerName}</div>
+                          <div className="mt-0.5 font-semibold text-foreground">
+                            {job.interviewerName}
+                          </div>
                         )}
                         {job?.interviewerRole && (
                           <div className="text-sm text-muted-foreground">{job.interviewerRole}</div>
                         )}
                         <div className="mt-1 flex flex-col gap-0.5">
                           {job?.interviewerEmail && (
-                            <a href={`mailto:${job.interviewerEmail}`} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+                            <a
+                              href={`mailto:${job.interviewerEmail}`}
+                              className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                            >
                               {job.interviewerEmail}
                             </a>
                           )}
                           {job?.interviewerPhone && (
-                            <a href={`tel:${job.interviewerPhone.replace(/\s+/g, "")}`} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+                            <a
+                              href={`tel:${job.interviewerPhone.replace(/\s+/g, "")}`}
+                              className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
+                            >
                               {job.interviewerPhone}
                             </a>
                           )}
                         </div>
                       </div>
-                      <button onClick={openContactEdit} className="shrink-0 rounded-lg p-2 text-muted-foreground hover:text-foreground hover:bg-muted">
+                      <button
+                        onClick={openContactEdit}
+                        className="shrink-0 rounded-lg p-2 text-muted-foreground hover:text-foreground hover:bg-muted"
+                      >
                         <Pencil className="h-5 w-5" />
                       </button>
                     </div>
                   ) : (
                     <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed bg-surface p-5 text-center">
                       <UserSearch className="h-6 w-6 text-muted-foreground/50" />
-                      <p className="text-sm font-medium text-muted-foreground">{t("ws.intel.notFound")}</p>
-                      <p className="text-xs text-muted-foreground/70">{t("ws.intel.notFoundHint")}</p>
-                      <Button size="sm" variant="outline" className="mt-1 h-7 gap-1.5 text-xs" onClick={openContactEdit}>
+                      <p className="text-sm font-medium text-muted-foreground">
+                        {t("ws.intel.notFound")}
+                      </p>
+                      <p className="text-xs text-muted-foreground/70">
+                        {t("ws.intel.notFoundHint")}
+                      </p>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="mt-1 h-7 gap-1.5 text-xs"
+                        onClick={openContactEdit}
+                      >
                         <Plus className="h-3 w-3" /> Add contact
                       </Button>
                     </div>
@@ -592,11 +738,23 @@ function WorkstationPage() {
                     <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-surface p-6 text-center">
                       <p className="text-sm text-muted-foreground">{t("ws.atsEmpty")}</p>
                       <div className="flex flex-wrap items-center justify-center gap-2">
-                        <Button data-tour="run-ats-btn" size="sm" onClick={analyze} disabled={!resume || !jd.trim()} className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover">
+                        <Button
+                          data-tour="run-ats-btn"
+                          size="sm"
+                          onClick={analyze}
+                          disabled={!resume || !jd.trim()}
+                          className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
+                        >
                           <Sparkles className="h-3.5 w-3.5" /> {t("ws.runAts")}
                         </Button>
                         {import.meta.env.DEV && (
-                          <Button size="sm" variant="outline" onClick={handleRunDebug} disabled={!resume} className="gap-1.5 text-xs border-dashed border-amber-500/50 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={handleRunDebug}
+                            disabled={!resume}
+                            className="gap-1.5 text-xs border-dashed border-amber-500/50 text-amber-600 dark:text-amber-400 hover:bg-amber-500/10"
+                          >
                             <Bug className="h-3.5 w-3.5" /> Inspect ATS Debug Log
                           </Button>
                         )}
@@ -620,16 +778,25 @@ function WorkstationPage() {
                             <RadialScore value={ats.score} />
                             <div>
                               <div className="flex items-center gap-2">
-                                <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${ats.score >= 80
-                                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 ring-1 ring-emerald-200/60"
-                                  : ats.score >= 60
-                                    ? "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 ring-1 ring-amber-300/60"
-                                    : "bg-destructive/10 text-destructive ring-1 ring-destructive/20"
-                                  }`}>
-                                  {ats.score >= 80 ? t("ws.ats.strongMatch") : ats.score >= 60 ? t("ws.ats.moderateMatch") : t("ws.ats.needsOptimization")}
+                                <span
+                                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                                    ats.score >= 80
+                                      ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 ring-1 ring-emerald-200/60"
+                                      : ats.score >= 60
+                                        ? "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 ring-1 ring-amber-300/60"
+                                        : "bg-destructive/10 text-destructive ring-1 ring-destructive/20"
+                                  }`}
+                                >
+                                  {ats.score >= 80
+                                    ? t("ws.ats.strongMatch")
+                                    : ats.score >= 60
+                                      ? t("ws.ats.moderateMatch")
+                                      : t("ws.ats.needsOptimization")}
                                 </span>
                               </div>
-                              <p className="mt-1 text-xs text-muted-foreground">{t("ws.ats.comparisonDesc")}</p>
+                              <p className="mt-1 text-xs text-muted-foreground">
+                                {t("ws.ats.comparisonDesc")}
+                              </p>
                             </div>
                           </div>
                         </div>
@@ -653,7 +820,9 @@ function WorkstationPage() {
                               <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                                 <CheckCircle2 className="h-4 w-4" />
                               </div>
-                              <span className="text-xs font-bold text-foreground tracking-tight">{t("ws.ats.matched")}</span>
+                              <span className="text-xs font-bold text-foreground tracking-tight">
+                                {t("ws.ats.matched")}
+                              </span>
                             </div>
                             <span className="flex h-5 min-w-[22px] items-center justify-center rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 px-2 text-xs font-black">
                               {ats.matched.length}
@@ -666,14 +835,21 @@ function WorkstationPage() {
                             ) : (
                               <div className="flex flex-wrap gap-2">
                                 {ats.matched.map((k) => {
-                                  const isLong = k.length > 20 || (k.includes(" ") && k.length > 12);
+                                  const isLong =
+                                    k.length > 20 || (k.includes(" ") && k.length > 12);
                                   return isLong ? (
-                                    <div key={k} className="w-full flex items-start gap-2.5 p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20 text-xs font-medium text-emerald-900 dark:text-emerald-200 shadow-2xs">
+                                    <div
+                                      key={k}
+                                      className="w-full flex items-start gap-2.5 p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20 text-xs font-medium text-emerald-900 dark:text-emerald-200 shadow-2xs"
+                                    >
                                       <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
                                       <span className="leading-relaxed">{k}</span>
                                     </div>
                                   ) : (
-                                    <span key={k} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 text-xs font-semibold shadow-2xs">
+                                    <span
+                                      key={k}
+                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 text-xs font-semibold shadow-2xs"
+                                    >
                                       <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
                                       {k}
                                     </span>
@@ -692,7 +868,9 @@ function WorkstationPage() {
                               <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
                                 <SearchAlert className="h-4 w-4" />
                               </div>
-                              <span className="text-xs font-bold text-foreground tracking-tight">{t("ws.ats.missing")}</span>
+                              <span className="text-xs font-bold text-foreground tracking-tight">
+                                {t("ws.ats.missing")}
+                              </span>
                             </div>
                             <span className="flex h-5 min-w-[22px] items-center justify-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 px-2 text-xs font-black">
                               {ats.missing.length}
@@ -705,14 +883,21 @@ function WorkstationPage() {
                             ) : (
                               <div className="flex flex-wrap gap-2">
                                 {ats.missing.map((k) => {
-                                  const isLong = k.length > 20 || (k.includes(" ") && k.length > 12);
+                                  const isLong =
+                                    k.length > 20 || (k.includes(" ") && k.length > 12);
                                   return isLong ? (
-                                    <div key={k} className="w-full flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/5 border border-amber-500/20 text-xs font-medium text-amber-900 dark:text-amber-200 shadow-2xs">
+                                    <div
+                                      key={k}
+                                      className="w-full flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/5 border border-amber-500/20 text-xs font-medium text-amber-900 dark:text-amber-200 shadow-2xs"
+                                    >
                                       <AlertCircle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
                                       <span className="leading-relaxed">{k}</span>
                                     </div>
                                   ) : (
-                                    <span key={k} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 text-xs font-semibold shadow-2xs">
+                                    <span
+                                      key={k}
+                                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/20 text-xs font-semibold shadow-2xs"
+                                    >
                                       <AlertCircle className="h-3.5 w-3.5 text-amber-500 shrink-0" />
                                       {k}
                                     </span>
@@ -730,15 +915,20 @@ function WorkstationPage() {
                             <Info className="h-4 w-4 text-primary" />
                           </div>
                           <p className="leading-relaxed">
-                            <span className="font-bold text-foreground">{t("ws.ats.proTip")}</span> {t("ws.ats.proTipText")}
+                            <span className="font-bold text-foreground">{t("ws.ats.proTip")}</span>{" "}
+                            {t("ws.ats.proTipText")}
                           </p>
                         </div>
                       )}
 
                       {ats.summary && (
                         <div className="mt-4 rounded-xl border bg-surface p-3.5 space-y-1.5">
-                          <p className="text-xs font-bold text-foreground">{t("ws.ats.profileOverview")}</p>
-                          <p className="text-xs leading-relaxed text-muted-foreground">{ats.summary}</p>
+                          <p className="text-xs font-bold text-foreground">
+                            {t("ws.ats.profileOverview")}
+                          </p>
+                          <p className="text-xs leading-relaxed text-muted-foreground">
+                            {ats.summary}
+                          </p>
                         </div>
                       )}
                       {(loadingCourses || courseRecs.length > 0) && (
@@ -748,14 +938,20 @@ function WorkstationPage() {
                           </div>
                           {loadingCourses ? (
                             <div className="flex items-center gap-2 text-xs text-muted-foreground p-3 rounded-lg border bg-surface">
-                              <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" /> {t("ws.ats.coursesLoading")}
+                              <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />{" "}
+                              {t("ws.ats.coursesLoading")}
                             </div>
                           ) : (
                             <div className="space-y-2">
                               {courseRecs.map((rec) => (
-                                <div key={rec.skill} className="rounded-xl border border-border bg-surface p-3 space-y-1.5">
+                                <div
+                                  key={rec.skill}
+                                  className="rounded-xl border border-border bg-surface p-3 space-y-1.5"
+                                >
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <span className="text-xs font-semibold text-foreground">{rec.skill}</span>
+                                    <span className="text-xs font-semibold text-foreground">
+                                      {rec.skill}
+                                    </span>
                                     {rec.certName && (
                                       <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
                                         {rec.certName}
@@ -783,11 +979,23 @@ function WorkstationPage() {
                       )}
                       <div className="mt-4 flex items-center justify-end gap-2">
                         {import.meta.env.DEV && (
-                          <Button size="sm" variant="ghost" onClick={handleRunDebug} disabled={!resume} className="gap-1.5 text-xs text-amber-600 dark:text-amber-400 hover:bg-amber-500/10">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={handleRunDebug}
+                            disabled={!resume}
+                            className="gap-1.5 text-xs text-amber-600 dark:text-amber-400 hover:bg-amber-500/10"
+                          >
                             <Bug className="h-3.5 w-3.5" /> Inspect Debug Log
                           </Button>
                         )}
-                        <Button size="sm" variant="ghost" onClick={analyze} disabled={analyzing} className="gap-1.5 text-xs text-muted-foreground hover:text-foreground">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={analyze}
+                          disabled={analyzing}
+                          className="gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+                        >
                           <Wand2 className="h-3.5 w-3.5" /> {t("ws.atsRecalc")}
                         </Button>
                       </div>
@@ -799,12 +1007,18 @@ function WorkstationPage() {
                   {!salary && !estimatingSalary ? (
                     <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed bg-surface p-6 text-center">
                       <p className="text-sm text-muted-foreground">{t("ws.salary.empty")}</p>
-                      <Button size="sm" onClick={estimateSal} disabled={!jd.trim()} className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover">
+                      <Button
+                        size="sm"
+                        onClick={estimateSal}
+                        disabled={!jd.trim()}
+                        className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
+                      >
                         <TrendingUp className="h-3.5 w-3.5" /> {t("ws.salary.estimate")}
                       </Button>
                       {isFree && (
                         <p className="text-[11px] text-muted-foreground">
-                          {Math.max(0, freeLimit - salaryUsed)} of {freeLimit} free estimates remaining
+                          {Math.max(0, freeLimit - salaryUsed)} of {freeLimit} free estimates
+                          remaining
                         </p>
                       )}
                     </div>
@@ -824,7 +1038,15 @@ function WorkstationPage() {
                         </div>
                         {salary.entgeltatlas && (
                           <div className="mt-1.5 text-xs text-muted-foreground">
-                            {t("ws.salary.median")}: <span className="font-semibold text-foreground">{formatSalaryRange(salary.entgeltatlas.median, salary.entgeltatlas.median).split(" – ")[0]}</span>
+                            {t("ws.salary.median")}:{" "}
+                            <span className="font-semibold text-foreground">
+                              {
+                                formatSalaryRange(
+                                  salary.entgeltatlas.median,
+                                  salary.entgeltatlas.median,
+                                ).split(" – ")[0]
+                              }
+                            </span>
                           </div>
                         )}
                       </div>
@@ -835,7 +1057,7 @@ function WorkstationPage() {
                         {salary.source === "entgeltatlas" && (
                           <>
                             {t("ws.salary.noteEntgeltatlas")}
-                            {salary.entgeltatlas?.beruf && <>  {salary.entgeltatlas.beruf}</>}
+                            {salary.entgeltatlas?.beruf && <> {salary.entgeltatlas.beruf}</>}
                             {salary.factors.length > 0 && <> {salary.factors.join(", ")}</>}
                           </>
                         )}
@@ -848,20 +1070,28 @@ function WorkstationPage() {
                       </p>
 
                       <div className="mt-3 flex items-center gap-1.5">
-                        <span className="text-[11px] text-muted-foreground">{t("ws.salary.confidence")}</span>
-                        <span className={`inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-semibold tracking-wide ${salary.confidence === "high"
-                          ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
-                          : salary.confidence === "medium"
-                            ? "bg-sky-50 text-sky-700 ring-1 ring-sky-200"
-                            : "bg-amber-50 text-amber-700 ring-1 ring-amber-200"
-                          }`}>
-                          {salary.confidence === "high" ? t("ws.salary.confidenceHigh") : salary.confidence === "medium" ? t("ws.salary.confidenceMedium") : t("ws.salary.confidenceLow")}
+                        <span className="text-[11px] text-muted-foreground">
+                          {t("ws.salary.confidence")}
+                        </span>
+                        <span
+                          className={`inline-flex items-center rounded px-1.5 py-0.5 text-[11px] font-semibold tracking-wide ${
+                            salary.confidence === "high"
+                              ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"
+                              : salary.confidence === "medium"
+                                ? "bg-sky-50 text-sky-700 ring-1 ring-sky-200"
+                                : "bg-amber-50 text-amber-700 ring-1 ring-amber-200"
+                          }`}
+                        >
+                          {salary.confidence === "high"
+                            ? t("ws.salary.confidenceHigh")
+                            : salary.confidence === "medium"
+                              ? t("ws.salary.confidenceMedium")
+                              : t("ws.salary.confidenceLow")}
                         </span>
                       </div>
                     </>
                   ) : null}
                 </Card>
-
               </div>
 
               {/* RIGHT */}
@@ -869,15 +1099,35 @@ function WorkstationPage() {
                 <Card title={t("ws.right.title")}>
                   <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
                     <TabsList className="grid w-full grid-cols-4 gap-1">
-                      <TabsTrigger value="din" className="truncate px-2 text-xs sm:text-sm">{t("ws.mode.din")}</TabsTrigger>
-                      <TabsTrigger value="modern" className="truncate px-2 text-xs sm:text-sm">{t("ws.mode.modern")}</TabsTrigger>
-                      <TabsTrigger value="match" className="truncate px-2 text-xs sm:text-sm">{t("ws.mode.match")}</TabsTrigger>
-                      <TabsTrigger value="story" className="truncate px-2 text-xs sm:text-sm">Story</TabsTrigger>
+                      <TabsTrigger value="din" className="truncate px-2 text-xs sm:text-sm">
+                        {t("ws.mode.din")}
+                      </TabsTrigger>
+                      <TabsTrigger value="modern" className="truncate px-2 text-xs sm:text-sm">
+                        {t("ws.mode.modern")}
+                      </TabsTrigger>
+                      <TabsTrigger value="match" className="truncate px-2 text-xs sm:text-sm">
+                        {t("ws.mode.match")}
+                      </TabsTrigger>
+                      <TabsTrigger value="story" className="truncate px-2 text-xs sm:text-sm">
+                        Story
+                      </TabsTrigger>
                     </TabsList>
                   </Tabs>
 
-                  <Button data-tour="generate-cl-btn" onClick={generate} disabled={generating} size="lg" className="mt-4 w-full gap-2 bg-primary text-primary-foreground hover:bg-primary-hover">
-                    {isFree ? <Lock className="h-4 w-4" /> : generating ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                  <Button
+                    data-tour="generate-cl-btn"
+                    onClick={generate}
+                    disabled={generating}
+                    size="lg"
+                    className="mt-4 w-full gap-2 bg-primary text-primary-foreground hover:bg-primary-hover"
+                  >
+                    {isFree ? (
+                      <Lock className="h-4 w-4" />
+                    ) : generating ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-4 w-4" />
+                    )}
                     {isFree ? "Premium Feature - Upgrade to Generate" : t("ws.generate")}
                   </Button>
 
@@ -893,7 +1143,9 @@ function WorkstationPage() {
                       />
                     ) : (
                       <div className="max-h-[480px] min-h-[420px] overflow-y-auto rounded-xl border bg-surface p-6 font-mono text-[13px] leading-relaxed whitespace-pre-wrap text-foreground">
-                        <span className="text-muted-foreground font-sans">{t("ws.letterEmpty")}</span>
+                        <span className="text-muted-foreground font-sans">
+                          {t("ws.letterEmpty")}
+                        </span>
                       </div>
                     )}
                     {isFree && letter && (
@@ -902,7 +1154,11 @@ function WorkstationPage() {
                           <div className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary">
                             <Lock className="h-3 w-3" /> {t("ws.locked")}
                           </div>
-                          <Button size="sm" onClick={() => setPaywall(true)} className="bg-primary text-primary-foreground hover:bg-primary-hover">
+                          <Button
+                            size="sm"
+                            onClick={() => setPaywall(true)}
+                            className="bg-primary text-primary-foreground hover:bg-primary-hover"
+                          >
                             {t("usage.upgrade")}
                           </Button>
                         </div>
@@ -918,7 +1174,10 @@ function WorkstationPage() {
                       variant="outline"
                       size="sm"
                       className="gap-1.5"
-                      onClick={() => { navigator.clipboard.writeText(letter); toast.success(t("common.copied")); }}
+                      onClick={() => {
+                        navigator.clipboard.writeText(letter);
+                        toast.success(t("common.copied"));
+                      }}
                       disabled={!letter}
                     >
                       <Copy className="h-3.5 w-3.5" /> {t("ws.copy")}
@@ -929,7 +1188,10 @@ function WorkstationPage() {
                       className="gap-1.5"
                       disabled={!letter}
                       onClick={() => {
-                        if (isFree) { setPaywall(true); return; }
+                        if (isFree) {
+                          setPaywall(true);
+                          return;
+                        }
                         try {
                           downloadCoverLetterPdf({
                             letter,
@@ -947,12 +1209,26 @@ function WorkstationPage() {
                         }
                       }}
                     >
-                      {isFree ? <Lock className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
+                      {isFree ? (
+                        <Lock className="h-3.5 w-3.5" />
+                      ) : (
+                        <Download className="h-3.5 w-3.5" />
+                      )}
                       {t("ws.download")}
                     </Button>
                     <div className="ml-auto flex flex-1 gap-2 min-w-[240px]">
-                      <Input placeholder={t("ws.refine")} value={refine} onChange={(e) => setRefine(e.target.value)} className="h-9" />
-                      <Button size="sm" className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover" onClick={generate} disabled={generating}>
+                      <Input
+                        placeholder={t("ws.refine")}
+                        value={refine}
+                        onChange={(e) => setRefine(e.target.value)}
+                        className="h-9"
+                      />
+                      <Button
+                        size="sm"
+                        className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
+                        onClick={generate}
+                        disabled={generating}
+                      >
                         <Wand2 className="h-3.5 w-3.5" /> {t("ws.refineBtn")}
                       </Button>
                     </div>
@@ -969,10 +1245,18 @@ function WorkstationPage() {
                   <Lock className="h-5 w-5 text-primary" />
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-foreground">CV Translator is a Premium feature</p>
-                  <p className="mt-1 text-xs text-muted-foreground">Upgrade to translate and reformat your CV into German DIN standards.</p>
+                  <p className="text-sm font-semibold text-foreground">
+                    CV Translator is a Premium feature
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Upgrade to translate and reformat your CV into German DIN standards.
+                  </p>
                 </div>
-                <Button size="sm" onClick={() => setPaywall(true)} className="bg-primary text-primary-foreground hover:bg-primary-hover">
+                <Button
+                  size="sm"
+                  onClick={() => setPaywall(true)}
+                  className="bg-primary text-primary-foreground hover:bg-primary-hover"
+                >
                   {t("usage.upgrade")}
                 </Button>
               </div>
@@ -991,9 +1275,14 @@ function WorkstationPage() {
             <div className="flex items-center justify-between border-b pb-3">
               <div className="flex items-center gap-2">
                 <Bug className="h-5 w-5 text-amber-500" />
-                <h2 className="text-base font-bold text-foreground">ATS Production Telemetry & Debug Log</h2>
+                <h2 className="text-base font-bold text-foreground">
+                  ATS Production Telemetry & Debug Log
+                </h2>
               </div>
-              <button onClick={() => setShowDebugModal(false)} className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted">
+              <button
+                onClick={() => setShowDebugModal(false)}
+                className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -1001,7 +1290,9 @@ function WorkstationPage() {
             {debugLoading ? (
               <div className="flex flex-col items-center justify-center py-12 space-y-3">
                 <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                <p className="text-sm text-muted-foreground font-medium">Running live serverless PDF diagnostics...</p>
+                <p className="text-sm text-muted-foreground font-medium">
+                  Running live serverless PDF diagnostics...
+                </p>
               </div>
             ) : debugData ? (
               <div className="space-y-4 text-xs font-mono">
@@ -1009,25 +1300,58 @@ function WorkstationPage() {
                 <div className="rounded-xl border bg-surface p-3 space-y-1">
                   <span className="font-bold text-foreground">1. Uploaded File Metadata</span>
                   <div className="grid grid-cols-2 gap-2 text-muted-foreground pt-1">
-                    <div>Filename: <span className="text-foreground font-semibold">{debugData.fileMeta.name}</span></div>
-                    <div>MIME Type: <span className="text-foreground font-semibold">{debugData.fileMeta.mimeType}</span></div>
-                    <div>Byte Size: <span className="text-foreground font-semibold">{debugData.fileMeta.byteSize} bytes</span></div>
-                    <div>Base64 Length: <span className="text-foreground font-semibold">{debugData.fileMeta.base64Length} chars</span></div>
+                    <div>
+                      Filename:{" "}
+                      <span className="text-foreground font-semibold">
+                        {debugData.fileMeta.name}
+                      </span>
+                    </div>
+                    <div>
+                      MIME Type:{" "}
+                      <span className="text-foreground font-semibold">
+                        {debugData.fileMeta.mimeType}
+                      </span>
+                    </div>
+                    <div>
+                      Byte Size:{" "}
+                      <span className="text-foreground font-semibold">
+                        {debugData.fileMeta.byteSize} bytes
+                      </span>
+                    </div>
+                    <div>
+                      Base64 Length:{" "}
+                      <span className="text-foreground font-semibold">
+                        {debugData.fileMeta.base64Length} chars
+                      </span>
+                    </div>
                   </div>
                 </div>
 
                 {/* PDF Parse Result */}
-                <div className={`rounded-xl border p-3 space-y-1 ${debugData.pdfParseResult.status === "success" ? "bg-emerald-500/10 border-emerald-500/30" : "bg-amber-500/10 border-amber-500/30"}`}>
+                <div
+                  className={`rounded-xl border p-3 space-y-1 ${debugData.pdfParseResult.status === "success" ? "bg-emerald-500/10 border-emerald-500/30" : "bg-amber-500/10 border-amber-500/30"}`}
+                >
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-foreground">2. Production `unpdf` Text Extraction</span>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${debugData.pdfParseResult.status === "success" ? "bg-emerald-500 text-white" : "bg-amber-500 text-white"}`}>
+                    <span className="font-bold text-foreground">
+                      2. Production `unpdf` Text Extraction
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${debugData.pdfParseResult.status === "success" ? "bg-emerald-500 text-white" : "bg-amber-500 text-white"}`}
+                    >
                       {debugData.pdfParseResult.status}
                     </span>
                   </div>
                   {debugData.pdfParseResult.error && (
-                    <p className="text-destructive font-sans text-xs pt-1">Error: {debugData.pdfParseResult.error}</p>
+                    <p className="text-destructive font-sans text-xs pt-1">
+                      Error: {debugData.pdfParseResult.error}
+                    </p>
                   )}
-                  <p className="text-muted-foreground pt-1">Extracted Text Length: <span className="font-bold text-foreground">{debugData.pdfParseResult.textLength} characters</span></p>
+                  <p className="text-muted-foreground pt-1">
+                    Extracted Text Length:{" "}
+                    <span className="font-bold text-foreground">
+                      {debugData.pdfParseResult.textLength} characters
+                    </span>
+                  </p>
                   {debugData.pdfParseResult.sample && (
                     <div className="mt-2 rounded bg-background/80 p-2 text-[11px] max-h-24 overflow-y-auto whitespace-pre-wrap text-foreground/80 border">
                       {debugData.pdfParseResult.sample}...
@@ -1037,8 +1361,15 @@ function WorkstationPage() {
 
                 {/* Fallback Result */}
                 <div className="rounded-xl border bg-surface p-3 space-y-1">
-                  <span className="font-bold text-foreground">3. Serverless Fallback Extractor</span>
-                  <p className="text-muted-foreground">Extracted Text Length: <span className="font-bold text-foreground">{debugData.fallbackResult.textLength} characters</span></p>
+                  <span className="font-bold text-foreground">
+                    3. Serverless Fallback Extractor
+                  </span>
+                  <p className="text-muted-foreground">
+                    Extracted Text Length:{" "}
+                    <span className="font-bold text-foreground">
+                      {debugData.fallbackResult.textLength} characters
+                    </span>
+                  </p>
                   {debugData.fallbackResult.sample && (
                     <div className="mt-2 rounded bg-background p-2 text-[11px] max-h-24 overflow-y-auto whitespace-pre-wrap text-foreground/80 border">
                       {debugData.fallbackResult.sample}...
@@ -1047,10 +1378,14 @@ function WorkstationPage() {
                 </div>
 
                 {/* Quality Check */}
-                <div className={`rounded-xl border p-3 space-y-1 ${debugData.qualityCheckPassed ? "bg-emerald-500/10 border-emerald-500/30" : "bg-red-500/10 border-red-500/30"}`}>
+                <div
+                  className={`rounded-xl border p-3 space-y-1 ${debugData.qualityCheckPassed ? "bg-emerald-500/10 border-emerald-500/30" : "bg-red-500/10 border-red-500/30"}`}
+                >
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-foreground">3.5 Text Quality Validation</span>
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${debugData.qualityCheckPassed ? "bg-emerald-500 text-white" : "bg-red-500 text-white"}`}>
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${debugData.qualityCheckPassed ? "bg-emerald-500 text-white" : "bg-red-500 text-white"}`}
+                    >
                       {debugData.qualityCheckPassed ? "PASSED" : "FAILED → Using Gemini Native PDF"}
                     </span>
                   </div>
@@ -1063,11 +1398,23 @@ function WorkstationPage() {
 
                 {/* Provider & AI Execution */}
                 <div className="rounded-xl border bg-surface p-3 space-y-2">
-                  <span className="font-bold text-foreground">4. AI Provider & Prompt Telemetry</span>
-                  <div className="text-muted-foreground">Selected Text Length: <span className="font-bold text-foreground">{debugData.selectedTextLength} characters</span></div>
-                  <div className="text-muted-foreground">Active Provider Used: <span className="font-bold text-primary">{debugData.providerUsed}</span></div>
+                  <span className="font-bold text-foreground">
+                    4. AI Provider & Prompt Telemetry
+                  </span>
+                  <div className="text-muted-foreground">
+                    Selected Text Length:{" "}
+                    <span className="font-bold text-foreground">
+                      {debugData.selectedTextLength} characters
+                    </span>
+                  </div>
+                  <div className="text-muted-foreground">
+                    Active Provider Used:{" "}
+                    <span className="font-bold text-primary">{debugData.providerUsed}</span>
+                  </div>
                   <div>
-                    <p className="text-muted-foreground font-semibold">User Prompt Snippet Sent to AI:</p>
+                    <p className="text-muted-foreground font-semibold">
+                      User Prompt Snippet Sent to AI:
+                    </p>
                     <div className="mt-1 rounded bg-background p-2 text-[11px] max-h-28 overflow-y-auto whitespace-pre-wrap text-foreground/80 border">
                       {debugData.promptSent.userSnippet}
                     </div>
@@ -1082,7 +1429,12 @@ function WorkstationPage() {
                   </div>
                   {debugData.parsedResult && (
                     <div className="mt-2 pt-2 border-t text-muted-foreground">
-                      Parsed Score: <span className="font-bold text-foreground">{debugData.parsedResult.score}%</span> | Matched: {debugData.parsedResult.matched.length} | Missing: {debugData.parsedResult.missing.length}
+                      Parsed Score:{" "}
+                      <span className="font-bold text-foreground">
+                        {debugData.parsedResult.score}%
+                      </span>{" "}
+                      | Matched: {debugData.parsedResult.matched.length} | Missing:{" "}
+                      {debugData.parsedResult.missing.length}
                     </div>
                   )}
                 </div>
@@ -1090,7 +1442,9 @@ function WorkstationPage() {
             ) : null}
 
             <div className="flex justify-end pt-2">
-              <Button size="sm" onClick={() => setShowDebugModal(false)}>Close Inspector</Button>
+              <Button size="sm" onClick={() => setShowDebugModal(false)}>
+                Close Inspector
+              </Button>
             </div>
           </div>
         </div>
@@ -1099,10 +1453,20 @@ function WorkstationPage() {
   );
 }
 
-function Card({ title, children, icon, "data-tour": dataTour }: { title: string; children: React.ReactNode; icon?: React.ReactNode; "data-tour"?: string }) {
+function Card({
+  title,
+  children,
+  icon,
+  "data-tour": dataTour,
+}: {
+  title: string;
+  children: React.ReactNode;
+  icon?: React.ReactNode;
+  "data-tour"?: string;
+}) {
   return (
-    <div 
-      className="rounded-2xl border border-white/20 dark:border-white/5 bg-card/60 dark:bg-card/40 backdrop-blur-xl p-5 shadow-lg transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5" 
+    <div
+      className="rounded-2xl border border-white/20 dark:border-white/5 bg-card/60 dark:bg-card/40 backdrop-blur-xl p-5 shadow-lg transition-all duration-300 hover:shadow-xl hover:-translate-y-0.5"
       data-tour={dataTour}
     >
       <div className="mb-3 flex items-center gap-2">
@@ -1115,8 +1479,16 @@ function Card({ title, children, icon, "data-tour": dataTour }: { title: string;
 }
 
 function Dropzone({
-  label, hint, file, onFile,
-}: { label: string; hint: string; file: UploadedFile | null; onFile: (f: UploadedFile | null) => void }) {
+  label,
+  hint,
+  file,
+  onFile,
+}: {
+  label: string;
+  hint: string;
+  file: UploadedFile | null;
+  onFile: (f: UploadedFile | null) => void;
+}) {
   const [busy, setBusy] = useState(false);
   const handle = async (f: File | undefined) => {
     if (!f) return;
@@ -1140,17 +1512,26 @@ function Dropzone({
           onChange={(e) => handle(e.target.files?.[0] ?? undefined)}
         />
         <div className="rounded-full bg-card p-2 shadow-soft group-hover:bg-primary-soft">
-          {busy ? <Loader2 className="h-4 w-4 animate-spin text-primary" />
-            : file ? <FileText className="h-4 w-4 text-primary" />
-              : <Upload className="h-4 w-4 text-muted-foreground group-hover:text-primary" />}
+          {busy ? (
+            <Loader2 className="h-4 w-4 animate-spin text-primary" />
+          ) : file ? (
+            <FileText className="h-4 w-4 text-primary" />
+          ) : (
+            <Upload className="h-4 w-4 text-muted-foreground group-hover:text-primary" />
+          )}
         </div>
         <div className="text-xs font-semibold text-foreground">{label}</div>
-        <div className="text-[11px] text-muted-foreground line-clamp-1 max-w-[180px]">{file?.name ?? hint}</div>
+        <div className="text-[11px] text-muted-foreground line-clamp-1 max-w-[180px]">
+          {file?.name ?? hint}
+        </div>
       </label>
       {file && (
         <button
           type="button"
-          onClick={(e) => { e.preventDefault(); onFile(null); }}
+          onClick={(e) => {
+            e.preventDefault();
+            onFile(null);
+          }}
           aria-label="Remove file"
           className="absolute right-1.5 top-1.5 rounded-full bg-card p-1 text-muted-foreground shadow-soft hover:bg-destructive hover:text-destructive-foreground"
         >
@@ -1176,7 +1557,9 @@ function RadialScore({ value }: { value: number }) {
         </defs>
         <circle cx="50" cy="50" r={r} className="fill-none stroke-border" strokeWidth="8" />
         <circle
-          cx="50" cy="50" r={r}
+          cx="50"
+          cy="50"
+          r={r}
           stroke="url(#ats-grad)"
           strokeWidth="8"
           strokeLinecap="round"

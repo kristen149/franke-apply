@@ -1,8 +1,15 @@
 import { useState } from "react";
 import {
-  X, ChevronRight, ChevronLeft,
-  LayoutGrid, Sparkles, Search, Target,
-  FileText, CheckCircle2, Users,
+  X,
+  ChevronRight,
+  ChevronLeft,
+  LayoutGrid,
+  Sparkles,
+  Search,
+  Target,
+  FileText,
+  CheckCircle2,
+  Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -130,10 +137,7 @@ export function OnboardingModal({ onDone }: { onDone: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       {/* Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={onDone}
-      />
+      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onDone} />
 
       {/* Card */}
       <div
@@ -177,12 +181,8 @@ export function OnboardingModal({ onDone }: { onDone: () => void }) {
 
           {/* Title + description */}
           <div className="flex flex-col gap-2">
-            <h2 className="text-xl font-semibold leading-snug text-gray-900">
-              {current.title}
-            </h2>
-            <p className="text-sm leading-relaxed text-gray-500">
-              {current.description}
-            </p>
+            <h2 className="text-xl font-semibold leading-snug text-gray-900">{current.title}</h2>
+            <p className="text-sm leading-relaxed text-gray-500">{current.description}</p>
           </div>
 
           {/* Bullet points */}
@@ -193,9 +193,7 @@ export function OnboardingModal({ onDone }: { onDone: () => void }) {
                   className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full"
                   style={{ background: current.accent }}
                 />
-                <span className="text-sm leading-snug text-gray-600">
-                  {point}
-                </span>
+                <span className="text-sm leading-snug text-gray-600">{point}</span>
               </li>
             ))}
           </ul>

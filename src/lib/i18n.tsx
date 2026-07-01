@@ -26,8 +26,10 @@ const dict = {
     "auth.google": "Continue with Google",
     "auth.or": "or continue with email",
     "auth.heroTitle": "Accelerate Your Career in Germany",
-    "auth.heroSub": "Join thousands of professionals landing interviews at top German companies with DIN 5008 cover letters, real-time salary benchmark data, and instant ATS optimization.",
-    "auth.testimonial": "“Converting my CV into standard DIN format was crucial for recruiter response in Germany. The official labor market salary insights also gave me real benchmark data to negotiate up to 65k package confidently.” - Mohammad Rahman",
+    "auth.heroSub":
+      "Join thousands of professionals landing interviews at top German companies with DIN 5008 cover letters, real-time salary benchmark data, and instant ATS optimization.",
+    "auth.testimonial":
+      "“Converting my CV into standard DIN format was crucial for recruiter response in Germany. The official labor market salary insights also gave me real benchmark data to negotiate up to 65k package confidently.” - Mohammad Rahman",
     "kanban.title": "Application Tracker",
     "kanban.subtitle": "Drag jobs across columns to update their status.",
     "kanban.search": "Search job or company…",
@@ -51,7 +53,8 @@ const dict = {
     "jobdetail.addContact": "Add contact person",
     "jobdetail.editContact": "Edit",
     "jobdetail.contactSaved": "Contact person saved",
-    "jobdetail.noContact": "No contact person added yet. Add their email, phone, or LinkedIn/Xing profile so you can reach out faster.",
+    "jobdetail.noContact":
+      "No contact person added yet. Add their email, phone, or LinkedIn/Xing profile so you can reach out faster.",
     "jobdetail.fName": "Name",
     "jobdetail.fRole": "Role",
     "jobdetail.fEmail": "Email",
@@ -67,11 +70,13 @@ const dict = {
     "jobdetail.invalidDate": "Invalid date or time. Please use the format YYYY-MM-DD HH:MM.",
     "jobdetail.missingTime": "Please also enter a time (HH:MM), not just a date.",
     "jobdetail.missingDate": "Please also enter a date, not just a time.",
-    "jobdetail.noInterview": "Paste the Teams / Zoom / Meet link and the invitation email so you have everything in one place.",
+    "jobdetail.noInterview":
+      "Paste the Teams / Zoom / Meet link and the invitation email so you have everything in one place.",
     "jobdetail.fMeetingUrl": "Meeting link (Teams / Zoom / Meet)",
     "jobdetail.fInviteEmail": "Invitation email content",
     "jobdetail.openMeeting": "Join meeting",
-    "jobdetail.invitePlaceholder": "Paste the full email: subject, sender, date, agenda, attendees…",
+    "jobdetail.invitePlaceholder":
+      "Paste the full email: subject, sender, date, agenda, attendees…",
     "jobdetail.fInterviewAt": "Date & time",
     "addjob.title": "Add a new job",
     "addjob.company": "Company name",
@@ -118,12 +123,14 @@ const dict = {
     "ws.copy": "Copy",
     "ws.download": "Download PDF",
     "ws.downloaded": "PDF downloaded",
-    "ws.editHint": "Tip: you can edit the letter directly. Your changes will be used when you download the PDF.",
+    "ws.editHint":
+      "Tip: you can edit the letter directly. Your changes will be used when you download the PDF.",
     "ws.refine": "Re-generate / Fine-tune…",
     "ws.refineBtn": "Refine",
     "ws.locked": "Upgrade to Premium to unlock the full letter & PDF export",
     "ws.fileTypes": "PDF, TXT or Markdown · max 6 MB",
-    "ws.letterEmpty": "Add the job description and click Generate. Upload an existing letter to optimize it.",
+    "ws.letterEmpty":
+      "Add the job description and click Generate. Upload an existing letter to optimize it.",
     "ws.needResume": "Please upload your résumé first.",
     "ws.needJd": "Please paste the job description (at least 30 characters).",
     "ws.atsEmpty": "Upload your résumé and paste the job description to get a real ATS score.",
@@ -145,7 +152,8 @@ const dict = {
     "settings.month": "/month",
     "settings.lang": "Interface language",
     "settings.personalInfo": "Personal Information",
-    "settings.personalInfoHelp": "Used to personalize your applications. Stored privately and only visible to you.",
+    "settings.personalInfoHelp":
+      "Used to personalize your applications. Stored privately and only visible to you.",
     "settings.fullName": "Full name",
     "settings.phone": "Phone number",
     "settings.address": "Street address",
@@ -158,14 +166,17 @@ const dict = {
     "settings.privacyPolicy": "Privacy Policy",
     "settings.dangerZone": "Danger zone",
     "settings.deleteAccount": "Delete account",
-    "settings.deleteDesc": "Permanently delete your account, profile, all tracked jobs and uploaded documents. This is your GDPR right to be forgotten and cannot be undone.",
+    "settings.deleteDesc":
+      "Permanently delete your account, profile, all tracked jobs and uploaded documents. This is your GDPR right to be forgotten and cannot be undone.",
     "settings.deleteConfirmTitle": "Delete your account?",
-    "settings.deleteConfirmDesc": "All of your data, profile, jobs, uploaded résumés and cover letters  will be permanently erased. This action cannot be reversed.",
+    "settings.deleteConfirmDesc":
+      "All of your data, profile, jobs, uploaded résumés and cover letters  will be permanently erased. This action cannot be reversed.",
     "settings.deleteConfirmType": "Type DELETE to confirm",
     "settings.deletePermanently": "Delete permanently",
     "settings.accountDeleted": "Your account and data have been deleted.",
     "paywall.title": "Unlock unlimited applications",
-    "paywall.sub": "You've used all 3 free slots. Upgrade to keep optimizing for the German market.",
+    "paywall.sub":
+      "You've used all 3 free slots. Upgrade to keep optimizing for the German market.",
     "paywall.cta": "Upgrade for €7.99/mo",
     "paywall.later": "Maybe later",
     "feature.unlimited": "Unlimited job tracking & Kanban board",
@@ -182,7 +193,8 @@ const dict = {
     "common.save": "Save",
     "common.cancel": "Cancel",
     "search.title": "Find your dream position",
-    "search.desc": "We'll scan the Federal Employment Agency, Arbeitnow, and curated remote job listings to bring back matching roles for you to review.",
+    "search.desc":
+      "We'll scan the Federal Employment Agency, Arbeitnow, and curated remote job listings to bring back matching roles for you to review.",
     "search.roleLabel": "Position you want to apply for",
     "search.rolePlaceholder": "e.g. Senior Product Designer",
     "search.locationLabel": "Location (optional)",
@@ -245,7 +257,8 @@ const dict = {
     "community.discussionsTopics": "Discussions & Topics",
     "community.personalWorkspace": "Personal Workspace",
     "community.savedPosts": "Saved Posts",
-    "community.savedDesc": "All the discussions and career insights you've bookmarked for quick access.",
+    "community.savedDesc":
+      "All the discussions and career insights you've bookmarked for quick access.",
     "community.startDiscussion": "Start a Discussion",
     "community.createPost": "Create a New Post",
     "community.postTitle": "Title",
@@ -268,11 +281,14 @@ const dict = {
     "community.filterAll": "All",
     "community.filterTrending": "Trending",
     "community.filterPolls": "Polls",
-    "community.bonusCTATitle": "Post your first discussion to unlock +1 free ATS check and salary estimate",
-    "community.bonusCTADesc": "Free plan users get 3 analyses. Start one discussion in any topic now.",
+    "community.bonusCTATitle":
+      "Post your first discussion to unlock +1 free ATS check and salary estimate",
+    "community.bonusCTADesc":
+      "Free plan users get 3 analyses. Start one discussion in any topic now.",
     "community.bonusCTAButton": "Start a Discussion",
     "community.noDiscussions": "No discussions found",
-    "community.noDiscussionsSub": "Be the first community member to start a discussion in this topic!",
+    "community.noDiscussionsSub":
+      "Be the first community member to start a discussion in this topic!",
     "community.jobSnapshot": "Job Snapshot",
     "community.upvote": "Upvote",
     "community.upvotes": "Upvotes",
@@ -301,7 +317,8 @@ const dict = {
     "cat.job-leads.name": "Job Leads & Referrals",
     "cat.job-leads.desc": "A space where community members help each other get a foot in the door.",
     "cat.career-advice.name": "Career Advice & Venting",
-    "cat.career-advice.desc": "Job hunting is emotionally draining. A place to breathe and connect on a human level builds massive loyalty.",
+    "cat.career-advice.desc":
+      "Job hunting is emotionally draining. A place to breathe and connect on a human level builds massive loyalty.",
     "ws.salary.title": "Salary Insight",
     "ws.salary.estimate": "Estimate Salary",
     "ws.salary.estimating": "Estimating salary range…",
@@ -337,9 +354,10 @@ const dict = {
     "landing.hero.m5": "“What skills am I missing?”",
     "landing.hero.trans1": "Job hunting shouldn't be a guessing game.",
     "landing.hero.trans2": "frankeApply solves these frustrations.",
-    "landing.hero.sub": "Get instant ATS match scoring, personalized skill gap recommendations, automated DIN 5008 cover letters, English-German CV translation, real-time salary insights, and a vibrant Career Community. All in one workspace.",
+    "landing.hero.sub":
+      "Get instant ATS match scoring, personalized skill gap recommendations, automated DIN 5008 cover letters, English-German CV translation, real-time salary insights, and a vibrant Career Community. All in one workspace.",
     "landing.hero.cta": "Get Started Free",
-    "landing.hero.trust1": "5 free ATS score checks",
+    "landing.hero.trust1": "3 free ATS score checks",
     "landing.hero.trust2": "No credit card required",
     "landing.hero.trust3": "European AI models",
     "landing.sim.live": "Live Animated Simulator",
@@ -350,78 +368,105 @@ const dict = {
     "landing.sim.tabTranslate": "EN ↔ DE CV Translator",
     "landing.sim.tabSalary": "Salary Insights",
     "landing.sim.jobsearchTitle": "AI Job Search & Crawler",
-    "landing.sim.jobsearchSub": "Search across Federal Employment Agency, Arbeitnow, and company career portals.",
+    "landing.sim.jobsearchSub":
+      "Search across Federal Employment Agency, Arbeitnow, and company career portals.",
     "landing.sim.atsTitle": "ATS Match Engine & Skill Optimizer",
-    "landing.sim.atsSub": "Compare your CV against German job listings, extract missing keywords, and bridge skill gaps.",
+    "landing.sim.atsSub":
+      "Compare your CV against German job listings, extract missing keywords, and bridge skill gaps.",
     "landing.feat.badge": "Everything You Need",
     "landing.feat.title": "Engineered for Success in Germany",
-    "landing.feat.sub": "Standard application tools don't understand German hiring norms. frankeApply is tailored specifically for DIN 5008 standards and German recruiters.",
+    "landing.feat.sub":
+      "Standard application tools don't understand German hiring norms. frankeApply is tailored specifically for DIN 5008 standards and German recruiters.",
     "landing.hiw.badge": "Simple Workflow",
     "landing.hiw.title": "How frankeApply Works",
     "landing.hiw.sub": "Get started in under 3 minutes and transform your job hunt.",
     "landing.hiw.step1title": "Create Profile & Upload CV",
-    "landing.hiw.step1desc": "Store your master career details once. Use our built-in AI tool to translate your CV seamlessly between English and German with professional accuracy.",
+    "landing.hiw.step1desc":
+      "Store your master career details once. Use our built-in AI tool to translate your CV seamlessly between English and German with professional accuracy.",
     "landing.hiw.step2title": "Match & Generate",
-    "landing.hiw.step2desc": "Paste any target job listing URL or description. Instantly get tailored AI cover letters and ATS optimization scores designed to pass automated screeners.",
+    "landing.hiw.step2desc":
+      "Paste any target job listing URL or description. Instantly get tailored AI cover letters and ATS optimization scores designed to pass automated screeners.",
     "landing.hiw.step3title": "Track & Apply",
-    "landing.hiw.step3desc": "Organize application stages on your Kanban board, uncover job salary insights, and export polished DIN 5008 PDF documents ready to send to recruiters.",
+    "landing.hiw.step3desc":
+      "Organize application stages on your Kanban board, uncover job salary insights, and export polished DIN 5008 PDF documents ready to send to recruiters.",
     "landing.comm.badge": "Career Network",
     "landing.comm.title": "Join our vibrant Career Community in Germany",
-    "landing.comm.sub": "Navigating the German job landscape as a graduate, or career professional can be daunting. In our community, you don't have to do it alone.",
+    "landing.comm.sub":
+      "Navigating the German job landscape as a graduate, or career professional can be daunting. In our community, you don't have to do it alone.",
     "landing.comm.p1title": "Peer Insights & Strategies",
-    "landing.comm.p1desc": "Exchange feedback on cover letters, resume formatting, and salary negotiations.",
+    "landing.comm.p1desc":
+      "Exchange feedback on cover letters, resume formatting, and salary negotiations.",
     "landing.comm.p2title": "Job Referrals & Networking",
-    "landing.comm.p2desc": "Discover insider opportunities and connect directly with peers already working at top German companies.",
+    "landing.comm.p2desc":
+      "Discover insider opportunities and connect directly with peers already working at top German companies.",
     "landing.comm.cta": "Explore Community Threads",
     "landing.comm.active": "Active Community Discussions",
     "landing.comm.trending": "Trending",
     "landing.succ.badge": "Proven Results",
     "landing.succ.title": "Success Stories",
-    "landing.succ.sub": "See how job seekers in Germany utilized frankeApply to get interviews and job offers.",
-    "landing.succ.q1": "“Converting my CV into standard DIN format was crucial for recruiter response in Germany. The official labor market salary insights also gave me real benchmark data to negotiate up to 65k package confidently.”",
-    "landing.succ.q2": "“Juggling job applications across multiple German job portals was exhausting. The crawler automatically extracted job details and synced recruiter contact info directly to my Kanban board. Thanks to this tool, I no longer had to manually copy and track every application. Everything was organized in one place.”",
+    "landing.succ.sub":
+      "See how job seekers in Germany utilized frankeApply to get interviews and job offers.",
+    "landing.succ.q1":
+      "“Converting my CV into standard DIN format was crucial for recruiter response in Germany. The official labor market salary insights also gave me real benchmark data to negotiate up to 65k package confidently.”",
+    "landing.succ.q2":
+      "“Juggling job applications across multiple German job portals was exhausting. The crawler automatically extracted job details and synced recruiter contact info directly to my Kanban board. Thanks to this tool, I no longer had to manually copy and track every application. Everything was organized in one place.”",
     "landing.succ.galleryTitle": "From Resume to Interview to Offer",
-    "landing.succ.gallerySub": "Explore the inspiring journeys of candidates who successfully unlocked interviews and landed their dream roles.",
+    "landing.succ.gallerySub":
+      "Explore the inspiring journeys of candidates who successfully unlocked interviews and landed their dream roles.",
     "landing.succ.galleryLogosHeader": "Candidates received invitations and offers from",
     "landing.succ.galleryDisclaimer": "Some private information was hidden due to data privacy.",
     "landing.faq.badge": "Got Questions?",
     "landing.faq.title": "Frequently Asked Questions",
     "landing.faq.sub": "Everything you need to know about using frankeApply.",
     "landing.feat.f1title": "DIN 5008 Cover Letters",
-    "landing.feat.f1desc": "Automatically generate Anschreiben adhering strictly to German DIN 5008 letter layouts, margins, address positioning, and formal tone.",
+    "landing.feat.f1desc":
+      "Automatically generate Anschreiben adhering strictly to German DIN 5008 letter layouts, margins, address positioning, and formal tone.",
     "landing.feat.f2title": "ATS Match Engine",
-    "landing.feat.f2desc": "Compare your resume against German job postings to uncover exact missing keywords and boost your invitation rates.",
+    "landing.feat.f2desc":
+      "Compare your resume against German job postings to uncover exact missing keywords and boost your invitation rates.",
     "landing.feat.f3title": "English ↔ German CV Translator",
-    "landing.feat.f3desc": "Seamlessly convert your CV or Lebenslauf with accurate German industry vocabulary and professional qualification phrasing.",
+    "landing.feat.f3desc":
+      "Seamlessly convert your CV or Lebenslauf with accurate German industry vocabulary and professional qualification phrasing.",
     "landing.feat.f4title": "Salary Insights per Position",
-    "landing.feat.f4desc": "Know your worth before interviewing. Access real-time salary expectations based on German economic signals and official benchmarks.",
+    "landing.feat.f4desc":
+      "Know your worth before interviewing. Access real-time salary expectations based on German economic signals and official benchmarks.",
     "landing.feat.f5title": "Job Search with Kanban Tracker",
-    "landing.feat.f5desc": "Seamless integration between job search and your Kanban board. Keep every opportunity organized from Wishlist to Offer with interview notes and contact details.",
+    "landing.feat.f5desc":
+      "Seamless integration between job search and your Kanban board. Keep every opportunity organized from Wishlist to Offer with interview notes and contact details.",
     "landing.feat.f6title": "Career Community",
-    "landing.feat.f6desc": "Connect with fellow expats and young professionals in Germany. Exchange job referrals, interview tips, and application strategies.",
+    "landing.feat.f6desc":
+      "Connect with fellow expats and young professionals in Germany. Exchange job referrals, interview tips, and application strategies.",
     "landing.faq.q1": "How does DIN 5008 formatting work in frankeApply?",
-    "landing.faq.a1": "DIN 5008 is the official German standard for commercial and official letters. frankeApply automatically structures your generated cover letter (Anschreiben) with correct margins, recipient address fields, subject line positioning, and formal closing phrases expected by German HR professionals.",
+    "landing.faq.a1":
+      "DIN 5008 is the official German standard for commercial and official letters. frankeApply automatically structures your generated cover letter (Anschreiben) with correct margins, recipient address fields, subject line positioning, and formal closing phrases expected by German HR professionals.",
     "landing.faq.q2": "Can I translate my English CV into German?",
-    "landing.faq.a2": "Yes! Our English ↔ German CV Translator is built specifically for career documents. It doesn't just translate word-for-word; it adapts professional job titles, degrees, and responsibilities into standard German terminology suitable for recruiters.",
+    "landing.faq.a2":
+      "Yes! Our English ↔ German CV Translator is built specifically for career documents. It doesn't just translate word-for-word; it adapts professional job titles, degrees, and responsibilities into standard German terminology suitable for recruiters.",
     "landing.faq.q3": "How does the ATS Keyword Matcher help me?",
-    "landing.faq.a3": "Applicant Tracking Systems (ATS) automatically scan applications for specific skills. frankeApply extracts requirements directly from the target job posting and compares them to your CV. Based on the skills you’re missing for your desired role, it recommends relevant courses and certifications to help you improve. The feature also provides a match percentage and highlights the exact skills needed to impress employers.",
+    "landing.faq.a3":
+      "Applicant Tracking Systems (ATS) automatically scan applications for specific skills. frankeApply extracts requirements directly from the target job posting and compares them to your CV. Based on the skills you’re missing for your desired role, it recommends relevant courses and certifications to help you improve. The feature also provides a match percentage and highlights the exact skills needed to impress employers.",
     "landing.faq.q4": "What salary insights are provided?",
-    "landing.faq.a4": "For every job description you analyze, frankeApply calculates an estimated gross annual based on official German labor market data (such as the Entgeltatlas), position seniority, and location factors.",
+    "landing.faq.a4":
+      "For every job description you analyze, frankeApply calculates an estimated gross annual based on official German labor market data (such as the Entgeltatlas), position seniority, and location factors.",
     "landing.faq.q5": "How do I participate in the Career Community?",
-    "landing.faq.a5": "Our Career Community is open to all registered frankeApply members. You can post questions, participate in thread discussions, share application experiences, and connect with peers for job referrals and interview preparation tips.",
+    "landing.faq.a5":
+      "Our Career Community is open to all registered frankeApply members. You can post questions, participate in thread discussions, share application experiences, and connect with peers for job referrals and interview preparation tips.",
     "landing.faq.q6": "What is included in the Free vs. Premium plan?",
-    "landing.faq.a6": "The Free plan lets you manage and track your applications on Kanban board, and includes up to 5 ATS score checks and salary insights per position. The Premium plan unlocks unlimited ATS scoring, personalized course recommendations to improve your skills, salary insights, DIN 5008 cover letters, German-English translation, and deep application analysis.",
+    "landing.faq.a6":
+      "The Free plan lets you manage and track your applications on Kanban board, and includes up to 5 ATS score checks and salary insights per position. The Premium plan unlocks unlimited ATS scoring, personalized course recommendations to improve your skills, salary insights, DIN 5008 cover letters, German-English translation, and deep application analysis.",
     "landing.cta.title": "Ready to Land Your Next Job in Germany?",
-    "landing.cta.sub": "Join job seekers using frankeApply to automate tracking, optimize for ATS screeners, and explore salary insights from the industry.",
+    "landing.cta.sub":
+      "Join job seekers using frankeApply to automate tracking, optimize for ATS screeners, and explore salary insights from the industry.",
     "landing.cta.button": "Get Started Now",
     "landing.footer.rights": "All rights reserved.",
     "landing.footer.terms": "Terms",
     "landing.footer.privacy": "Privacy",
     "landing.footer.refunds": "Refunds",
     "cv.heroTitle": "AI Resume Translator",
-    "cv.heroDesc": "Upload your resume in English or German. Our AI will extract, translate, format, and instantly output a beautiful, professional PDF.",
-    "cv.translating": "Translating...",
-    "cv.translateBtn": "Translate & Format",
+    "cv.heroDesc":
+      "Upload your resume in English or German. Our AI will extract, translate, format, and instantly output a beautiful, professional PDF.",
+    "cv.heroTranslating": "Translating...",
+    "cv.heroTranslateBtn": "Translate & Format",
   },
   DE: {
     "app.tagline": "Landen Sie Ihren nächsten Job in Deutschland",
@@ -446,8 +491,10 @@ const dict = {
     "auth.google": "Mit Google fortfahren",
     "auth.or": "oder per E-Mail",
     "auth.heroTitle": "Beschleunigen Sie Ihre Karriere in Deutschland",
-    "auth.heroSub": "Schließen Sie sich Tausenden von Fachkräften an, die Vorstellungsgespräche bei führenden deutschen Unternehmen mit DIN-5008-Anschreiben, Echtzeit-Gehaltsdaten und ATS-Optimierung sichern.",
-    "auth.testimonial": "„Die Konvertierung meines Lebenslaufs in das Standard-DIN-Format war entscheidend für die Rückmeldung von Personalverantwortlichen in Deutschland. Die offiziellen Arbeitsmarkt-Gehaltseinblicke gaben mir echte Orientierungsdaten.“ - Mohammad Rahman",
+    "auth.heroSub":
+      "Schließen Sie sich Tausenden von Fachkräften an, die Vorstellungsgespräche bei führenden deutschen Unternehmen mit DIN-5008-Anschreiben, Echtzeit-Gehaltsdaten und ATS-Optimierung sichern.",
+    "auth.testimonial":
+      "„Die Konvertierung meines Lebenslaufs in das Standard-DIN-Format war entscheidend für die Rückmeldung von Personalverantwortlichen in Deutschland. Die offiziellen Arbeitsmarkt-Gehaltseinblicke gaben mir echte Orientierungsdaten.“ - Mohammad Rahman",
     "kanban.title": "Bewerbungs-Tracker",
     "kanban.subtitle": "Ziehen Sie Jobs zwischen den Spalten, um den Status zu aktualisieren.",
     "kanban.search": "Job oder Unternehmen suchen…",
@@ -471,7 +518,8 @@ const dict = {
     "jobdetail.addContact": "Ansprechpartner hinzufügen",
     "jobdetail.editContact": "Bearbeiten",
     "jobdetail.contactSaved": "Ansprechpartner gespeichert",
-    "jobdetail.noContact": "Noch kein Ansprechpartner hinterlegt. Füge E-Mail, Telefon oder ein LinkedIn-/Xing-Profil hinzu, um schneller Kontakt aufnehmen zu können.",
+    "jobdetail.noContact":
+      "Noch kein Ansprechpartner hinterlegt. Füge E-Mail, Telefon oder ein LinkedIn-/Xing-Profil hinzu, um schneller Kontakt aufnehmen zu können.",
     "jobdetail.fName": "Name",
     "jobdetail.fRole": "Position",
     "jobdetail.fEmail": "E-Mail",
@@ -484,14 +532,17 @@ const dict = {
     "jobdetail.addInterview": "Interview-Details hinzufügen",
     "jobdetail.editInterview": "Bearbeiten",
     "jobdetail.interviewSaved": "Interview-Details gespeichert",
-    "jobdetail.invalidDate": "Ungültiges Datum oder Uhrzeit. Bitte Format JJJJ-MM-TT HH:MM verwenden.",
+    "jobdetail.invalidDate":
+      "Ungültiges Datum oder Uhrzeit. Bitte Format JJJJ-MM-TT HH:MM verwenden.",
     "jobdetail.missingTime": "Bitte auch eine Uhrzeit (HH:MM) eingeben, nicht nur ein Datum.",
     "jobdetail.missingDate": "Bitte auch ein Datum eingeben, nicht nur eine Uhrzeit.",
-    "jobdetail.noInterview": "Füge den Teams-/Zoom-/Meet-Link und die Einladungs-E-Mail hinzu, damit du alles an einem Ort hast.",
+    "jobdetail.noInterview":
+      "Füge den Teams-/Zoom-/Meet-Link und die Einladungs-E-Mail hinzu, damit du alles an einem Ort hast.",
     "jobdetail.fMeetingUrl": "Meeting-Link (Teams / Zoom / Meet)",
     "jobdetail.fInviteEmail": "Inhalt der Einladungs-E-Mail",
     "jobdetail.openMeeting": "Meeting öffnen",
-    "jobdetail.invitePlaceholder": "Vollständige E-Mail einfügen: Betreff, Absender, Datum, Agenda, Teilnehmer…",
+    "jobdetail.invitePlaceholder":
+      "Vollständige E-Mail einfügen: Betreff, Absender, Datum, Agenda, Teilnehmer…",
     "jobdetail.fInterviewAt": "Datum & Uhrzeit",
     "addjob.title": "Neuen Job hinzufügen",
     "addjob.company": "Unternehmen",
@@ -523,7 +574,8 @@ const dict = {
     "ws.ats.matched": "Übereinstimmende Keywords",
     "ws.ats.missing": "Fehlende Keywords",
     "ws.ats.proTip": "Profi-Tipp:",
-    "ws.ats.proTipText": "Das Hinzufügen dieser Qualifikationen zu Ihrem Lebenslauf erhöht Ihre ATS-Übereinstimmung.",
+    "ws.ats.proTipText":
+      "Das Hinzufügen dieser Qualifikationen zu Ihrem Lebenslauf erhöht Ihre ATS-Übereinstimmung.",
     "ws.ats.comparisonDesc": "Echtzeit-Keyword-Vergleich zwischen Lebenslauf & Stelle",
     "ws.ats.strongMatch": "Starke ATS-Übereinstimmung",
     "ws.ats.moderateMatch": "Mittlere ATS-Übereinstimmung",
@@ -538,15 +590,18 @@ const dict = {
     "ws.copy": "Kopieren",
     "ws.download": "PDF herunterladen",
     "ws.downloaded": "PDF heruntergeladen",
-    "ws.editHint": "Tipp: Du kannst das Anschreiben direkt bearbeiten. Deine Änderungen werden beim PDF-Download übernommen.",
+    "ws.editHint":
+      "Tipp: Du kannst das Anschreiben direkt bearbeiten. Deine Änderungen werden beim PDF-Download übernommen.",
     "ws.refine": "Neu generieren / verfeinern…",
     "ws.refineBtn": "Verfeinern",
     "ws.locked": "Upgrade auf Premium für vollständiges Anschreiben & PDF-Export",
     "ws.fileTypes": "PDF, TXT oder Markdown · max. 6 MB",
-    "ws.letterEmpty": "Stellenbeschreibung einfügen und auf Erstellen klicken. Vorhandenes Anschreiben hochladen, um es zu optimieren.",
+    "ws.letterEmpty":
+      "Stellenbeschreibung einfügen und auf Erstellen klicken. Vorhandenes Anschreiben hochladen, um es zu optimieren.",
     "ws.needResume": "Bitte zuerst Ihren Lebenslauf hochladen.",
     "ws.needJd": "Bitte die Stellenbeschreibung einfügen (mind. 30 Zeichen).",
-    "ws.atsEmpty": "Laden Sie Ihren Lebenslauf hoch und fügen Sie die Stellenbeschreibung ein, um einen echten ATS-Score zu erhalten.",
+    "ws.atsEmpty":
+      "Laden Sie Ihren Lebenslauf hoch und fügen Sie die Stellenbeschreibung ein, um einen echten ATS-Score zu erhalten.",
     "ws.runAts": "Lebenslauf analysieren",
     "ws.atsRecalc": "Neu analysieren",
     "ws.atsAnalyzing": "Lebenslauf wird gelesen und mit dem Job verglichen…",
@@ -565,7 +620,8 @@ const dict = {
     "settings.month": "/Monat",
     "settings.lang": "Sprache",
     "settings.personalInfo": "Persönliche Daten",
-    "settings.personalInfoHelp": "Werden zur Personalisierung Ihrer Bewerbungen verwendet. Privat gespeichert und nur für Sie sichtbar.",
+    "settings.personalInfoHelp":
+      "Werden zur Personalisierung Ihrer Bewerbungen verwendet. Privat gespeichert und nur für Sie sichtbar.",
     "settings.fullName": "Vollständiger Name",
     "settings.phone": "Telefonnummer",
     "settings.address": "Straße und Hausnummer",
@@ -578,14 +634,17 @@ const dict = {
     "settings.privacyPolicy": "Datenschutzerklärung",
     "settings.dangerZone": "Gefahrenzone",
     "settings.deleteAccount": "Konto löschen",
-    "settings.deleteDesc": "Löschen Sie Ihr Konto, Profil, alle Jobs und hochgeladenen Dokumente unwiderruflich. Dies ist Ihr DSGVO-Recht auf Vergessenwerden.",
+    "settings.deleteDesc":
+      "Löschen Sie Ihr Konto, Profil, alle Jobs und hochgeladenen Dokumente unwiderruflich. Dies ist Ihr DSGVO-Recht auf Vergessenwerden.",
     "settings.deleteConfirmTitle": "Konto wirklich löschen?",
-    "settings.deleteConfirmDesc": "Alle Ihre Daten — Profil, Jobs, hochgeladene Lebensläufe und Anschreiben — werden endgültig gelöscht. Dieser Vorgang kann nicht rückgängig gemacht werden.",
+    "settings.deleteConfirmDesc":
+      "Alle Ihre Daten — Profil, Jobs, hochgeladene Lebensläufe und Anschreiben — werden endgültig gelöscht. Dieser Vorgang kann nicht rückgängig gemacht werden.",
     "settings.deleteConfirmType": "Tippen Sie DELETE zur Bestätigung",
     "settings.deletePermanently": "Endgültig löschen",
     "settings.accountDeleted": "Ihr Konto und Ihre Daten wurden gelöscht.",
     "paywall.title": "Unbegrenzte Bewerbungen freischalten",
-    "paywall.sub": "Sie haben alle 3 Free-Slots genutzt. Upgraden Sie für volle DIN-5008-Optimierung.",
+    "paywall.sub":
+      "Sie haben alle 3 Free-Slots genutzt. Upgraden Sie für volle DIN-5008-Optimierung.",
     "paywall.cta": "Upgrade für €14,99/Mon.",
     "paywall.later": "Vielleicht später",
     "feature.unlimited": "Unbegrenztes Job-Tracking & Kanban-Board",
@@ -602,7 +661,8 @@ const dict = {
     "common.save": "Speichern",
     "common.cancel": "Abbrechen",
     "search.title": "Traumjob finden",
-    "search.desc": "Wir durchsuchen die Bundesagentur für Arbeit, Arbeitnow und kuratierte Remote-Stellen und zeigen dir passende Ergebnisse zur Auswahl.",
+    "search.desc":
+      "Wir durchsuchen die Bundesagentur für Arbeit, Arbeitnow und kuratierte Remote-Stellen und zeigen dir passende Ergebnisse zur Auswahl.",
     "search.roleLabel": "Position, auf die du dich bewerben möchtest",
     "search.rolePlaceholder": "z. B. Senior Product Designer",
     "search.locationLabel": "Standort (optional)",
@@ -615,7 +675,8 @@ const dict = {
     "search.added": "hinzugefügt",
     "search.dismissed": "ignoriert",
     "search.addAll": "Alle verbleibenden hinzufügen",
-    "search.noResults": "Keine Ergebnisse. Versuche einen anderen Titel oder entferne den Standortfilter.",
+    "search.noResults":
+      "Keine Ergebnisse. Versuche einen anderen Titel oder entferne den Standortfilter.",
     "search.done": "Fertig",
     "search.needRole": "Bitte eine Berufsbezeichnung eingeben.",
     "search.needSource": "Bitte mindestens eine Quelle auswählen.",
@@ -665,14 +726,16 @@ const dict = {
     "community.discussionsTopics": "Diskussionen & Themen",
     "community.personalWorkspace": "Persönlicher Bereich",
     "community.savedPosts": "Gespeicherte Beiträge",
-    "community.savedDesc": "Alle gespeicherten Diskussionen und Karriere-Einblicke auf einen Blick.",
+    "community.savedDesc":
+      "Alle gespeicherten Diskussionen und Karriere-Einblicke auf einen Blick.",
     "community.startDiscussion": "Diskussion starten",
     "community.createPost": "Neuen Beitrag erstellen",
     "community.postTitle": "Titel",
     "community.titlePlaceholder": "Worüber möchten Sie diskutieren?",
     "community.body": "Inhalt",
     "community.tags": "Tags / Stichwörter",
-    "community.tagsPlaceholder": "z.B. Visum, Gehaltsverhandlung, Vorstellungsgespräch (kommagetrennt)",
+    "community.tagsPlaceholder":
+      "z.B. Visum, Gehaltsverhandlung, Vorstellungsgespräch (kommagetrennt)",
     "community.addPoll": "Interaktive Umfrage hinzufügen",
     "community.createPoll": "Umfrage erstellen",
     "community.remove": "Entfernen",
@@ -688,11 +751,14 @@ const dict = {
     "community.filterAll": "Alle",
     "community.filterTrending": "Beliebt",
     "community.filterPolls": "Umfragen",
-    "community.bonusCTATitle": "Veröffentliche deine erste Diskussion, um +1 kostenlosen ATS-Check und eine Gehaltsschätzung freizuschalten",
-    "community.bonusCTADesc": "Im Free-Plan stehen 3 Analysen zur Verfügung. Starte eine Diskussion zu einem beliebigen Thema und schalte einen 4. Slot frei.",
+    "community.bonusCTATitle":
+      "Veröffentliche deine erste Diskussion, um +1 kostenlosen ATS-Check und eine Gehaltsschätzung freizuschalten",
+    "community.bonusCTADesc":
+      "Im Free-Plan stehen 3 Analysen zur Verfügung. Starte eine Diskussion zu einem beliebigen Thema und schalte einen 4. Slot frei.",
     "community.bonusCTAButton": "Diskussion starten",
     "community.noDiscussions": "Keine Diskussionen gefunden",
-    "community.noDiscussionsSub": "Seien Sie das erste Mitglied, das eine Diskussion zu diesem Thema startet!",
+    "community.noDiscussionsSub":
+      "Seien Sie das erste Mitglied, das eine Diskussion zu diesem Thema startet!",
     "community.jobSnapshot": "Stellen-Übersicht",
     "community.upvote": "Gefällt mir",
     "community.upvotes": "Gefällt mir",
@@ -713,15 +779,20 @@ const dict = {
     "community.votes": "Stimmen",
     "community.youVoted": "Sie haben abgestimmt",
     "cat.general.name": "Allgemeine Diskussion",
-    "cat.general.desc": "Tauschen Sie sich über alle Themen rund um die Jobsuche in Deutschland aus.",
+    "cat.general.desc":
+      "Tauschen Sie sich über alle Themen rund um die Jobsuche in Deutschland aus.",
     "cat.interview-prep.name": "Vorstellungsgespräch",
-    "cat.interview-prep.desc": "Teilen Sie Ihre Erfahrungen aus Vorstellungsgesprächen und holen Sie sich Tipps.",
+    "cat.interview-prep.desc":
+      "Teilen Sie Ihre Erfahrungen aus Vorstellungsgesprächen und holen Sie sich Tipps.",
     "cat.resume-reviews.name": "Lebenslauf-Feedback",
-    "cat.resume-reviews.desc": "Laden Sie Ihren Lebenslauf hoch und erhalten Sie Feedback von der Community.",
+    "cat.resume-reviews.desc":
+      "Laden Sie Ihren Lebenslauf hoch und erhalten Sie Feedback von der Community.",
     "cat.job-leads.name": "Job-Tipps & Empfehlungen",
-    "cat.job-leads.desc": "Ein Bereich, in dem sich Community-Mitglieder mit Kontakten und Empfehlungen unterstützen.",
+    "cat.job-leads.desc":
+      "Ein Bereich, in dem sich Community-Mitglieder mit Kontakten und Empfehlungen unterstützen.",
     "cat.career-advice.name": "Karriere-Ratschläge & Austausch",
-    "cat.career-advice.desc": "Die Jobsuche kann anstrengend sein. Ein Ort zum Durchatmen und für gegenseitigen Austausch.",
+    "cat.career-advice.desc":
+      "Die Jobsuche kann anstrengend sein. Ein Ort zum Durchatmen und für gegenseitigen Austausch.",
     "ws.salary.title": "Gehaltsschätzung",
     "ws.salary.estimate": "Gehalt schätzen",
     "ws.salary.estimating": "Gehaltsrahmen wird geschätzt…",
@@ -753,13 +824,15 @@ const dict = {
     "landing.hero.m1": "„Ich weiß nicht, warum ich nur Absagen bekomme“",
     "landing.hero.m2": "„Besteht mein Lebenslauf überhaupt automatische ATS-Filter?“",
     "landing.hero.m3": "„Das Schreiben von Anschreiben dauert Stunden für jede Stelle...“",
-    "landing.hero.m4": "„Welches Gehalt kann ich auf dem deutschen Arbeitsmarkt realistisch erwarten?“",
+    "landing.hero.m4":
+      "„Welches Gehalt kann ich auf dem deutschen Arbeitsmarkt realistisch erwarten?“",
     "landing.hero.m5": "„Welche Qualifikationen fehlen mir noch?“",
     "landing.hero.trans1": "Die Jobsuche sollte kein Raten sein.",
     "landing.hero.trans2": "frankeApply löst genau diese Frustrationen.",
-    "landing.hero.sub": "Erhalten Sie sofortiges ATS-Match-Scoring, persönliche Empfehlungen für Qualifikationslücken, automatisierte Anschreiben nach DIN 5008, Englisch-Deutsch-CV-Übersetzung, Echtzeit-Gehaltseinblicke und eine aktive Karriere Community. Alles in einem Workspace.",
+    "landing.hero.sub":
+      "Erhalten Sie sofortiges ATS-Match-Scoring, persönliche Empfehlungen für Qualifikationslücken, automatisierte Anschreiben nach DIN 5008, Englisch-Deutsch-CV-Übersetzung, Echtzeit-Gehaltseinblicke und eine aktive Karriere Community. Alles in einem Workspace.",
     "landing.hero.cta": "Kostenlos starten",
-    "landing.hero.trust1": "5 kostenlose ATS-Score-Checks",
+    "landing.hero.trust1": "3 kostenlose ATS-Score-Checks",
     "landing.hero.trust2": "Keine Kreditkarte erforderlich",
     "landing.hero.trust3": "Europäische KI-Modelle",
     "landing.sim.live": "Live-animierter Simulator",
@@ -770,78 +843,106 @@ const dict = {
     "landing.sim.tabTranslate": "EN ↔ DE CV-Übersetzer",
     "landing.sim.tabSalary": "Gehaltseinblicke",
     "landing.sim.jobsearchTitle": "KI-Jobsuche & Crawler",
-    "landing.sim.jobsearchSub": "Durchsuchen Sie Bundesagentur für Arbeit, Arbeitnow und Unternehmens-Karriereportale.",
+    "landing.sim.jobsearchSub":
+      "Durchsuchen Sie Bundesagentur für Arbeit, Arbeitnow und Unternehmens-Karriereportale.",
     "landing.sim.atsTitle": "ATS Match-Engine & Skill-Optimierer",
-    "landing.sim.atsSub": "Vergleichen Sie Ihren Lebenslauf mit Stellenanzeigen, ermitteln Sie fehlende Keywords und schließen Sie Kompetenzlücken.",
+    "landing.sim.atsSub":
+      "Vergleichen Sie Ihren Lebenslauf mit Stellenanzeigen, ermitteln Sie fehlende Keywords und schließen Sie Kompetenzlücken.",
     "landing.feat.badge": "Alles, was Sie brauchen",
     "landing.feat.title": "Entwickelt für Ihren Erfolg in Deutschland",
-    "landing.feat.sub": "Standard-Bewerbungstools kennen deutsche Bewerbungsstandards nicht. frankeApply ist speziell auf die DIN 5008 Normen und deutsche Personalverantwortliche zugeschnitten.",
+    "landing.feat.sub":
+      "Standard-Bewerbungstools kennen deutsche Bewerbungsstandards nicht. frankeApply ist speziell auf die DIN 5008 Normen und deutsche Personalverantwortliche zugeschnitten.",
     "landing.hiw.badge": "Einfacher Ablauf",
     "landing.hiw.title": "So funktioniert frankeApply",
     "landing.hiw.sub": "Starten Sie in unter 3 Minuten und transformieren Sie Ihre Jobsuche.",
     "landing.hiw.step1title": "Profil erstellen & CV hochladen",
-    "landing.hiw.step1desc": "Speichern Sie Ihre Master-Karrieredaten einmalig. Nutzen Sie unser integriertes KI-Tool, um Ihren Lebenslauf nahtlos und professionell zwischen Englisch und Deutsch zu übersetzen.",
+    "landing.hiw.step1desc":
+      "Speichern Sie Ihre Master-Karrieredaten einmalig. Nutzen Sie unser integriertes KI-Tool, um Ihren Lebenslauf nahtlos und professionell zwischen Englisch und Deutsch zu übersetzen.",
     "landing.hiw.step2title": "Matchen & Generieren",
-    "landing.hiw.step2desc": "Fügen Sie die URL oder Beschreibung einer Zielstelle ein. Erhalten Sie sofort maßgeschneiderte KI-Anschreiben und ATS-Optimierungs-Scores für automatisierte Filter.",
+    "landing.hiw.step2desc":
+      "Fügen Sie die URL oder Beschreibung einer Zielstelle ein. Erhalten Sie sofort maßgeschneiderte KI-Anschreiben und ATS-Optimierungs-Scores für automatisierte Filter.",
     "landing.hiw.step3title": "Verfolgen & Bewerben",
-    "landing.hiw.step3desc": "Organisieren Sie Ihre Bewerbungsphasen auf dem Kanban-Board, entdecken Sie Gehaltseinblicke und exportieren Sie perfekte DIN-5008-PDFs für Personalverantwortliche.",
+    "landing.hiw.step3desc":
+      "Organisieren Sie Ihre Bewerbungsphasen auf dem Kanban-Board, entdecken Sie Gehaltseinblicke und exportieren Sie perfekte DIN-5008-PDFs für Personalverantwortliche.",
     "landing.comm.badge": "Karriere Netzwerk",
     "landing.comm.title": "Werden Sie Teil unserer aktiven Karriere Community in Deutschland",
-    "landing.comm.sub": "Sich auf dem Arbeitsmarkt als Absolvent oder Fachkraft zurechtzufinden, kann herausfordernd sein. In unserer Community sind Sie nicht allein.",
+    "landing.comm.sub":
+      "Sich auf dem Arbeitsmarkt als Absolvent oder Fachkraft zurechtzufinden, kann herausfordernd sein. In unserer Community sind Sie nicht allein.",
     "landing.comm.p1title": "Erfahrungen & Strategien",
-    "landing.comm.p1desc": "Tauschen Sie Feedback zu Anschreiben, Lebenslauf-Formatierungen und Gehaltsverhandlungen aus.",
+    "landing.comm.p1desc":
+      "Tauschen Sie Feedback zu Anschreiben, Lebenslauf-Formatierungen und Gehaltsverhandlungen aus.",
     "landing.comm.p2title": "Empfehlungen & Networking",
-    "landing.comm.p2desc": "Entdecken Sie Insider-Möglichkeiten und vernetzen Sie sich direkt mit Kollegen in führenden deutschen Unternehmen.",
+    "landing.comm.p2desc":
+      "Entdecken Sie Insider-Möglichkeiten und vernetzen Sie sich direkt mit Kollegen in führenden deutschen Unternehmen.",
     "landing.comm.cta": "Community-Discussions erkunden",
     "landing.comm.active": "Aktive Community-Diskussionen",
     "landing.comm.trending": "Beliebt",
     "landing.succ.badge": "Bewiesene Ergebnisse",
     "landing.succ.title": "Erfolgsgeschichten",
-    "landing.succ.sub": "Sehen Sie, wie Arbeitssuchende in Deutschland frankeApply nutzten, um Vorstellungsgespräche und Jobangebote zu erhalten.",
-    "landing.succ.q1": "„Die Konvertierung meines Lebenslaufs in das Standard DIN-Format war entscheidend für die Rückmeldung von Personalverantwortlichen in Deutschland. Die offiziellen Arbeitsmarkt Gehaltseinblicke gaben mir zudem echte Orientierungsdaten, um ein bis zu 65k Paket selbstbewusst zu verhandeln.“",
-    "landing.succ.q2": "„Das Jonglieren von Bewerbungen über mehrere deutsche Jobportale war anstrengend. Der Crawler hat Jobdetails automatisch extrahiert und Kontaktdaten direkt mit meinem Kanban-Board synchronisiert. Dank dieses Tools musste ich nicht mehr jede Bewerbung manuell kopieren und verfolgen.“",
+    "landing.succ.sub":
+      "Sehen Sie, wie Arbeitssuchende in Deutschland frankeApply nutzten, um Vorstellungsgespräche und Jobangebote zu erhalten.",
+    "landing.succ.q1":
+      "„Die Konvertierung meines Lebenslaufs in das Standard DIN-Format war entscheidend für die Rückmeldung von Personalverantwortlichen in Deutschland. Die offiziellen Arbeitsmarkt Gehaltseinblicke gaben mir zudem echte Orientierungsdaten, um ein bis zu 65k Paket selbstbewusst zu verhandeln.“",
+    "landing.succ.q2":
+      "„Das Jonglieren von Bewerbungen über mehrere deutsche Jobportale war anstrengend. Der Crawler hat Jobdetails automatisch extrahiert und Kontaktdaten direkt mit meinem Kanban-Board synchronisiert. Dank dieses Tools musste ich nicht mehr jede Bewerbung manuell kopieren und verfolgen.“",
     "landing.succ.galleryTitle": "Vom Lebenslauf über Interview zu Angebot",
-    "landing.succ.gallerySub": "Entdecken Sie die inspirierenden Wege von Bewerbern, die erfolgreich Vorstellungsgespräche freigeschaltet und ihre Wunschstellen erhalten haben.",
+    "landing.succ.gallerySub":
+      "Entdecken Sie die inspirierenden Wege von Bewerbern, die erfolgreich Vorstellungsgespräche freigeschaltet und ihre Wunschstellen erhalten haben.",
     "landing.succ.galleryLogosHeader": "Kandidaten erhielten Einladungen und Angebote von",
-    "landing.succ.galleryDisclaimer": "Einige private Informationen wurden aus Datenschutzgründen ausgeblendet.",
+    "landing.succ.galleryDisclaimer":
+      "Einige private Informationen wurden aus Datenschutzgründen ausgeblendet.",
     "landing.faq.badge": "Haben Sie Fragen?",
     "landing.faq.title": "Häufig gestellte Fragen",
     "landing.faq.sub": "Alles, was Sie über die Nutzung von frankeApply wissen müssen.",
     "landing.feat.f1title": "DIN 5008 Anschreiben",
-    "landing.feat.f1desc": "Generieren Sie automatisch Anschreiben, die sich strikt an die deutschen DIN 5008 Briefformate, Seitenränder, Empfängeradressfelder und den formellen Ton halten.",
+    "landing.feat.f1desc":
+      "Generieren Sie automatisch Anschreiben, die sich strikt an die deutschen DIN 5008 Briefformate, Seitenränder, Empfängeradressfelder und den formellen Ton halten.",
     "landing.feat.f2title": "ATS-Match-Engine",
-    "landing.feat.f2desc": "Vergleichen Sie Ihren Lebenslauf mit deutschen Stellenangeboten, um genau die fehlenden Schlüsselwörter zu entdecken und Ihre Einladungsraten zu steigern.",
+    "landing.feat.f2desc":
+      "Vergleichen Sie Ihren Lebenslauf mit deutschen Stellenangeboten, um genau die fehlenden Schlüsselwörter zu entdecken und Ihre Einladungsraten zu steigern.",
     "landing.feat.f3title": "Englisch ↔ Deutsch CV-Übersetzer",
-    "landing.feat.f3desc": "Übersetzen Sie Ihren Lebenslauf nahtlos mit präzisem deutschen Fachvokabular und professionellen Qualifikationsformulierungen.",
+    "landing.feat.f3desc":
+      "Übersetzen Sie Ihren Lebenslauf nahtlos mit präzisem deutschen Fachvokabular und professionellen Qualifikationsformulierungen.",
     "landing.feat.f4title": "Gehaltseinblicke pro Position",
-    "landing.feat.f4desc": "Kennen Sie Ihren Marktwert vor dem Vorstellungsgespräch. Erhalten Sie Echtzeit-Gehaltserwartungen basierend auf deutschen Arbeitsmarktdaten.",
+    "landing.feat.f4desc":
+      "Kennen Sie Ihren Marktwert vor dem Vorstellungsgespräch. Erhalten Sie Echtzeit-Gehaltserwartungen basierend auf deutschen Arbeitsmarktdaten.",
     "landing.feat.f5title": "Jobsuche mit Kanban-Tracker",
-    "landing.feat.f5desc": "Nahtlose Integration zwischen Jobsuche und Ihrem Kanban-Board. Halten Sie jede Chance von der Wunschliste bis zum Angebot perfekt organisiert.",
+    "landing.feat.f5desc":
+      "Nahtlose Integration zwischen Jobsuche und Ihrem Kanban-Board. Halten Sie jede Chance von der Wunschliste bis zum Angebot perfekt organisiert.",
     "landing.feat.f6title": "Karriere Community",
-    "landing.feat.f6desc": "Vernetzen Sie sich mit anderen Fachkräften und Absolventen in Deutschland. Tauschen Sie Empfehlungen, Interview-Tipps und Bewerbungsstrategien aus.",
+    "landing.feat.f6desc":
+      "Vernetzen Sie sich mit anderen Fachkräften und Absolventen in Deutschland. Tauschen Sie Empfehlungen, Interview-Tipps und Bewerbungsstrategien aus.",
     "landing.faq.q1": "Wie funktioniert die DIN 5008 Formatierung in frankeApply?",
-    "landing.faq.a1": "DIN 5008 ist der offizielle deutsche Standard für Geschäfts- und offizielle Briefe. frankeApply strukturiert Ihr generiertes Anschreiben automatisch mit den korrekten Rändern, Empfängerfeldern, Betreffzeilen-Positionen und den von deutschen Personalverantwortlichen erwarteten Grußformeln.",
+    "landing.faq.a1":
+      "DIN 5008 ist der offizielle deutsche Standard für Geschäfts- und offizielle Briefe. frankeApply strukturiert Ihr generiertes Anschreiben automatisch mit den korrekten Rändern, Empfängerfeldern, Betreffzeilen-Positionen und den von deutschen Personalverantwortlichen erwarteten Grußformeln.",
     "landing.faq.q2": "Kann ich meinen englischen Lebenslauf ins Deutsche übersetzen?",
-    "landing.faq.a2": "Ja! Unser Englisch ↔ Deutsch CV-Übersetzer wurde speziell für Karrieredokumente entwickelt. Er übersetzt nicht nur Wort für Wort, sondern passt Berufsbezeichnungen, Abschlüsse und Aufgaben an die im deutschen Arbeitsmarkt üblichen Fachbegriffe an.",
+    "landing.faq.a2":
+      "Ja! Unser Englisch ↔ Deutsch CV-Übersetzer wurde speziell für Karrieredokumente entwickelt. Er übersetzt nicht nur Wort für Wort, sondern passt Berufsbezeichnungen, Abschlüsse und Aufgaben an die im deutschen Arbeitsmarkt üblichen Fachbegriffe an.",
     "landing.faq.q3": "Wie hilft mir der ATS Keyword Matcher?",
-    "landing.faq.a3": "Bewerbermanagementsysteme (ATS) scannen Bewerbungen automatisch auf bestimmte Qualifikationen. frankeApply extrahiert Anforderungen direkt aus der Stellenanzeige und vergleicht sie mit Ihrem Lebenslauf. Auf Basis fehlender Kenntnisse werden passende Kurse empfohlen, um Ihre Chancen zu maximieren.",
+    "landing.faq.a3":
+      "Bewerbermanagementsysteme (ATS) scannen Bewerbungen automatisch auf bestimmte Qualifikationen. frankeApply extrahiert Anforderungen direkt aus der Stellenanzeige und vergleicht sie mit Ihrem Lebenslauf. Auf Basis fehlender Kenntnisse werden passende Kurse empfohlen, um Ihre Chancen zu maximieren.",
     "landing.faq.q4": "Welche Gehaltseinblicke werden bereitgestellt?",
-    "landing.faq.a4": "Für jede analysierte Stellenbeschreibung berechnet frankeApply ein geschätztes Jahresbruttogehalt auf Basis offizieller deutscher Arbeitsmarktdaten (wie dem Entgeltatlas der Bundesagentur für Arbeit), der Seniorität und des Standorts.",
+    "landing.faq.a4":
+      "Für jede analysierte Stellenbeschreibung berechnet frankeApply ein geschätztes Jahresbruttogehalt auf Basis offizieller deutscher Arbeitsmarktdaten (wie dem Entgeltatlas der Bundesagentur für Arbeit), der Seniorität und des Standorts.",
     "landing.faq.q5": "Wie nehme ich an der Karriere Community teil?",
-    "landing.faq.a5": "Unsere Karriere Community steht allen registrierten frankeApply-Mitgliedern offen. Sie können Fragen stellen, an Diskussionen teilnehmen, Erfahrungen austauschen und Kontakte für Job-Empfehlungen knüpfen.",
+    "landing.faq.a5":
+      "Unsere Karriere Community steht allen registrierten frankeApply-Mitgliedern offen. Sie können Fragen stellen, an Diskussionen teilnehmen, Erfahrungen austauschen und Kontakte für Job-Empfehlungen knüpfen.",
     "landing.faq.q6": "Was ist im Free-Tarif vs. Premium-Tarif enthalten?",
-    "landing.faq.a6": "Mit dem Free-Tarif verwalten Sie Ihre Bewerbungen auf dem Kanban-Board mit bis zu 5 ATS-Analysen und Gehaltsschätzungen. Der Premium-Tarif schaltet unbegrenzte ATS-Analysen, individuelle Kursempfehlungen, Gehaltseinblicke, DIN-5008-Anschreiben, Lebenslauf-Übersetzungen und tiefe Bewerbungsanalysen frei.",
+    "landing.faq.a6":
+      "Mit dem Free-Tarif verwalten Sie Ihre Bewerbungen auf dem Kanban-Board mit bis zu 5 ATS-Analysen und Gehaltsschätzungen. Der Premium-Tarif schaltet unbegrenzte ATS-Analysen, individuelle Kursempfehlungen, Gehaltseinblicke, DIN-5008-Anschreiben, Lebenslauf-Übersetzungen und tiefe Bewerbungsanalysen frei.",
     "landing.cta.title": "Bereit für Ihren nächsten Karriere Schritt in Deutschland?",
-    "landing.cta.sub": "Schließen Sie sich Bewerbern an, die frankeApply nutzen, um die Nachverfolgung zu automatisieren, sich für ATS-Filter zu optimieren und Branchen-Gehaltseinblicke zu nutzen.",
+    "landing.cta.sub":
+      "Schließen Sie sich Bewerbern an, die frankeApply nutzen, um die Nachverfolgung zu automatisieren, sich für ATS-Filter zu optimieren und Branchen-Gehaltseinblicke zu nutzen.",
     "landing.cta.button": "Jetzt kostenlos starten",
     "landing.footer.rights": "Alle Rechte vorbehalten.",
     "landing.footer.terms": "AGB",
     "landing.footer.privacy": "Datenschutz",
     "landing.footer.refunds": "Rückerstattung",
     "cv.heroTitle": "KI-Lebenslauf-Übersetzer",
-    "cv.heroDesc": "Laden Sie Ihren Lebenslauf auf Englisch oder Deutsch hoch. Unsere KI extrahiert, übersetzt, formatiert und erstellt sofort ein wunderschönes, professionelles PDF.",
-    "cv.translating": "Übersetzen...",
-    "cv.translateBtn": "Übersetzen & Formatieren",
+    "cv.heroDesc":
+      "Laden Sie Ihren Lebenslauf auf Englisch oder Deutsch hoch. Unsere KI extrahiert, übersetzt, formatiert und erstellt sofort ein wunderschönes, professionelles PDF.",
+    "cv.heroTranslating": "Übersetzen...",
+    "cv.heroTranslateBtn": "Übersetzen & Formatieren",
   },
 } as const;
 
@@ -851,12 +952,13 @@ const I18nCtx = createContext<{
   lang: Lang;
   setLang: (l: Lang) => void;
   t: (k: Key, vars?: Record<string, string | number>) => string;
-}>({ lang: "EN", setLang: () => { }, t: (k) => k });
+}>({ lang: "EN", setLang: () => {}, t: (k) => k });
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("EN");
   useEffect(() => {
-    const stored = (typeof window !== "undefined" && (localStorage.getItem("fa.lang") as Lang)) || null;
+    const stored =
+      (typeof window !== "undefined" && (localStorage.getItem("fa.lang") as Lang)) || null;
     if (stored === "EN" || stored === "DE") setLangState(stored);
   }, []);
   const setLang = (l: Lang) => {
@@ -864,7 +966,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     if (typeof window !== "undefined") localStorage.setItem("fa.lang", l);
   };
   const t = (k: Key, vars?: Record<string, string | number>) => {
-    let s: string = (dict[lang] as Record<string, string>)[k] ?? (dict.EN as Record<string, string>)[k] ?? k;
+    let s: string =
+      (dict[lang] as Record<string, string>)[k] ?? (dict.EN as Record<string, string>)[k] ?? k;
     if (vars) for (const [vk, vv] of Object.entries(vars)) s = s.replace(`{${vk}}`, String(vv));
     return s;
   };

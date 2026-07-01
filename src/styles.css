@@ -86,10 +86,53 @@
     scroll-behavior: smooth;
     scroll-padding-top: 5rem;
   }
-  html, body {
+  html,
+  body {
     background-color: var(--color-surface);
     color: var(--color-foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* --- Print Styles for PDF Generation --- */
+@media print {
+  /* Hide the entire app UI during print */
+  body.printing-cv > div#root > *:not(#print-mount) {
+    display: none !important;
+  }
+
+  /* Reset body styles for pure white background */
+  body.printing-cv {
+    background: white !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Force browsers to print exact colors (bg colors, borders) */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* The actual CV container formatting */
+  #cv-preview-container {
+    box-shadow: none !important;
+    width: 210mm !important; /* Force A4 width */
+    max-width: none !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+  }
+
+  /* Prevent sections or items from breaking awkwardly */
+  .page-break-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  @page {
+    size: A4;
+    margin: 0; /* Remove default browser margins to let the CV padding take over */
   }
 }
