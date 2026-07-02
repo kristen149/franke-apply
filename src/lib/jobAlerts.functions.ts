@@ -415,13 +415,15 @@ export const togglePreferenceActive = createServerFn({ method: "POST" })
     return { id: input.id, isActive: input.isActive };
   })
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase
+    const supabase = context.supabase as any;
+    const { error } = await supabase
       .from("job_alert_preferences")
       .update({ is_active: data.isActive })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { success: true };
   });
+
 
 
 export const getJobAlerts = createServerFn({ method: "GET" }).handler(
