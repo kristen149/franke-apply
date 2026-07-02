@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Sparkles, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { createClient } from "@supabase/supabase-js";
-
+// Fix
 // Uses FrankeApply supabase credentials. Note: You should securely manage these in extensions.
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "https://example.supabase.co";
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "YOUR_KEY";
@@ -17,16 +17,8 @@ function App() {
     try {
       const [personalInfo, experiences, educations, skills, languages] = await Promise.all([
         supabase.from("cv_personal_info").select("*").eq("user_id", userId).single(),
-        supabase
-          .from("cv_experience")
-          .select("*")
-          .eq("user_id", userId)
-          .order("start_date", { ascending: false }),
-        supabase
-          .from("cv_education")
-          .select("*")
-          .eq("user_id", userId)
-          .order("start_date", { ascending: false }),
+        supabase.from("cv_experience").select("*").eq("user_id", userId).order("start_date", { ascending: false }),
+        supabase.from("cv_education").select("*").eq("user_id", userId).order("start_date", { ascending: false }),
         supabase.from("cv_skills").select("*").eq("user_id", userId),
         supabase.from("cv_languages").select("*").eq("user_id", userId),
       ]);
@@ -120,14 +112,10 @@ function App() {
                     await fetchCvData(data.session.user.id);
                   }
                 } catch (err) {
-                  alert(
-                    "Failed to sync session. Please try logging out and back in on the dashboard.",
-                  );
+                  alert("Failed to sync session. Please try logging out and back in on the dashboard.");
                 }
               } else {
-                alert(
-                  "Could not find an active session. Are you logged into FrankeApply on this tab?",
-                );
+                alert("Could not find an active session. Are you logged into FrankeApply on this tab?");
               }
             },
           );
@@ -197,9 +185,7 @@ function App() {
         {!session ? (
           <div className="flex flex-col items-center text-center gap-3 mt-10">
             <h2 className="font-semibold text-lg">Welcome to 1ClickApply</h2>
-            <p className="text-sm text-gray-500">
-              Please connect your FrankeApply account to access your CV data.
-            </p>
+            <p className="text-sm text-gray-500">Please connect your FrankeApply account to access your CV data.</p>
             <button
               onClick={login}
               className="mt-2 w-full bg-[#f08434] hover:bg-[#d67026] text-white py-2 rounded-lg font-medium shadow-sm transition-colors cursor-pointer"
@@ -219,14 +205,10 @@ function App() {
                   <AlertCircle className="w-5 h-5 text-orange-500 mt-0.5 shrink-0" />
                 )}
                 <div>
-                  <h3
-                    className={`font-semibold ${isSupported ? "text-green-800" : "text-orange-800"}`}
-                  >
+                  <h3 className={`font-semibold ${isSupported ? "text-green-800" : "text-orange-800"}`}>
                     {isSupported ? "Supported Portal Detected" : "Unknown Portal"}
                   </h3>
-                  <p
-                    className={`text-xs mt-1 ${isSupported ? "text-green-600" : "text-orange-600"}`}
-                  >
+                  <p className={`text-xs mt-1 ${isSupported ? "text-green-600" : "text-orange-600"}`}>
                     {isSupported
                       ? "We mapped this portal! 1ClickApply will use exact matching for maximum accuracy."
                       : "We will use Mistral AI heuristic fallback to guess the form fields on this page."}
@@ -255,9 +237,7 @@ function App() {
                 </li>
                 <li className="flex justify-between">
                   <span>Work Experience</span>{" "}
-                  <span
-                    className={cvData?.experiences?.length ? "text-green-600" : "text-gray-400"}
-                  >
+                  <span className={cvData?.experiences?.length ? "text-green-600" : "text-gray-400"}>
                     {cvData?.experiences?.length ? "✓ Sync" : "No Data"}
                   </span>
                 </li>
