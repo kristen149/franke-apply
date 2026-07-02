@@ -310,7 +310,7 @@ export const saveJobAlertPreference = createServerFn({ method: "POST" })
     const { getRequest } = await import("@tanstack/react-start/server");
     const request = getRequest();
     const authHeader = request?.headers?.get("authorization");
-    if (!authHeader) throw new Error("Unauthorized");
+    if (!authHeader) throw new Error("Unauthorized: No authorization header found in request");
     const token = authHeader.replace("Bearer ", "");
 
     const { createClient } = await import("@supabase/supabase-js");
@@ -321,7 +321,7 @@ export const saveJobAlertPreference = createServerFn({ method: "POST" })
     const {
       data: { user },
     } = await supabase.auth.getUser(token);
-    if (!user) throw new Error("Unauthorized");
+    if (!user) throw new Error("Unauthorized: Invalid token or user session not found");
 
     // Generate embedding for position text
     const embedding = await getOrCreateEmbedding(data.positionText);
@@ -378,7 +378,7 @@ export const getJobAlertPreferences = createServerFn({ method: "GET" }).handler(
     const { getRequest } = await import("@tanstack/react-start/server");
     const request = getRequest();
     const authHeader = request?.headers?.get("authorization");
-    if (!authHeader) throw new Error("Unauthorized");
+    if (!authHeader) throw new Error("Unauthorized: No authorization header found in request");
     const token = authHeader.replace("Bearer ", "");
 
     const { createClient } = await import("@supabase/supabase-js");
@@ -389,7 +389,7 @@ export const getJobAlertPreferences = createServerFn({ method: "GET" }).handler(
     const {
       data: { user },
     } = await supabase.auth.getUser(token);
-    if (!user) throw new Error("Unauthorized");
+    if (!user) throw new Error("Unauthorized: Invalid token or user session not found");
 
     const { data, error } = await supabase
       .from("job_alert_preferences")
@@ -467,7 +467,7 @@ export const getJobAlerts = createServerFn({ method: "GET" }).handler(
     const { getRequest } = await import("@tanstack/react-start/server");
     const request = getRequest();
     const authHeader = request?.headers?.get("authorization");
-    if (!authHeader) throw new Error("Unauthorized");
+    if (!authHeader) throw new Error("Unauthorized: No authorization header found in request");
     const token = authHeader.replace("Bearer ", "");
 
     const { createClient } = await import("@supabase/supabase-js");
@@ -478,7 +478,7 @@ export const getJobAlerts = createServerFn({ method: "GET" }).handler(
     const {
       data: { user },
     } = await supabase.auth.getUser(token);
-    if (!user) throw new Error("Unauthorized");
+    if (!user) throw new Error("Unauthorized: Invalid token or user session not found");
 
     const { data, error } = await supabase
       .from("job_alerts")
@@ -626,7 +626,7 @@ export const crawlAndMatchJobs = createServerFn({ method: "POST" })
     const { getRequest } = await import("@tanstack/react-start/server");
     const request = getRequest();
     const authHeader = request?.headers?.get("authorization");
-    if (!authHeader) throw new Error("Unauthorized");
+    if (!authHeader) throw new Error("Unauthorized: No authorization header found in admin request");
     const token = authHeader.replace("Bearer ", "");
 
     const { createClient } = await import("@supabase/supabase-js");
