@@ -37,3 +37,4 @@ dist-ssr
 
 # Scratch scripts
 scratch_test.cjs
+scratch_*
