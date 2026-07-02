@@ -310,18 +310,35 @@ export const saveJobAlertPreference = createServerFn({ method: "POST" })
     const { getRequest } = await import("@tanstack/react-start/server");
     const request = getRequest();
     const authHeader = request?.headers?.get("authorization");
-    if (!authHeader) throw new Error("Unauthorized: No authorization header found in request");
+    if (!authHeader) {
+      const headerKeys = request?.headers ? Array.from(request.headers.keys()) : [];
+      throw new Error(`Unauthorized: No authorization header. Available headers: ${headerKeys.join(", ")}`);
+    }
     const token = authHeader.replace("Bearer ", "");
 
     const { createClient } = await import("@supabase/supabase-js");
-    const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
+    
+    const dbUrl = process.env.SUPABASE_URL;
+    const dbKey = process.env.SUPABASE_PUBLISHABLE_KEY;
+    if (!dbUrl || !dbKey) {
+      throw new Error(`Unauthorized: Missing server env vars. SUPABASE_URL: ${dbUrl ? "yes" : "no"}, SUPABASE_PUBLISHABLE_KEY: ${dbKey ? "yes" : "no"}`);
+    }
+
+    const supabase = createClient(dbUrl, dbKey, {
       global: { headers: { Authorization: `Bearer ${token}` } },
       auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
     });
+    
     const {
       data: { user },
+      error: authError
     } = await supabase.auth.getUser(token);
-    if (!user) throw new Error("Unauthorized: Invalid token or user session not found");
+
+    if (authError) {
+      throw new Error(`Unauthorized: Supabase getUser error: ${authError.message} (status: ${authError.status})`);
+    }
+    
+    if (!user) throw new Error("Unauthorized: getUser returned empty user payload");
 
     // Generate embedding for position text
     const embedding = await getOrCreateEmbedding(data.positionText);
