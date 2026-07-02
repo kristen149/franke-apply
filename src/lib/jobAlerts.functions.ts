@@ -364,52 +364,14 @@ export const saveJobAlertPreference = createServerFn({ method: "POST" })
   });
 
 
-export const getJobAlertPreferences = createServerFn({ method: "GET" }).handler(
-  async (): Promise<JobAlertPreference[]> => {
-    const { getRequest } = await import("@tanstack/react-start/server");
-    const request = getRequest();
-    const authHeader = request?.headers?.get("authorization");
-    if (!authHeader) {
-      const headerKeys = request?.headers ? Array.from(request.headers.keys()) : [];
-      throw new Error(`Unauthorized: No authorization header. Available headers: ${headerKeys.join(", ")}`);
-    }
-    const token = authHeader.replace("Bearer ", "");
-    
-    // Debug token issuer vs expected issuer
-    const dbUrl = process.env.SUPABASE_URL;
-    const tokenIss = getJwtIssuer(token);
-    const expectedIss = dbUrl ? `${dbUrl}/auth/v1` : null;
-    if (dbUrl && tokenIss !== expectedIss) {
-      throw new Error(`Unauthorized: Project mismatch. Token issuer: ${tokenIss}, Server expected issuer: ${expectedIss}`);
-    }
-
-    const { createClient } = await import("@supabase/supabase-js");
-    
-    const dbKey = process.env.SUPABASE_PUBLISHABLE_KEY;
-    if (!dbUrl || !dbKey) {
-      throw new Error(`Unauthorized: Missing server env vars. SUPABASE_URL: ${dbUrl ? "yes" : "no"}, SUPABASE_PUBLISHABLE_KEY: ${dbKey ? "yes" : "no"}`);
-    }
-
-    const supabase = createClient(dbUrl, dbKey, {
-      global: { headers: { Authorization: `Bearer ${token}` } },
-      auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-    });
-    
-    const {
-      data: { user },
-      error: authError
-    } = await supabase.auth.getUser(token);
-
-    if (authError) {
-      throw new Error(`Unauthorized: Supabase getUser error: ${authError.message} (status: ${authError.status})`);
-    }
-    
-    if (!user) throw new Error("Unauthorized: getUser returned empty user payload");
-
+export const getJobAlertPreferences = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<JobAlertPreference[]> => {
+    const { supabase, userId } = context;
     const { data, error } = await supabase
       .from("job_alert_preferences")
       .select("*")
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .order("created_at", { ascending: false });
 
     if (error) throw new Error(error.message);
@@ -425,73 +387,38 @@ export const getJobAlertPreferences = createServerFn({ method: "GET" }).handler(
       isActive: p.is_active as boolean,
       createdAt: p.created_at as string,
     }));
-  },
-);
+  });
 
 export const deleteJobAlertPreference = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((input: { id: string }) => {
     if (!input?.id) throw new Error("Preference ID is required.");
     return { id: input.id };
   })
-  .handler(async ({ data }) => {
-    const { getRequest } = await import("@tanstack/react-start/server");
-    const request = getRequest();
-    const authHeader = request?.headers?.get("authorization");
-    if (!authHeader) throw new Error("Unauthorized");
-    const token = authHeader.replace("Bearer ", "");
-    
-    // Debug token issuer vs expected issuer
-    const dbUrl = process.env.SUPABASE_URL;
-    const tokenIss = getJwtIssuer(token);
-    const expectedIss = dbUrl ? `${dbUrl}/auth/v1` : null;
-    if (dbUrl && tokenIss !== expectedIss) {
-      throw new Error(`Unauthorized: Project mismatch. Token issuer: ${tokenIss}, Server expected issuer: ${expectedIss}`);
-    }
-
-    const { createClient } = await import("@supabase/supabase-js");
-    const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
-      global: { headers: { Authorization: `Bearer ${token}` } },
-      auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-    });
-
-    const { error } = await supabase.from("job_alert_preferences").delete().eq("id", data.id);
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
+      .from("job_alert_preferences")
+      .delete()
+      .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { success: true };
   });
 
 export const togglePreferenceActive = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator((input: { id: string; isActive: boolean }) => {
     if (!input?.id) throw new Error("Preference ID is required.");
     return { id: input.id, isActive: input.isActive };
   })
-  .handler(async ({ data }) => {
-    const { getRequest } = await import("@tanstack/react-start/server");
-    const request = getRequest();
-    const authHeader = request?.headers?.get("authorization");
-    if (!authHeader) throw new Error("Unauthorized");
-    const token = authHeader.replace("Bearer ", "");
-    
-    // Debug token issuer vs expected issuer
-    const dbUrl = process.env.SUPABASE_URL;
-    const tokenIss = getJwtIssuer(token);
-    const expectedIss = dbUrl ? `${dbUrl}/auth/v1` : null;
-    if (dbUrl && tokenIss !== expectedIss) {
-      throw new Error(`Unauthorized: Project mismatch. Token issuer: ${tokenIss}, Server expected issuer: ${expectedIss}`);
-    }
-
-    const { createClient } = await import("@supabase/supabase-js");
-    const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
-      global: { headers: { Authorization: `Bearer ${token}` } },
-      auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-    });
-
-    const { error } = await supabase
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
       .from("job_alert_preferences")
       .update({ is_active: data.isActive })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { success: true };
   });
+
 
 export const getJobAlerts = createServerFn({ method: "GET" }).handler(
   async (): Promise<JobAlert[]> => {
