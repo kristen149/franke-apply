@@ -369,11 +369,12 @@ export const getJobAlertPreferences = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<JobAlertPreference[]> => {
     const { userId } = context;
     const supabase = context.supabase as any;
-
+    const { data, error } = await supabase
       .from("job_alert_preferences")
       .select("*")
       .eq("user_id", userId)
       .order("created_at", { ascending: false });
+
 
     if (error) throw new Error(error.message);
 
