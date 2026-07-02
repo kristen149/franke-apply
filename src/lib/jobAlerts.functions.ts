@@ -340,7 +340,6 @@ export const saveJobAlertPreference = createServerFn({ method: "POST" })
 
     const { createClient } = await import("@supabase/supabase-js");
     
-    const dbUrl = process.env.SUPABASE_URL;
     const dbKey = process.env.SUPABASE_PUBLISHABLE_KEY;
     if (!dbUrl || !dbKey) {
       throw new Error(`Unauthorized: Missing server env vars. SUPABASE_URL: ${dbUrl ? "yes" : "no"}, SUPABASE_PUBLISHABLE_KEY: ${dbKey ? "yes" : "no"}`);
@@ -433,7 +432,6 @@ export const getJobAlertPreferences = createServerFn({ method: "GET" }).handler(
 
     const { createClient } = await import("@supabase/supabase-js");
     
-    const dbUrl = process.env.SUPABASE_URL;
     const dbKey = process.env.SUPABASE_PUBLISHABLE_KEY;
     if (!dbUrl || !dbKey) {
       throw new Error(`Unauthorized: Missing server env vars. SUPABASE_URL: ${dbUrl ? "yes" : "no"}, SUPABASE_PUBLISHABLE_KEY: ${dbKey ? "yes" : "no"}`);
@@ -563,7 +561,6 @@ export const getJobAlerts = createServerFn({ method: "GET" }).handler(
 
     const { createClient } = await import("@supabase/supabase-js");
     
-    const dbUrl = process.env.SUPABASE_URL;
     const dbKey = process.env.SUPABASE_PUBLISHABLE_KEY;
     if (!dbUrl || !dbKey) {
       throw new Error(`Unauthorized: Missing server env vars. SUPABASE_URL: ${dbUrl ? "yes" : "no"}, SUPABASE_PUBLISHABLE_KEY: ${dbKey ? "yes" : "no"}`);
