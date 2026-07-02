@@ -136,6 +136,24 @@ function SettingsPage() {
     }
   }, [user]);
 
+  useEffect(() => {
+    const handleHash = () => {
+      if (window.location.hash) {
+        const id = window.location.hash.slice(1);
+        const el = document.getElementById(id);
+        if (el) {
+          setTimeout(() => {
+            el.scrollIntoView({ behavior: "smooth" });
+          }, 150);
+        }
+      }
+    };
+    handleHash();
+    // Also watch for hash changes
+    window.addEventListener("hashchange", handleHash);
+    return () => window.removeEventListener("hashchange", handleHash);
+  }, []);
+
   const saveProfile = async () => {
     if (!user) return;
     setSaving(true);

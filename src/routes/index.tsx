@@ -1,4 +1,4 @@
-import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
+import { createFileRoute, Link, Navigate, useNavigate } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import {
   Plus,
@@ -34,6 +34,8 @@ import {
   ChevronLeft,
   X,
   Linkedin,
+  Radar,
+  Trello,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -53,8 +55,12 @@ import { AddJobDialog } from "@/components/AddJobDialog";
 import { JobSearchDialog } from "@/components/JobSearchDialog";
 import { Logo } from "@/components/Logo";
 import { LangSwitcher } from "@/components/LangSwitcher";
+import { JobAlertsFeed } from "@/components/JobAlertsFeed";
+import { JobAlertPreferences } from "@/components/JobAlertPreferences";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useI18n } from "@/lib/i18n";
 import { useAuth } from "@/lib/auth";
+import { z } from "zod";
 
 import success1 from "@/assets/success/success1.png";
 import success2 from "@/assets/success/success2.png";
@@ -74,13 +80,19 @@ import pwcLogo from "@/assets/logo/PricewaterhouseCoopers_Logo.svg.webp";
 import audiLogo from "@/assets/logo/Audi.svg";
 import netzschLogo from "@/assets/logo/Netzsch.png";
 
+const dashboardSearchSchema = z.object({
+  tab: z.enum(["tracker", "alerts"]).catch("tracker"),
+});
+
 export const Route = createFileRoute("/")({
+  validateSearch: (search) => dashboardSearchSchema.parse(search),
   component: IndexRoute,
   ssr: false,
 });
 
 function IndexRoute() {
   const { user, ready } = useAuth();
+  const { tab } = Route.useSearch();
 
   if (!ready) {
     return (
@@ -93,7 +105,7 @@ function IndexRoute() {
   // If authenticated, render internal workstation dashboard; otherwise show marketing landing page
   if (!user) return <PublicLandingPage />;
 
-  return <DashboardPage />;
+  return <DashboardPage defaultTab={tab} />;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1542,53 +1554,97 @@ function PublicLandingPage() {
 /*                          INTERNAL DASHBOARD PAGE                           */
 /* -------------------------------------------------------------------------- */
 
-function DashboardPage() {
+function DashboardPage({ defaultTab }: { defaultTab: "tracker" | "alerts" }) {
   const { t } = useI18n();
   const [search, setSearch] = useState("");
   const [open, setOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const navigate = useNavigate();
 
   return (
     <AppShell>
       <div className="mx-auto max-w-[1400px] px-4 py-8 md:px-8">
-        <div className="mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">
-              {t("kanban.title")}
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">{t("kanban.subtitle")}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                placeholder={t("kanban.search")}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-9 md:w-72"
-              />
+        <Tabs
+          value={defaultTab}
+          onValueChange={(val) => navigate({ to: "/", search: { tab: val as any } })}
+          className="w-full"
+        >
+          <div className="mb-8 space-y-6">
+            <div className="border-b border-border/40 pb-5">
+              <h1 className="text-2xl font-black tracking-tight text-foreground md:text-3xl transition-all duration-300">
+                {defaultTab === "tracker" ? t("kanban.title") : "Job Alerts"}
+              </h1>
+              <p className="mt-1.5 text-sm text-muted-foreground transition-all duration-300">
+                {defaultTab === "tracker"
+                  ? t("kanban.subtitle")
+                  : "Track matched recommendations scanned from official and partner job listings."}
+              </p>
             </div>
-            <Button
-              data-tour="find-job-btn"
-              onClick={() => setSearchOpen(true)}
-              variant="outline"
-              className="gap-1.5 border-primary/40 text-primary hover:bg-primary/5"
-            >
-              <Globe className="h-4 w-4" />
-              {t("kanban.findJob")}
-            </Button>
-            <Button
-              data-tour="add-job-btn"
-              onClick={() => setOpen(true)}
-              className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover"
-            >
-              <Plus className="h-4 w-4" />
-              {t("kanban.add")}
-            </Button>
-          </div>
-        </div>
 
-        <KanbanBoard search={search} />
+            <TabsList className="w-full h-auto flex items-center justify-start gap-8 bg-transparent rounded-none border-b border-border/50 p-0 text-muted-foreground pb-0 shadow-none">
+              <TabsTrigger
+                value="tracker"
+                className="relative pb-3 pt-2 px-1 text-sm font-bold text-muted-foreground bg-transparent rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none hover:text-foreground cursor-pointer transition-all flex items-center gap-2"
+              >
+                <Trello className="h-4.5 w-4.5 text-primary" />
+                Application Board
+              </TabsTrigger>
+              <TabsTrigger
+                value="alerts"
+                className="relative pb-3 pt-2 px-1 text-sm font-bold text-muted-foreground bg-transparent rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none hover:text-foreground cursor-pointer transition-all flex items-center gap-2"
+              >
+                <Radar className="h-4.5 w-4.5 text-primary" />
+                Job Alerts
+              </TabsTrigger>
+            </TabsList>
+          </div>
+
+          <TabsContent value="tracker" className="space-y-6 focus-visible:outline-none">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  placeholder={t("kanban.search")}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="w-full pl-9 md:w-72 bg-background/50 focus:bg-background transition-all"
+                />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  data-tour="find-job-btn"
+                  onClick={() => setSearchOpen(true)}
+                  variant="outline"
+                  className="gap-1.5 border-primary/40 text-primary hover:bg-primary/5"
+                >
+                  <Globe className="h-4 w-4" />
+                  {t("kanban.findJob")}
+                </Button>
+                <Button
+                  data-tour="add-job-btn"
+                  onClick={() => setOpen(true)}
+                  className="gap-1.5 bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm"
+                >
+                  <Plus className="h-4 w-4" />
+                  {t("kanban.add")}
+                </Button>
+              </div>
+            </div>
+
+            <KanbanBoard search={search} />
+          </TabsContent>
+
+          <TabsContent value="alerts" className="focus-visible:outline-none">
+            <div className="grid gap-6 lg:grid-cols-3">
+              <div className="lg:col-span-1">
+                <JobAlertPreferences />
+              </div>
+              <div className="lg:col-span-2">
+                <JobAlertsFeed />
+              </div>
+            </div>
+          </TabsContent>
+        </Tabs>
       </div>
 
       <AddJobDialog open={open} onOpenChange={setOpen} />

@@ -32,7 +32,11 @@ function mapUser(su: SupabaseUser, dbProfile?: { full_name?: string } | null): U
     (meta.name as string | undefined) ||
     email.split("@")[0];
   const plan: "free" | "premium" =
-    email === ADMIN_EMAIL || email === "nguyenmy080863@gmail.com" || meta.plan === "premium"
+    email === ADMIN_EMAIL ||
+    email === "nguyenmy080863@gmail.com" ||
+    email === "lethunhi123@gmail.com" ||
+    email === "buihuynhtuapu@gmail.com" ||
+    meta.plan === "premium"
       ? "premium"
       : "free";
   return {
