@@ -289,6 +289,7 @@ export type JobAlert = {
 // ── Server Functions ────────────────────────────────────────────────────────
 
 export const saveJobAlertPreference = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator(
     (input: {
       positionText: string;
@@ -307,50 +308,10 @@ export const saveJobAlertPreference = createServerFn({ method: "POST" })
       };
     },
   )
-  .handler(async ({ data }): Promise<JobAlertPreference> => {
+  .handler(async ({ data, context }): Promise<JobAlertPreference> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const admin = supabaseAdmin as any;
-
-    // Get current user from request context
-    const { getRequest } = await import("@tanstack/react-start/server");
-    const request = getRequest();
-    const authHeader = request?.headers?.get("authorization");
-    if (!authHeader) {
-      const headerKeys = request?.headers ? Array.from(request.headers.keys()) : [];
-      throw new Error(`Unauthorized: No authorization header. Available headers: ${headerKeys.join(", ")}`);
-    }
-    const token = authHeader.replace("Bearer ", "");
-    
-    // Debug token issuer vs expected issuer
-    const dbUrl = process.env.SUPABASE_URL;
-    const tokenIss = getJwtIssuer(token);
-    const expectedIss = dbUrl ? `${dbUrl}/auth/v1` : null;
-    if (dbUrl && tokenIss !== expectedIss) {
-      throw new Error(`Unauthorized: Project mismatch. Token issuer: ${tokenIss}, Server expected issuer: ${expectedIss}`);
-    }
-
-    const { createClient } = await import("@supabase/supabase-js");
-    
-    const dbKey = process.env.SUPABASE_PUBLISHABLE_KEY;
-    if (!dbUrl || !dbKey) {
-      throw new Error(`Unauthorized: Missing server env vars. SUPABASE_URL: ${dbUrl ? "yes" : "no"}, SUPABASE_PUBLISHABLE_KEY: ${dbKey ? "yes" : "no"}`);
-    }
-
-    const supabase = createClient(dbUrl, dbKey, {
-      global: { headers: { Authorization: `Bearer ${token}` } },
-      auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-    });
-    
-    const {
-      data: { user },
-      error: authError
-    } = await supabase.auth.getUser(token);
-
-    if (authError) {
-      throw new Error(`Unauthorized: Supabase getUser error: ${authError.message} (status: ${authError.status})`);
-    }
-    
-    if (!user) throw new Error("Unauthorized: getUser returned empty user payload");
+    const userId = context.userId;
 
     // Generate embedding for position text
     const embedding = await getOrCreateEmbedding(data.positionText);
@@ -372,7 +333,7 @@ export const saveJobAlertPreference = createServerFn({ method: "POST" })
       .from("job_alert_preferences")
       .upsert(
         {
-          user_id: user.id,
+          user_id: userId,
           position_text: data.positionText,
           preferred_location: data.preferredLocation,
           location_lat: locationLat,
@@ -401,6 +362,7 @@ export const saveJobAlertPreference = createServerFn({ method: "POST" })
       createdAt: pref.created_at,
     };
   });
+
 
 export const getJobAlertPreferences = createServerFn({ method: "GET" }).handler(
   async (): Promise<JobAlertPreference[]> => {
