@@ -1,18 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-function getJwtIssuer(token: string): string | null {
-  try {
-    const parts = token.split(".");
-    if (parts.length !== 3) return null;
-    const payload = parts[1];
-    // Decode base64url
-    const raw = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
-    const json = JSON.parse(raw);
-    return json.iss || null;
-  } catch {
-    return null;
-  }
-}
 
 // ── Static city coordinates (~80 major German + European cities) ─────────────
 // Used for instant geocoding without an API call.
