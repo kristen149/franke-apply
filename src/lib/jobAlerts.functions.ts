@@ -126,7 +126,8 @@ async function geocodeCity(
 
   // 2. Check geocode_cache in DB
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data: cached } = await supabaseAdmin
+  const admin = supabaseAdmin as any;
+  const { data: cached } = await admin
     .from("geocode_cache")
     .select("lat, lng, display_name")
     .eq("city_key", key)
@@ -161,7 +162,7 @@ async function geocodeCity(
     };
 
     // Cache result
-    await supabaseAdmin.from("geocode_cache").upsert(
+    await admin.from("geocode_cache").upsert(
       {
         city_key: key,
         display_name: coords.displayName,
@@ -220,9 +221,10 @@ async function getOrCreateEmbedding(text: string): Promise<number[]> {
     .join("");
 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const admin = supabaseAdmin as any;
 
   // Check cache
-  const { data: cached } = await supabaseAdmin
+  const { data: cached } = await admin
     .from("embedding_cache")
     .select("embedding")
     .eq("text_hash", textHash)
@@ -242,7 +244,7 @@ async function getOrCreateEmbedding(text: string): Promise<number[]> {
 
   // Store in cache
   const vectorStr = `[${embedding.join(",")}]`;
-  await supabaseAdmin.from("embedding_cache").upsert(
+  await admin.from("embedding_cache").upsert(
     {
       text_hash: textHash,
       original_text: text.trim(),
@@ -319,6 +321,7 @@ export const saveJobAlertPreference = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }): Promise<JobAlertPreference> => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin as any;
 
     // Get current user from request context
     const { getRequest } = await import("@tanstack/react-start/server");
@@ -377,7 +380,7 @@ export const saveJobAlertPreference = createServerFn({ method: "POST" })
     }
 
     // Upsert preference (uses service role to bypass RLS for upsert)
-    const { data: pref, error } = await supabaseAdmin
+    const { data: pref, error } = await admin
       .from("job_alert_preferences")
       .upsert(
         {
@@ -723,6 +726,7 @@ export const crawlAndMatchJobs = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const admin = supabaseAdmin as any;
 
     // Verify admin
     const { getRequest } = await import("@tanstack/react-start/server");
@@ -759,7 +763,7 @@ export const crawlAndMatchJobs = createServerFn({ method: "POST" })
       const externalId = job.baRefnr || job.url;
 
       // Check if already crawled
-      const { data: existing } = await supabaseAdmin
+      const { data: existing } = await admin
         .from("crawled_jobs")
         .select("id")
         .eq("source", job.source)
@@ -792,7 +796,7 @@ export const crawlAndMatchJobs = createServerFn({ method: "POST" })
         console.error(`Failed to generate embedding for "${job.title}":`, e);
       }
 
-      const { data: insertedJob, error: insertErr } = await supabaseAdmin
+      const { data: insertedJob, error: insertErr } = await admin
         .from("crawled_jobs")
         .insert({
           source: job.source,
@@ -822,7 +826,7 @@ export const crawlAndMatchJobs = createServerFn({ method: "POST" })
 
     // Run matching for new jobs
     for (const jobId of newJobIds) {
-      const { data: matches, error: matchErr } = await supabaseAdmin.rpc("match_new_job", {
+      const { data: matches, error: matchErr } = await admin.rpc("match_new_job", {
         p_crawled_job_id: jobId,
         p_similarity_threshold: 0.50,
         p_limit: 200,
@@ -835,7 +839,7 @@ export const crawlAndMatchJobs = createServerFn({ method: "POST" })
 
       if (matches && Array.isArray(matches)) {
         for (const m of matches) {
-          const { error: alertErr } = await supabaseAdmin.from("job_alerts").upsert(
+          const { error: alertErr } = await admin.from("job_alerts").upsert(
             {
               user_id: m.user_id,
               preference_id: m.preference_id,
