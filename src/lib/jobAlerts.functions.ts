@@ -320,7 +320,7 @@ export const saveJobAlertPreference = createServerFn({ method: "POST" })
     });
     const {
       data: { user },
-    } = await supabase.auth.getUser();
+    } = await supabase.auth.getUser(token);
     if (!user) throw new Error("Unauthorized");
 
     // Generate embedding for position text
@@ -388,7 +388,7 @@ export const getJobAlertPreferences = createServerFn({ method: "GET" }).handler(
     });
     const {
       data: { user },
-    } = await supabase.auth.getUser();
+    } = await supabase.auth.getUser(token);
     if (!user) throw new Error("Unauthorized");
 
     const { data, error } = await supabase
@@ -477,7 +477,7 @@ export const getJobAlerts = createServerFn({ method: "GET" }).handler(
     });
     const {
       data: { user },
-    } = await supabase.auth.getUser();
+    } = await supabase.auth.getUser(token);
     if (!user) throw new Error("Unauthorized");
 
     const { data, error } = await supabase
@@ -546,7 +546,7 @@ export const getUnreadAlertCount = createServerFn({ method: "GET" }).handler(
     });
     const {
       data: { user },
-    } = await supabase.auth.getUser();
+    } = await supabase.auth.getUser(token);
     if (!user) return 0;
 
     const { count } = await supabase
@@ -636,7 +636,7 @@ export const crawlAndMatchJobs = createServerFn({ method: "POST" })
     });
     const {
       data: { user },
-    } = await supabase.auth.getUser();
+    } = await supabase.auth.getUser(token);
     if (!user || user.email !== "minhawa2000@gmail.com") {
       throw new Error("Admin access required.");
     }
