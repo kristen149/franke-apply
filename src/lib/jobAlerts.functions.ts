@@ -367,8 +367,9 @@ export const saveJobAlertPreference = createServerFn({ method: "POST" })
 export const getJobAlertPreferences = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<JobAlertPreference[]> => {
-    const { supabase, userId } = context;
-    const { data, error } = await supabase
+    const { userId } = context;
+    const supabase = context.supabase as any;
+
       .from("job_alert_preferences")
       .select("*")
       .eq("user_id", userId)
