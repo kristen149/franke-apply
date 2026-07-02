@@ -1,5 +1,19 @@
 import { createServerFn } from "@tanstack/react-start";
 
+function getJwtIssuer(token: string): string | null {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    const payload = parts[1];
+    // Decode base64url
+    const raw = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
+    const json = JSON.parse(raw);
+    return json.iss || null;
+  } catch {
+    return null;
+  }
+}
+
 // ── Static city coordinates (~80 major German + European cities) ─────────────
 // Used for instant geocoding without an API call.
 
@@ -315,6 +329,14 @@ export const saveJobAlertPreference = createServerFn({ method: "POST" })
       throw new Error(`Unauthorized: No authorization header. Available headers: ${headerKeys.join(", ")}`);
     }
     const token = authHeader.replace("Bearer ", "");
+    
+    // Debug token issuer vs expected issuer
+    const dbUrl = process.env.SUPABASE_URL;
+    const tokenIss = getJwtIssuer(token);
+    const expectedIss = dbUrl ? `${dbUrl}/auth/v1` : null;
+    if (dbUrl && tokenIss !== expectedIss) {
+      throw new Error(`Unauthorized: Project mismatch. Token issuer: ${tokenIss}, Server expected issuer: ${expectedIss}`);
+    }
 
     const { createClient } = await import("@supabase/supabase-js");
     
@@ -400,6 +422,14 @@ export const getJobAlertPreferences = createServerFn({ method: "GET" }).handler(
       throw new Error(`Unauthorized: No authorization header. Available headers: ${headerKeys.join(", ")}`);
     }
     const token = authHeader.replace("Bearer ", "");
+    
+    // Debug token issuer vs expected issuer
+    const dbUrl = process.env.SUPABASE_URL;
+    const tokenIss = getJwtIssuer(token);
+    const expectedIss = dbUrl ? `${dbUrl}/auth/v1` : null;
+    if (dbUrl && tokenIss !== expectedIss) {
+      throw new Error(`Unauthorized: Project mismatch. Token issuer: ${tokenIss}, Server expected issuer: ${expectedIss}`);
+    }
 
     const { createClient } = await import("@supabase/supabase-js");
     
@@ -458,6 +488,14 @@ export const deleteJobAlertPreference = createServerFn({ method: "POST" })
     const authHeader = request?.headers?.get("authorization");
     if (!authHeader) throw new Error("Unauthorized");
     const token = authHeader.replace("Bearer ", "");
+    
+    // Debug token issuer vs expected issuer
+    const dbUrl = process.env.SUPABASE_URL;
+    const tokenIss = getJwtIssuer(token);
+    const expectedIss = dbUrl ? `${dbUrl}/auth/v1` : null;
+    if (dbUrl && tokenIss !== expectedIss) {
+      throw new Error(`Unauthorized: Project mismatch. Token issuer: ${tokenIss}, Server expected issuer: ${expectedIss}`);
+    }
 
     const { createClient } = await import("@supabase/supabase-js");
     const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
@@ -481,6 +519,14 @@ export const togglePreferenceActive = createServerFn({ method: "POST" })
     const authHeader = request?.headers?.get("authorization");
     if (!authHeader) throw new Error("Unauthorized");
     const token = authHeader.replace("Bearer ", "");
+    
+    // Debug token issuer vs expected issuer
+    const dbUrl = process.env.SUPABASE_URL;
+    const tokenIss = getJwtIssuer(token);
+    const expectedIss = dbUrl ? `${dbUrl}/auth/v1` : null;
+    if (dbUrl && tokenIss !== expectedIss) {
+      throw new Error(`Unauthorized: Project mismatch. Token issuer: ${tokenIss}, Server expected issuer: ${expectedIss}`);
+    }
 
     const { createClient } = await import("@supabase/supabase-js");
     const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
@@ -506,6 +552,14 @@ export const getJobAlerts = createServerFn({ method: "GET" }).handler(
       throw new Error(`Unauthorized: No authorization header. Available headers: ${headerKeys.join(", ")}`);
     }
     const token = authHeader.replace("Bearer ", "");
+    
+    // Debug token issuer vs expected issuer
+    const dbUrl = process.env.SUPABASE_URL;
+    const tokenIss = getJwtIssuer(token);
+    const expectedIss = dbUrl ? `${dbUrl}/auth/v1` : null;
+    if (dbUrl && tokenIss !== expectedIss) {
+      throw new Error(`Unauthorized: Project mismatch. Token issuer: ${tokenIss}, Server expected issuer: ${expectedIss}`);
+    }
 
     const { createClient } = await import("@supabase/supabase-js");
     
