@@ -4,6 +4,19 @@ import { getRequest } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "./types";
 
+function getJwtIssuer(token: string): string | null {
+  try {
+    const parts = token.split(".");
+    if (parts.length !== 3) return null;
+    const payload = parts[1];
+    const raw = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
+    const json = JSON.parse(raw);
+    return json.iss || null;
+  } catch {
+    return null;
+  }
+}
+
 export const requireSupabaseAuth = createMiddleware({ type: "function" }).server(
   async ({ next }) => {
     const SUPABASE_URL = process.env.SUPABASE_URL;
@@ -40,6 +53,14 @@ export const requireSupabaseAuth = createMiddleware({ type: "function" }).server
       throw new Error("Unauthorized: No token provided");
     }
 
+    // Check project issuer mismatch to diagnose environment variables mismatch in prod
+    const tokenIss = getJwtIssuer(token);
+    const expectedIss = SUPABASE_URL ? `${SUPABASE_URL}/auth/v1` : null;
+    if (SUPABASE_URL && tokenIss && tokenIss !== expectedIss) {
+      console.error(`[Supabase Auth Middleware Mismatch] Token issuer: ${tokenIss}, Server expected: ${expectedIss}`);
+      throw new Error(`Unauthorized: Project mismatch. Token issuer: ${tokenIss}, Server expected issuer: ${expectedIss}`);
+    }
+
     const supabase = createClient<Database>(SUPABASE_URL!, SUPABASE_PUBLISHABLE_KEY!, {
       global: {
         headers: {
@@ -55,7 +76,14 @@ export const requireSupabaseAuth = createMiddleware({ type: "function" }).server
 
     const { data, error } = await supabase.auth.getClaims(token);
     if (error || !data?.claims) {
-      throw new Error("Unauthorized: Invalid token");
+      console.error(`[Supabase Auth Middleware Error] Invalid token.`, {
+        error: error?.message || error,
+        tokenIss,
+        expectedIss,
+        SUPABASE_URL,
+        hasPublishableKey: !!SUPABASE_PUBLISHABLE_KEY,
+      });
+      throw new Error(`Unauthorized: Invalid token or user session not found. Project mismatch? Token issuer: ${tokenIss}, Server expected issuer: ${expectedIss}`);
     }
 
     if (!data.claims.sub) {
