@@ -474,7 +474,7 @@ export const getJobAlerts = createServerFn({ method: "GET" })
       };
     });
 
-    const filtered = formatted.filter((item) => {
+    const filtered = formatted.filter((item: { job: { postedAt: string | null } }) => {
       if (!item.job.postedAt) return true;
       return new Date(item.job.postedAt) >= twoMonthsAgo;
     });
