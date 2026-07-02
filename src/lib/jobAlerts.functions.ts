@@ -398,13 +398,15 @@ export const deleteJobAlertPreference = createServerFn({ method: "POST" })
     return { id: input.id };
   })
   .handler(async ({ data, context }) => {
-    const { error } = await context.supabase
+    const supabase = context.supabase as any;
+    const { error } = await supabase
       .from("job_alert_preferences")
       .delete()
       .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { success: true };
   });
+
 
 export const togglePreferenceActive = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
