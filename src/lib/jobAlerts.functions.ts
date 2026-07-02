@@ -524,6 +524,7 @@ export const dismissAlert = createServerFn({ method: "POST" })
 // ── Crawler + Matcher (admin-only) ──────────────────────────────────────────
 
 export const crawlAndMatchJobs = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
   .inputValidator(
     (input: { role: string; location?: string; sources?: ("ba" | "arbeitnow" | "company")[] }) => {
       if (!input?.role || input.role.trim().length < 2) {
@@ -536,28 +537,17 @@ export const crawlAndMatchJobs = createServerFn({ method: "POST" })
       };
     },
   )
-  .handler(async ({ data }) => {
+  .handler(async ({ data, context }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const admin = supabaseAdmin as any;
 
-    // Verify admin
-    const { getRequest } = await import("@tanstack/react-start/server");
-    const request = getRequest();
-    const authHeader = request?.headers?.get("authorization");
-    if (!authHeader) throw new Error("Unauthorized: No authorization header found in admin request");
-    const token = authHeader.replace("Bearer ", "");
-
-    const { createClient } = await import("@supabase/supabase-js");
-    const supabase = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_PUBLISHABLE_KEY!, {
-      global: { headers: { Authorization: `Bearer ${token}` } },
-      auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
-    });
-    const {
-      data: { user },
-    } = await supabase.auth.getUser(token);
-    if (!user || user.email !== "minhawa2000@gmail.com") {
+    // Verify admin via email on claims
+    const email = (context.claims as any)?.email;
+    if (email !== "minhawa2000@gmail.com") {
       throw new Error("Admin access required.");
     }
+
+
 
     // Use the existing searchJobs function to fetch jobs
     const { searchJobs } = await import("@/lib/jobSearch.functions");
