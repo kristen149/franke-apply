@@ -27,7 +27,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { user, ready, logout } = useAuth();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { notifications, markNotificationsRead } = useThreads();
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -61,6 +61,15 @@ export function AppShell({ children }: { children: ReactNode }) {
     : 0;
   const commBonus = user ? (localStorage.getItem(`fa.has_comm.${user.id}`) === "true" ? 1 : 0) : 0;
   const totalFreeSlots = ATS_FREE_LIMIT + refBonus + commBonus;
+
+  const totalTrialDays = 7 + refBonus * 3 + commBonus;
+  const trialDaysRemaining = user?.createdAt
+    ? Math.max(
+        0,
+        totalTrialDays -
+          (new Date().getTime() - new Date(user.createdAt).getTime()) / (1000 * 60 * 60 * 24),
+      )
+    : 0;
 
   const userNotifications = notifications
     .filter((n) => n.userId === user.id)
@@ -141,9 +150,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                 className={`overflow-hidden transition-all duration-300 ${!isMobile ? "max-h-0 opacity-0 group-hover:max-h-40 group-hover:opacity-100" : ""}`}
               >
                 <div className="text-sm font-semibold text-foreground whitespace-nowrap mt-1">
-                  {t("usage.slots", { used: atsUsed, total: totalFreeSlots })}
+                  {trialDaysRemaining > 0
+                    ? t("usage.slots", { days: Math.ceil(trialDaysRemaining) })
+                    : (lang === "DE" ? "Testphase abgelaufen" : "Trial Expired")}
                 </div>
-                <Progress value={(atsUsed / totalFreeSlots) * 100} className="mt-2 h-1.5" />
+                <Progress
+                  value={totalTrialDays > 0 ? (trialDaysRemaining / totalTrialDays) * 100 : 0}
+                  className="mt-2 h-1.5"
+                />
                 <Button
                   size="sm"
                   className="mt-3 w-full bg-primary text-primary-foreground hover:bg-primary-hover whitespace-nowrap"

@@ -127,6 +127,22 @@ export function CVTranslatorWorkspace() {
   const { t } = useI18n();
   const { user } = useAuth();
   const isFree = user?.plan === "free";
+  
+  const refBonus = user
+    ? parseInt(localStorage.getItem(`fa.ref_credits.${user.id}`) ?? "0", 10)
+    : 0;
+  const commBonus = user ? (localStorage.getItem(`fa.has_comm.${user.id}`) === "true" ? 1 : 0) : 0;
+  const totalTrialDays = 7 + refBonus * 3 + commBonus;
+  const trialDaysRemaining = user?.createdAt
+    ? Math.max(
+        0,
+        totalTrialDays -
+          (new Date().getTime() - new Date(user.createdAt).getTime()) / (1000 * 60 * 60 * 24),
+      )
+    : 0;
+  const isTrialActive = isFree && trialDaysRemaining > 0;
+  const isLocked = isFree && !isTrialActive;
+
   const [paywall, setPaywall] = useState(false);
 
   const [cvFile, setCvFile] = useState<UploadedFile | null>(null);
@@ -189,7 +205,7 @@ export function CVTranslatorWorkspace() {
 
   const handleExport = async () => {
     if (!cvData) return;
-    if (isFree) {
+    if (isLocked) {
       setPaywall(true);
       return;
     }
@@ -496,7 +512,7 @@ export function CVTranslatorWorkspace() {
               disabled={!cvData}
               className="gap-1.5 border-primary/20 hover:bg-primary/5 hover:text-primary transition-all shadow-sm"
             >
-              {isFree ? <Lock className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
+              {isLocked ? <Lock className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
               {t("ws.download")}
             </Button>
           </div>

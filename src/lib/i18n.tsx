@@ -11,8 +11,8 @@ const dict = {
     "nav.referrals": "Referral Program",
     "nav.settings": "Settings & Billing",
     "nav.logout": "Log out",
-    "usage.title": "Free plan usage",
-    "usage.slots": "{used}/{total} analyses used",
+    "usage.title": "7-Day Free Trial",
+    "usage.slots": "{days} days remaining",
     "usage.upgrade": "Upgrade to Premium",
     "auth.tab.signup": "Create Account",
     "auth.tab.login": "Welcome Back",
@@ -176,7 +176,7 @@ const dict = {
     "settings.accountDeleted": "Your account and data have been deleted.",
     "paywall.title": "Unlock unlimited applications",
     "paywall.sub":
-      "You've used all 3 free slots. Upgrade to keep optimizing for the German market.",
+      "Your 7-day free trial has expired. Buy premium to continue checking ATS, salary, and other features.",
     "paywall.cta": "Upgrade for €7.99/mo",
     "paywall.later": "Maybe later",
     "feature.unlimited": "Unlimited job tracking & Kanban board",
@@ -282,9 +282,9 @@ const dict = {
     "community.filterTrending": "Trending",
     "community.filterPolls": "Polls",
     "community.bonusCTATitle":
-      "Post your first discussion to unlock +1 free ATS check and salary estimate",
+      "Post your first discussion to unlock +1 day free trial extension",
     "community.bonusCTADesc":
-      "Free plan users get 3 analyses. Start one discussion in any topic now.",
+      "Trial users get a 7-day free trial. Start one discussion to extend it by 1 day.",
     "community.bonusCTAButton": "Start a Discussion",
     "community.noDiscussions": "No discussions found",
     "community.noDiscussionsSub":
@@ -356,8 +356,8 @@ const dict = {
     "landing.hero.trans2": "frankeApply solves these frustrations.",
     "landing.hero.sub":
       "Get instant ATS match scoring, personalized skill gap recommendations, automated DIN 5008 cover letters, English-German CV translation, real-time salary insights, and a vibrant Career Community. All in one workspace.",
-    "landing.hero.cta": "Get Started Free",
-    "landing.hero.trust1": "3 free ATS score checks",
+    "landing.hero.cta": "Start 7-Day Free Trial",
+    "landing.hero.trust1": "7-day free trial (unlock all)",
     "landing.hero.trust2": "No credit card required",
     "landing.hero.trust3": "European AI models",
     "landing.sim.live": "Live Animated Simulator",
@@ -451,9 +451,9 @@ const dict = {
     "landing.faq.q5": "How do I participate in the Career Community?",
     "landing.faq.a5":
       "Our Career Community is open to all registered frankeApply members. You can post questions, participate in thread discussions, share application experiences, and connect with peers for job referrals and interview preparation tips.",
-    "landing.faq.q6": "What is included in the Free vs. Premium plan?",
+    "landing.faq.q6": "What is included in the 7-day free trial vs. Premium?",
     "landing.faq.a6":
-      "The Free plan lets you manage and track your applications on Kanban board, and includes up to 5 ATS score checks and salary insights per position. The Premium plan unlocks unlimited ATS scoring, personalized course recommendations to improve your skills, salary insights, DIN 5008 cover letters, German-English translation, and deep application analysis.",
+      "The 7-day free trial lets you try all premium features including cover letters, CV translation, ATS scoring, and salary insights. After 7 days, you can buy Premium to continue checking ATS, salary, and using all features, while the basic Kanban board remains free.",
     "landing.cta.title": "Ready to Land Your Next Job in Germany?",
     "landing.cta.sub":
       "Join job seekers using frankeApply to automate tracking, optimize for ATS screeners, and explore salary insights from the industry.",
@@ -477,8 +477,8 @@ const dict = {
     "nav.referrals": "Freunde werben",
     "nav.settings": "Einstellungen & Abo",
     "nav.logout": "Abmelden",
-    "usage.title": "ATS-Analyse",
-    "usage.slots": "{used}/{total} Analysen genutzt",
+    "usage.title": "7 Tage Kostenlose Testphase",
+    "usage.slots": "{days} Tage verbleibend",
     "usage.upgrade": "Auf Premium upgraden",
     "auth.tab.signup": "Konto erstellen",
     "auth.tab.login": "Willkommen zurück",
@@ -645,7 +645,7 @@ const dict = {
     "settings.accountDeleted": "Ihr Konto und Ihre Daten wurden gelöscht.",
     "paywall.title": "Unbegrenzte Bewerbungen freischalten",
     "paywall.sub":
-      "Sie haben alle 3 Free-Slots genutzt. Upgraden Sie für volle DIN-5008-Optimierung.",
+      "Ihre 7-tägige Testphase ist abgelaufen. Kaufen Sie Premium, um weiterhin ATS-Checks, Gehaltsschätzungen und weitere Funktionen zu nutzen.",
     "paywall.cta": "Upgrade für €14,99/Mon.",
     "paywall.later": "Vielleicht später",
     "feature.unlimited": "Unbegrenztes Job-Tracking & Kanban-Board",
@@ -753,9 +753,9 @@ const dict = {
     "community.filterTrending": "Beliebt",
     "community.filterPolls": "Umfragen",
     "community.bonusCTATitle":
-      "Veröffentliche deine erste Diskussion, um +1 kostenlosen ATS-Check und eine Gehaltsschätzung freizuschalten",
+      "Veröffentliche deine erste Diskussion, um +1 Tag Testphasen-Verlängerung freizuschalten",
     "community.bonusCTADesc":
-      "Im Free-Plan stehen 3 Analysen zur Verfügung. Starte eine Diskussion zu einem beliebigen Thema und schalte einen 4. Slot frei.",
+      "Testphasen-Nutzer erhalten eine 7-tägige Testphase. Starten Sie eine Diskussion, um diese um 1 Tag zu verlängern.",
     "community.bonusCTAButton": "Diskussion starten",
     "community.noDiscussions": "Keine Diskussionen gefunden",
     "community.noDiscussionsSub":
@@ -832,8 +832,8 @@ const dict = {
     "landing.hero.trans2": "frankeApply löst genau diese Frustrationen.",
     "landing.hero.sub":
       "Erhalten Sie sofortiges ATS-Match-Scoring, persönliche Empfehlungen für Qualifikationslücken, automatisierte Anschreiben nach DIN 5008, Englisch-Deutsch-CV-Übersetzung, Echtzeit-Gehaltseinblicke und eine aktive Karriere Community. Alles in einem Workspace.",
-    "landing.hero.cta": "Kostenlos starten",
-    "landing.hero.trust1": "3 kostenlose ATS-Score-Checks",
+    "landing.hero.cta": "7 Tage kostenlos testen",
+    "landing.hero.trust1": "7 Tage kostenlose Testphase (alles freigeschaltet)",
     "landing.hero.trust2": "Keine Kreditkarte erforderlich",
     "landing.hero.trust3": "Europäische KI-Modelle",
     "landing.sim.live": "Live-animierter Simulator",
@@ -928,9 +928,9 @@ const dict = {
     "landing.faq.q5": "Wie nehme ich an der Karriere Community teil?",
     "landing.faq.a5":
       "Unsere Karriere Community steht allen registrierten frankeApply-Mitgliedern offen. Sie können Fragen stellen, an Diskussionen teilnehmen, Erfahrungen austauschen und Kontakte für Job-Empfehlungen knüpfen.",
-    "landing.faq.q6": "Was ist im Free-Tarif vs. Premium-Tarif enthalten?",
+    "landing.faq.q6": "Was ist in der 7-tägigen Testphase vs. Premium enthalten?",
     "landing.faq.a6":
-      "Mit dem Free-Tarif verwalten Sie Ihre Bewerbungen auf dem Kanban-Board mit bis zu 5 ATS-Analysen und Gehaltsschätzungen. Der Premium-Tarif schaltet unbegrenzte ATS-Analysen, individuelle Kursempfehlungen, Gehaltseinblicke, DIN-5008-Anschreiben, Lebenslauf-Übersetzungen und tiefe Bewerbungsanalysen frei.",
+      "Die 7-tägige Testphase ermöglicht es Ihnen, alle Premium-Funktionen wie Anschreiben, Lebenslauf-Übersetzung, ATS-Scoring und Gehaltsschätzungen auszuprobieren. Nach 7 Tagen können Sie Premium kaufen, um ATS-Checks, Gehaltsdaten und alle Funktionen weiterhin zu nutzen, während das grundlegende Kanban-Board kostenlos bleibt.",
     "landing.cta.title": "Bereit für Ihren nächsten Karriere Schritt in Deutschland?",
     "landing.cta.sub":
       "Schließen Sie sich Bewerbern an, die frankeApply nutzen, um die Nachverfolgung zu automatisieren, sich für ATS-Filter zu optimieren und Branchen-Gehaltseinblicke zu nutzen.",

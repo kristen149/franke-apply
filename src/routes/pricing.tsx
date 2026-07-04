@@ -17,10 +17,10 @@ export const Route = createFileRoute("/pricing")({
 });
 
 const freeFeatures = [
-  "Track up unlimited job applications with kanban board",
+  "Track unlimited job applications with kanban board",
   "Join the career community to share experience",
-  "Analyze up to 5 ATS scores with skill recommendations",
-  "Access salary insights for up to 5 applications",
+  "7-day free trial (unlock all premium features)",
+  "Buy premium to continue checking ATS and salary after trial",
 ];
 
 const premiumFeatures = [
@@ -60,17 +60,16 @@ function PricingPage() {
             Simple, transparent pricing
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-base text-muted-foreground">
-            Start tracking your job search for free. Upgrade when you want unlimited applications
-            and AI-powered cover letters.
+            Start with a 7-day free trial to unlock all premium features. Buy premium to continue checking ATS, salary, and using other features.
           </p>
         </div>
 
         <div className="mt-12 grid gap-6 md:grid-cols-2">
           {/* Free */}
           <div className="rounded-2xl border bg-card p-8 shadow-sm">
-            <h2 className="text-lg font-semibold">Free</h2>
+            <h2 className="text-lg font-semibold">Free Trial</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Everything you need to get started.
+              7-day full access trial of all premium features.
             </p>
             <div className="mt-6 flex items-baseline gap-1">
               <span className="text-4xl font-bold">€0</span>
@@ -85,7 +84,7 @@ function PricingPage() {
             </ul>
             <Link to="/auth" className="mt-8 block">
               <Button variant="outline" className="w-full">
-                Get started free
+                Start 7-day free trial
               </Button>
             </Link>
           </div>

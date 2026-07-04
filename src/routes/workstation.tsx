@@ -252,6 +252,18 @@ function WorkstationPage() {
 
   // Base limit is 3; community post grants +1, referrals grant +1 per successful invite.
   const freeLimit = ATS_FREE_LIMIT + (hasCommunityPost ? 1 : 0) + refBonus;
+
+  const totalTrialDays = 7 + refBonus * 3 + (hasCommunityPost ? 1 : 0);
+  const trialDaysRemaining = user?.createdAt
+    ? Math.max(
+        0,
+        totalTrialDays -
+          (new Date().getTime() - new Date(user.createdAt).getTime()) / (1000 * 60 * 60 * 24),
+      )
+    : 0;
+  const isTrialActive = isFree && trialDaysRemaining > 0;
+  const isLocked = isFree && !isTrialActive;
+
   const [ats, setAts] = useState<AtsResult | null>(null);
   const [courseRecs, setCourseRecs] = useState<CourseRec[]>([]);
   const [loadingCourses, setLoadingCourses] = useState(false);
@@ -393,7 +405,7 @@ function WorkstationPage() {
       toast.error(t("ws.needJd"));
       return;
     }
-    if (isFree && atsUsed >= freeLimit) {
+    if (isLocked) {
       setPaywall(true);
       return;
     }
@@ -450,7 +462,7 @@ function WorkstationPage() {
       toast.error(t("ws.needJd"));
       return;
     }
-    if (isFree && salaryUsed >= freeLimit) {
+    if (isLocked) {
       setPaywall(true);
       return;
     }
@@ -503,7 +515,7 @@ function WorkstationPage() {
   };
 
   const generate = async () => {
-    if (isFree) {
+    if (isLocked) {
       setPaywall(true);
       return;
     }
@@ -765,7 +777,11 @@ function WorkstationPage() {
                       </div>
                       {isFree && (
                         <p className="text-[11px] text-muted-foreground">
-                          {Math.max(0, freeLimit - atsUsed)} of {freeLimit} free analyses remaining
+                          {trialDaysRemaining > 0
+                            ? (lang === "DE"
+                                ? `${Math.ceil(trialDaysRemaining)} Tage verbleibend in der Testphase`
+                                : `${Math.ceil(trialDaysRemaining)} days remaining in free trial`)
+                            : (lang === "DE" ? "Testphase abgelaufen" : "Trial expired")}
                         </p>
                       )}
                     </div>
@@ -1021,8 +1037,11 @@ function WorkstationPage() {
                       </Button>
                       {isFree && (
                         <p className="text-[11px] text-muted-foreground">
-                          {Math.max(0, freeLimit - salaryUsed)} of {freeLimit} free estimates
-                          remaining
+                          {trialDaysRemaining > 0
+                            ? (lang === "DE"
+                                ? `${Math.ceil(trialDaysRemaining)} Tage verbleibend in der Testphase`
+                                : `${Math.ceil(trialDaysRemaining)} days remaining in free trial`)
+                            : (lang === "DE" ? "Testphase abgelaufen" : "Trial expired")}
                         </p>
                       )}
                     </div>
@@ -1169,14 +1188,14 @@ function WorkstationPage() {
                     size="lg"
                     className="mt-4 w-full gap-2 bg-primary text-primary-foreground hover:bg-primary-hover"
                   >
-                    {isFree ? (
+                    {isLocked ? (
                       <Lock className="h-4 w-4" />
                     ) : generating ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
                       <Sparkles className="h-4 w-4" />
                     )}
-                    {isFree ? "Premium Feature - Upgrade to Generate" : t("ws.generate")}
+                    {isLocked ? (lang === "DE" ? "Premium-Funktion - Jetzt upgraden" : "Premium Feature - Upgrade to Generate") : t("ws.generate")}
                   </Button>
 
                   <div className="relative mt-4">
@@ -1187,7 +1206,7 @@ function WorkstationPage() {
                         spellCheck
                         className="min-h-[420px] max-h-[480px] resize-y rounded-xl border bg-surface p-6 font-mono text-[13px] leading-relaxed text-foreground focus-visible:ring-1 focus-visible:ring-primary"
                         placeholder={t("ws.letterEmpty")}
-                        readOnly={isFree}
+                        readOnly={isLocked}
                       />
                     ) : (
                       <div className="max-h-[480px] min-h-[420px] overflow-y-auto rounded-xl border bg-surface p-6 font-mono text-[13px] leading-relaxed whitespace-pre-wrap text-foreground">
@@ -1196,7 +1215,7 @@ function WorkstationPage() {
                         </span>
                       </div>
                     )}
-                    {isFree && letter && (
+                    {isLocked && letter && (
                       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 rounded-b-xl bg-gradient-to-t from-card via-card/95 to-transparent">
                         <div className="pointer-events-auto absolute inset-x-0 bottom-4 flex flex-col items-center gap-2 px-4">
                           <div className="inline-flex items-center gap-1.5 rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary">
@@ -1213,7 +1232,7 @@ function WorkstationPage() {
                       </div>
                     )}
                   </div>
-                  {letter && !isFree && (
+                  {letter && !isLocked && (
                     <p className="mt-2 text-[11px] text-muted-foreground">{t("ws.editHint")}</p>
                   )}
 
@@ -1236,7 +1255,7 @@ function WorkstationPage() {
                       className="gap-1.5"
                       disabled={!letter}
                       onClick={() => {
-                        if (isFree) {
+                        if (isLocked) {
                           setPaywall(true);
                           return;
                         }
@@ -1257,7 +1276,7 @@ function WorkstationPage() {
                         }
                       }}
                     >
-                      {isFree ? (
+                      {isLocked ? (
                         <Lock className="h-3.5 w-3.5" />
                       ) : (
                         <Download className="h-3.5 w-3.5" />
@@ -1287,17 +1306,17 @@ function WorkstationPage() {
           </TabsContent>
 
           <TabsContent value="translator">
-            {isFree ? (
+            {isLocked ? (
               <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed bg-surface py-20 text-center">
                 <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary-soft">
                   <Lock className="h-5 w-5 text-primary" />
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-foreground">
-                    CV Translator is a Premium feature
+                    {lang === "DE" ? "CV-Übersetzer ist eine Premium-Funktion" : "CV Translator is a Premium feature"}
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Upgrade to translate and reformat your CV into German DIN standards.
+                    {lang === "DE" ? "Kaufen Sie Premium, um Ihren Lebenslauf in deutsche DIN-Standards zu übersetzen." : "Upgrade to Premium to translate and reformat your CV into German DIN standards."}
                   </p>
                 </div>
                 <Button

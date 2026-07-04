@@ -15,6 +15,7 @@ export type User = {
   email: string;
   fullName: string;
   plan: "free" | "premium";
+  createdAt?: string;
   profile?: UserProfile;
   gdprConsentAt?: string;
 };
@@ -44,6 +45,7 @@ function mapUser(su: SupabaseUser, dbProfile?: { full_name?: string } | null): U
     email,
     fullName,
     plan,
+    createdAt: su.created_at,
     profile: (meta.profile as UserProfile | undefined) ?? undefined,
     gdprConsentAt: (meta.gdprConsentAt as string | undefined) ?? undefined,
   };
