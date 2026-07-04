@@ -166,83 +166,7 @@ async function geocodeCity(
   }
 }
 
-// ── Gemini Embedding API ────────────────────────────────────────────────────
-
-async function generateEmbedding(text: string): Promise<number[]> {
-  const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
-  if (!apiKey) throw new Error("GEMINI_API_KEY is not configured.");
-
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent?key=${apiKey}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        content: { parts: [{ text }] },
-        outputDimensionality: 768,
-      }),
-    },
-  );
-
-  if (!res.ok) {
-    const errText = await res.text().catch(() => "");
-    throw new Error(`Gemini Embedding API ${res.status}: ${errText.slice(0, 250)}`);
-  }
-
-  const json = (await res.json()) as { embedding?: { values?: number[] } };
-  const values = json.embedding?.values;
-  if (!Array.isArray(values) || values.length === 0) {
-    throw new Error("Empty embedding response from Gemini");
-  }
-  return values;
-}
-
-// ── Get or create embedding with cache ──────────────────────────────────────
-
-async function getOrCreateEmbedding(text: string): Promise<number[]> {
-  const normalized = text.trim().toLowerCase();
-  // SHA-256 hash for cache key
-  const encoder = new TextEncoder();
-  const hashBuffer = await crypto.subtle.digest("SHA-256", encoder.encode(normalized));
-  const textHash = Array.from(new Uint8Array(hashBuffer))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const admin = supabaseAdmin as any;
-
-  // Check cache
-  const { data: cached } = await admin
-    .from("embedding_cache")
-    .select("embedding")
-    .eq("text_hash", textHash)
-    .maybeSingle();
-
-  if (cached?.embedding) {
-    // Supabase returns vector as string "[0.1,0.2,...]" — parse it
-    const emb = cached.embedding;
-    if (typeof emb === "string") {
-      return JSON.parse(emb.replace(/^\[/, "[").replace(/\]$/, "]")) as number[];
-    }
-    return emb as unknown as number[];
-  }
-
-  // Generate new embedding
-  const embedding = await generateEmbedding(text.trim());
-
-  // Store in cache
-  const vectorStr = `[${embedding.join(",")}]`;
-  await admin.from("embedding_cache").upsert(
-    {
-      text_hash: textHash,
-      original_text: text.trim(),
-      embedding: vectorStr,
-    },
-    { onConflict: "text_hash" },
-  );
-
-  return embedding;
-}
+// Gemini embedding API and cache removed in favor of native PostgreSQL trigram matching (pg_trgm).
 
 // ── Detect if a location string indicates remote work ───────────────────────
 
@@ -313,10 +237,6 @@ export const saveJobAlertPreference = createServerFn({ method: "POST" })
     const admin = supabaseAdmin as any;
     const userId = context.userId;
 
-    // Generate embedding for position text
-    const embedding = await getOrCreateEmbedding(data.positionText);
-    const vectorStr = `[${embedding.join(",")}]`;
-
     // Geocode preferred location if provided
     let locationLat: number | null = null;
     let locationLng: number | null = null;
@@ -340,7 +260,7 @@ export const saveJobAlertPreference = createServerFn({ method: "POST" })
           location_lng: locationLng,
           include_remote: data.includeRemote,
           radius_km: data.radiusKm,
-          embedding: vectorStr,
+          embedding: null,
           is_active: true,
         },
         { onConflict: "user_id,position_text" },
@@ -585,19 +505,6 @@ export const crawlAndMatchJobs = createServerFn({ method: "POST" })
         }
       }
 
-      // Generate embedding for job title + description
-      const embText = job.description
-        ? `${job.title} — ${job.description.slice(0, 500)}`
-        : job.title;
-
-      let vectorStr: string | null = null;
-      try {
-        const embedding = await generateEmbedding(embText);
-        vectorStr = `[${embedding.join(",")}]`;
-      } catch (e) {
-        console.error(`Failed to generate embedding for "${job.title}":`, e);
-      }
-
       const { data: insertedJob, error: insertErr } = await admin
         .from("crawled_jobs")
         .insert({
@@ -612,7 +519,7 @@ export const crawlAndMatchJobs = createServerFn({ method: "POST" })
           location_lng: locationLng,
           is_remote: isRemoteLocation(job.location),
           posted_at: job.postedAt || null,
-          embedding: vectorStr,
+          embedding: null,
         })
         .select("id")
         .single();
@@ -630,7 +537,7 @@ export const crawlAndMatchJobs = createServerFn({ method: "POST" })
     for (const jobId of newJobIds) {
       const { data: matches, error: matchErr } = await admin.rpc("match_new_job", {
         p_crawled_job_id: jobId,
-        p_similarity_threshold: 0.50,
+        p_similarity_threshold: 0.30,
         p_limit: 200,
       });
 
@@ -657,9 +564,177 @@ export const crawlAndMatchJobs = createServerFn({ method: "POST" })
       }
     }
 
+    // Execute data retention cleanup (delete jobs older than 2 months)
+    try {
+      await admin.rpc("cleanup_old_data");
+    } catch (cleanupErr: any) {
+      console.error("[Data Retention Cleanup Error]:", cleanupErr?.message || cleanupErr);
+    }
+
+    // Run 48h check to compile and send email notifications
+    try {
+      await checkAndSendJobAlerts();
+    } catch (notificationErr: any) {
+      console.error("[Notification Trigger Error]:", notificationErr?.message || notificationErr);
+    }
+
     return {
       jobsFetched: jobs.length,
       jobsInserted: inserted,
       alertsCreated: matched,
     };
   });
+
+/**
+ * Internal logic for checking unnotified alerts and sending emails to users.
+ * Runs only if at least 48 hours have elapsed since the last notification run.
+ */
+export async function checkAndSendJobAlertsInternal(admin: any): Promise<{ runsExecuted: number; emailsSent: number }> {
+  // 1. Check if 48 hours have passed since the last run
+  const { data: lastRun } = await admin
+    .from("notification_runs")
+    .select("ran_at")
+    .order("ran_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const fortyEightHoursAgo = new Date(Date.now() - 48 * 60 * 60 * 1000);
+  if (lastRun?.ran_at && new Date(lastRun.ran_at) > fortyEightHoursAgo) {
+    console.log(`[Notification Engine]: Exited early. Last check ran at ${lastRun.ran_at} (less than 48 hours ago).`);
+    return { runsExecuted: 0, emailsSent: 0 };
+  }
+
+  // Record the start of this run
+  const { data: runRecord, error: runError } = await admin
+    .from("notification_runs")
+    .insert({})
+    .select()
+    .single();
+
+  if (runError) {
+    console.error("[Notification Engine]: Failed to record run:", runError.message);
+    return { runsExecuted: 0, emailsSent: 0 };
+  }
+
+  let emailsSent = 0;
+
+  // 2. Fetch all un-notified alerts
+  const { data: unnotifiedAlerts, error: fetchError } = await admin
+    .from("job_alerts")
+    .select(`
+      id,
+      user_id,
+      similarity,
+      distance_km,
+      crawled_jobs!inner(title, company, location, url)
+    `)
+    .is("notified_at", null)
+    .eq("is_dismissed", false);
+
+  if (fetchError) {
+    console.error("[Notification Engine]: Failed to fetch unnotified alerts:", fetchError.message);
+    return { runsExecuted: 1, emailsSent: 0 };
+  }
+
+  if (!unnotifiedAlerts || unnotifiedAlerts.length === 0) {
+    console.log("[Notification Engine]: No unnotified alerts found.");
+    return { runsExecuted: 1, emailsSent: 0 };
+  }
+
+  // Group alerts by user_id
+  const alertsByUser: Record<string, any[]> = {};
+  for (const alert of unnotifiedAlerts) {
+    if (!alertsByUser[alert.user_id]) {
+      alertsByUser[alert.user_id] = [];
+    }
+    alertsByUser[alert.user_id].push(alert);
+  }
+
+  const { sendEmail, renderJobAlertsEmail } = await import("@/lib/email.server");
+
+  // 3. Process each user's accumulated alerts
+  for (const [userId, userAlerts] of Object.entries(alertsByUser)) {
+    // If they have accumulated fewer than 5 matching jobs, skip and wait (keep accumulating)
+    if (userAlerts.length < 5) {
+      console.log(`[Notification Engine]: User ${userId} has only ${userAlerts.length} new jobs. Accumulating...`);
+      continue;
+    }
+
+    console.log(`[Notification Engine]: User ${userId} has ${userAlerts.length} new matches. Sending email...`);
+
+    // Fetch user profile name (or use email as fallback)
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("full_name")
+      .eq("id", userId)
+      .maybeSingle();
+
+    // Fetch email using auth admin API
+    let email: string | null = null;
+    try {
+      const { data: userData, error: userErr } = await admin.auth.admin.getUserById(userId);
+      if (!userErr && userData?.user?.email) {
+        email = userData.user.email;
+      }
+    } catch (e) {
+      console.error(`[Notification Engine]: Failed to fetch auth email for user ${userId}:`, e);
+    }
+
+    if (!email) {
+      console.error(`[Notification Engine]: No email address found for user ${userId}. Skipping.`);
+      continue;
+    }
+
+    const userName = profile?.full_name || email.split("@")[0] || "User";
+
+    // Map alerts for template
+    const mappedAlerts = userAlerts.map((a: any) => ({
+      title: a.crawled_jobs.title,
+      company: a.crawled_jobs.company,
+      location: a.crawled_jobs.location,
+      url: a.crawled_jobs.url,
+      similarity: a.similarity,
+    }));
+
+    // Send the email
+    const emailHtml = renderJobAlertsEmail(userName, mappedAlerts);
+    const sendResult = await sendEmail({
+      to: email,
+      subject: `New Job Alerts — ${userAlerts.length} Matches Found!`,
+      html: emailHtml,
+    });
+
+    if (sendResult.success) {
+      emailsSent++;
+      // Mark these alerts as notified
+      const alertIds = userAlerts.map((a: any) => a.id);
+      const { error: updateErr } = await admin
+        .from("job_alerts")
+        .update({ notified_at: new Date().toISOString() })
+        .in("id", alertIds);
+
+      if (updateErr) {
+        console.error(`[Notification Engine]: Failed to update notified_at for alerts:`, updateErr.message);
+      }
+    } else {
+      console.error(`[Notification Engine]: Failed to send email to ${email}:`, sendResult.error);
+    }
+  }
+
+  return { runsExecuted: 1, emailsSent };
+}
+
+/**
+ * Public/Admin server function to manually trigger a notification run check.
+ */
+export const checkAndSendJobAlerts = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<{ runsExecuted: number; emailsSent: number }> => {
+    const email = (context.claims as any)?.email;
+    if (email !== "minhawa2000@gmail.com") {
+      throw new Error("Admin access required.");
+    }
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    return checkAndSendJobAlertsInternal(supabaseAdmin);
+  });
+
