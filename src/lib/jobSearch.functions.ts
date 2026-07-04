@@ -254,60 +254,69 @@ export const searchJobs = createServerFn({ method: "POST" })
     },
   )
   .handler(async ({ data }) => {
-    const { role, location, sources } = data;
-
-    const wantsBA = sources.includes("ba");
-    const wantsArbeitnow = sources.includes("arbeitnow");
-    const wantsCompany = sources.includes("company");
-
-    const [baJobs, arbeitnowJobs, remoteJobs] = await Promise.all([
-      wantsBA ? fetchBAJobs(role, location) : Promise.resolve([]),
-      wantsArbeitnow ? fetchArbeitnowJobs(role, location) : Promise.resolve([]),
-      wantsCompany ? fetchRemotiveJobs(role) : Promise.resolve([]),
-    ]);
-
-    const seen = new Set<string>();
-    const suggestions: SuggestedJob[] = [];
-
-    for (const job of baJobs) {
-      const suggested = baToSuggested(job, "ba");
-      if (seen.has(suggested.url)) continue;
-      seen.add(suggested.url);
-      suggestions.push(suggested);
-    }
-
-    for (const job of arbeitnowJobs) {
-      if (seen.has(job.url)) continue;
-      seen.add(job.url);
-      suggestions.push(job);
-    }
-
-    for (const job of remoteJobs) {
-      if (seen.has(job.url)) continue;
-      seen.add(job.url);
-      suggestions.push(job);
-    }
-
-    const words = role.toLowerCase().split(/\s+/).filter(Boolean);
-    const exactPhrase = role.toLowerCase();
-
-    function relevance(job: SuggestedJob): number {
-      const haystack = `${job.title} ${job.company}`.toLowerCase();
-      if (haystack.includes(exactPhrase)) return 3;
-      const matched = words.filter((w) => haystack.includes(w)).length;
-      if (matched === words.length) return 2;
-      return matched; // 0..words.length-1
-    }
-
-    suggestions.sort((a, b) => {
-      const rDiff = relevance(b) - relevance(a);
-      if (rDiff !== 0) return rDiff;
-      // Same relevance tier → newest first, undated last
-      if (!a.postedAt && !b.postedAt) return 0;
-      if (!a.postedAt) return 1;
-      if (!b.postedAt) return -1;
-      return new Date(b.postedAt).getTime() - new Date(a.postedAt).getTime();
-    });
-
-    return { suggestions: suggestions.slice(0, 90) };
+    const suggestions = await searchJobsInternal(data);
+    return { suggestions };
   });
+
+export async function searchJobsInternal(data: {
+  role: string;
+  location?: string;
+  sources: ("ba" | "arbeitnow" | "company")[];
+}): Promise<SuggestedJob[]> {
+  const { role, location = "", sources } = data;
+
+  const wantsBA = sources.includes("ba");
+  const wantsArbeitnow = sources.includes("arbeitnow");
+  const wantsCompany = sources.includes("company");
+
+  const [baJobs, arbeitnowJobs, remoteJobs] = await Promise.all([
+    wantsBA ? fetchBAJobs(role, location) : Promise.resolve([]),
+    wantsArbeitnow ? fetchArbeitnowJobs(role, location) : Promise.resolve([]),
+    wantsCompany ? fetchRemotiveJobs(role) : Promise.resolve([]),
+  ]);
+
+  const seen = new Set<string>();
+  const suggestions: SuggestedJob[] = [];
+
+  for (const job of baJobs) {
+    const suggested = baToSuggested(job, "ba");
+    if (seen.has(suggested.url)) continue;
+    seen.add(suggested.url);
+    suggestions.push(suggested);
+  }
+
+  for (const job of arbeitnowJobs) {
+    if (seen.has(job.url)) continue;
+    seen.add(job.url);
+    suggestions.push(job);
+  }
+
+  for (const job of remoteJobs) {
+    if (seen.has(job.url)) continue;
+    seen.add(job.url);
+    suggestions.push(job);
+  }
+
+  const words = role.toLowerCase().split(/\s+/).filter(Boolean);
+  const exactPhrase = role.toLowerCase();
+
+  function relevance(job: SuggestedJob): number {
+    const haystack = `${job.title} ${job.company}`.toLowerCase();
+    if (haystack.includes(exactPhrase)) return 3;
+    const matched = words.filter((w) => haystack.includes(w)).length;
+    if (matched === words.length) return 2;
+    return matched; // 0..words.length-1
+  }
+
+  suggestions.sort((a, b) => {
+    const rDiff = relevance(b) - relevance(a);
+    if (rDiff !== 0) return rDiff;
+    // Same relevance tier → newest first, undated last
+    if (!a.postedAt && !b.postedAt) return 0;
+    if (!a.postedAt) return 1;
+    if (!b.postedAt) return -1;
+    return new Date(b.postedAt).getTime() - new Date(a.postedAt).getTime();
+  });
+
+  return suggestions.slice(0, 90);
+}

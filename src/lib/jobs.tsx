@@ -18,6 +18,7 @@ export type Job = {
   salaryPeriod?: "year" | "month";
   salaryConfidence?: "low" | "medium" | "high";
   salarySource?: "jd" | "entgeltatlas" | "ai";
+  salaryFeedback?: "match" | "lower";
   interviewerName?: string;
   interviewerRole?: string;
   interviewerEmail?: string;
@@ -44,6 +45,7 @@ const FIELD_MAP: Record<string, string> = {
   salaryPeriod: "salary_period",
   salaryConfidence: "salary_confidence",
   salarySource: "salary_source",
+  salaryFeedback: "salary_feedback",
   interviewerName: "interviewer_name",
   interviewerRole: "interviewer_role",
   interviewerEmail: "interviewer_email",
@@ -84,6 +86,7 @@ function dbToJob(row: any): Job {
     salaryPeriod: row.salary_period ?? undefined,
     salaryConfidence: row.salary_confidence ?? undefined,
     salarySource: row.salary_source ?? undefined,
+    salaryFeedback: row.salary_feedback ?? undefined,
     interviewerName: row.interviewer_name ?? undefined,
     interviewerRole: row.interviewer_role ?? undefined,
     interviewerEmail: row.interviewer_email ?? undefined,

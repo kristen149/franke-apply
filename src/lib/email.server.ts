@@ -14,7 +14,7 @@ export async function sendEmail(options: EmailOptions): Promise<{ success: boole
 
   if (!apiKey) {
     console.warn("\n========================================================");
-    console.warn("⚠️  RESEND_API_KEY is not configured in environment variables.");
+    console.warn("  RESEND_API_KEY is not configured in environment variables.");
     console.warn(`Simulating email to: ${options.to}`);
     console.warn(`Subject: ${options.subject}`);
     console.warn("Email HTML Content preview:");
@@ -80,7 +80,10 @@ export function renderJobAlertsEmail(
   userName: string,
   alerts: Array<{ title: string; company: string | null; location: string | null; url: string; similarity: number }>
 ): string {
-  const jobsListHtml = alerts
+  const displayedAlerts = alerts.slice(0, 15);
+  const remainingCount = alerts.length - displayedAlerts.length;
+
+  let jobsListHtml = displayedAlerts
     .map(
       (job) => `
     <tr style="border-bottom: 1px solid #e5e7eb;">
@@ -101,7 +104,7 @@ export function renderJobAlertsEmail(
         </div>
       </td>
       <td style="padding: 18px 0; text-align: right; vertical-align: middle; width: 100px;">
-        <a href="${job.url}" target="_blank" style="display: inline-block; background-color: #0284c7; color: #ffffff; font-size: 13px; font-weight: 700; text-decoration: none; padding: 10px 18px; border-radius: 9999px; box-shadow: 0 2px 4px rgba(2, 132, 199, 0.2);">
+        <a href="${job.url}" target="_blank" style="display: inline-block; background-color: #ec792d; color: #ffffff; font-size: 13px; font-weight: 700; text-decoration: none; padding: 10px 18px; border-radius: 9999px; box-shadow: 0 2px 4px rgba(236, 121, 45, 0.25);">
           View Job
         </a>
       </td>
@@ -109,6 +112,23 @@ export function renderJobAlertsEmail(
   `
     )
     .join("");
+
+  if (remainingCount > 0) {
+    jobsListHtml += `
+      <tr>
+        <td colspan="3" style="padding: 24px 0; text-align: center;">
+          <div style="font-size: 15px; font-weight: 700; color: #475569; margin-bottom: 4px;">
+             and ${remainingCount} more job matches...
+          </div>
+          <div style="font-size: 13px; font-weight: 500; color: #ec792d;">
+            <a href="https://frankeapply.com/alerts" target="_blank" style="color: #ec792d; text-decoration: underline;">
+              Go to job alert dashboard to view them all
+            </a>
+          </div>
+        </td>
+      </tr>
+    `;
+  }
 
   return `
     <!DOCTYPE html>
@@ -124,15 +144,13 @@ export function renderJobAlertsEmail(
           <td style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); padding: 40px 20px; text-align: center;">
             <table align="center" border="0" cellpadding="0" cellspacing="0" style="margin: 0 auto;">
               <tr>
-                <td style="vertical-align: middle; padding-right: 12px;">
-                  <img src="https://frankeapply.com/__l5e/assets-v1/c016dbde-8324-4a21-8751-0369c08b6119/frankeApply.svg" alt="frankeApply Logo" width="36" height="36" style="display: block; width: 36px; height: 36px; border: none; outline: none;" />
-                </td>
                 <td style="vertical-align: middle;">
-                  <span style="color: #ffffff; font-size: 26px; font-weight: 900; letter-spacing: -0.03em; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">frankeApply</span>
+                  <img src="https://ik.imagekit.io/syrtdt6p5/frankeApplyWhite.png" alt="frankeApply Logo" width="200" height="32" style="display: block; width: 200px; height: 32px; border: none; outline: none;" />
                 </td>
+
               </tr>
             </table>
-            <p style="color: #94a3b8; margin: 8px 0 0 0; font-size: 14px; font-weight: 500;">Your Automated Dream Job Finder</p>
+            <p style="color: #94a3b8; margin: 8px 0 0 0; font-size: 14px; font-weight: 500;">Land your next job in Germany</p>
           </td>
         </tr>
         <!-- Body -->
@@ -140,7 +158,7 @@ export function renderJobAlertsEmail(
           <td style="padding: 40px;">
             <h2 style="font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 16px 0; letter-spacing: -0.02em;">Hello ${userName},</h2>
             <p style="font-size: 15px; line-height: 24px; color: #475569; margin: 0 0 28px 0;">
-              We have found <strong>${alerts.length} new job matches</strong> that align with your active alerts preference. Take a look at your customized recommendations:
+              We have found <strong>${alerts.length} new job matches</strong> that align with your active alerts preference. Take a look at the matches below:
             </p>
             
             <table width="100%" cellpadding="0" cellspacing="0" style="border-collapse: collapse;">
@@ -148,8 +166,8 @@ export function renderJobAlertsEmail(
             </table>
 
             <div style="margin-top: 40px; text-align: center;">
-              <a href="https://frankeapply.com/alerts" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%); color: #ffffff; font-size: 15px; font-weight: 800; text-decoration: none; padding: 14px 32px; border-radius: 9999px; box-shadow: 0 4px 10px rgba(14, 165, 233, 0.35);">
-                Go to Alerts Dashboard
+              <a href="https://frankeapply.com/alerts" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #f09252 0%, #d95f14 100%); color: #ffffff; font-size: 15px; font-weight: 800; text-decoration: none; padding: 14px 32px; border-radius: 9999px; box-shadow: 0 4px 10px rgba(236, 121, 45, 0.35);">
+                View All Alerts
               </a>
             </div>
           </td>

@@ -440,8 +440,129 @@ export const dismissAlert = createServerFn({ method: "POST" })
     return { success: true };
   });
 
-
 // ── Crawler + Matcher (admin-only) ──────────────────────────────────────────
+
+export async function crawlAndMatchJobsInternal(
+  admin: any,
+  role: string,
+  location: string = "",
+  sources: ("ba" | "arbeitnow" | "company")[] = ["ba", "arbeitnow", "company"]
+): Promise<{ jobsFetched: number; jobsInserted: number; alertsCreated: number }> {
+  // Use the internal searchJobs function to fetch jobs directly
+  const { searchJobsInternal } = await import("@/lib/jobSearch.functions");
+  const jobs = await searchJobsInternal({
+    role,
+    location,
+    sources,
+  });
+  let inserted = 0;
+  let matched = 0;
+  const newJobIds: string[] = [];
+
+  for (const job of jobs) {
+    // Build external_id from source + URL hash
+    const externalId = job.baRefnr || job.url;
+
+    // Check if already crawled
+    const { data: existing } = await admin
+      .from("crawled_jobs")
+      .select("id")
+      .eq("source", job.source)
+      .eq("external_id", externalId)
+      .maybeSingle();
+
+    if (existing) continue;
+
+    // Geocode job location
+    let locationLat: number | null = null;
+    let locationLng: number | null = null;
+    if (job.location) {
+      const geo = await geocodeCity(job.location);
+      if (geo) {
+        locationLat = geo.lat;
+        locationLng = geo.lng;
+      }
+    }
+
+    const { data: insertedJob, error: insertErr } = await admin
+      .from("crawled_jobs")
+      .insert({
+        source: job.source,
+        external_id: externalId,
+        title: job.title,
+        company: job.company || null,
+        description: job.description || null,
+        url: job.url,
+        location: job.location || null,
+        location_lat: locationLat,
+        location_lng: locationLng,
+        is_remote: isRemoteLocation(job.location),
+        posted_at: job.postedAt || null,
+        embedding: null,
+      })
+      .select("id")
+      .single();
+
+    if (insertErr) {
+      console.error(`Failed to insert crawled job "${job.title}":`, insertErr.message);
+      continue;
+    }
+
+    inserted++;
+    if (insertedJob?.id) newJobIds.push(insertedJob.id);
+  }
+
+  // Run matching for new jobs
+  for (const jobId of newJobIds) {
+    const { data: matches, error: matchErr } = await admin.rpc("match_new_job", {
+      p_crawled_job_id: jobId,
+      p_similarity_threshold: 0.30,
+      p_limit: 200,
+    });
+
+    if (matchErr) {
+      console.error(`Match error for job ${jobId}:`, matchErr.message);
+      continue;
+    }
+
+    if (matches && Array.isArray(matches)) {
+      for (const m of matches) {
+        const { error: alertErr } = await admin.from("job_alerts").upsert(
+          {
+            user_id: m.user_id,
+            preference_id: m.preference_id,
+            crawled_job_id: jobId,
+            similarity: m.similarity,
+            distance_km: m.distance_km,
+          },
+          { onConflict: "user_id,crawled_job_id" },
+        );
+
+        if (!alertErr) matched++;
+      }
+    }
+  }
+
+  // Execute data retention cleanup (delete jobs older than 2 months)
+  try {
+    await admin.rpc("cleanup_old_data");
+  } catch (cleanupErr: any) {
+    console.error("[Data Retention Cleanup Error]:", cleanupErr?.message || cleanupErr);
+  }
+
+  // Run 48h check to compile and send email notifications
+  try {
+    await checkAndSendJobAlertsInternal(admin);
+  } catch (notificationErr: any) {
+    console.error("[Notification Trigger Error]:", notificationErr?.message || notificationErr);
+  }
+
+  return {
+    jobsFetched: jobs.length,
+    jobsInserted: inserted,
+    alertsCreated: matched,
+  };
+}
 
 export const crawlAndMatchJobs = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -467,123 +588,11 @@ export const crawlAndMatchJobs = createServerFn({ method: "POST" })
       throw new Error("Admin access required.");
     }
 
-
-
-    // Use the existing searchJobs function to fetch jobs
-    const { searchJobs } = await import("@/lib/jobSearch.functions");
-    const result = await searchJobs({
-      data: { role: data.role, location: data.location, sources: data.sources as ("ba" | "arbeitnow" | "company")[] },
-    });
-
-    const jobs = result.suggestions;
-    let inserted = 0;
-    let matched = 0;
-    const newJobIds: string[] = [];
-
-    for (const job of jobs) {
-      // Build external_id from source + URL hash
-      const externalId = job.baRefnr || job.url;
-
-      // Check if already crawled
-      const { data: existing } = await admin
-        .from("crawled_jobs")
-        .select("id")
-        .eq("source", job.source)
-        .eq("external_id", externalId)
-        .maybeSingle();
-
-      if (existing) continue;
-
-      // Geocode job location
-      let locationLat: number | null = null;
-      let locationLng: number | null = null;
-      if (job.location) {
-        const geo = await geocodeCity(job.location);
-        if (geo) {
-          locationLat = geo.lat;
-          locationLng = geo.lng;
-        }
-      }
-
-      const { data: insertedJob, error: insertErr } = await admin
-        .from("crawled_jobs")
-        .insert({
-          source: job.source,
-          external_id: externalId,
-          title: job.title,
-          company: job.company || null,
-          description: job.description || null,
-          url: job.url,
-          location: job.location || null,
-          location_lat: locationLat,
-          location_lng: locationLng,
-          is_remote: isRemoteLocation(job.location),
-          posted_at: job.postedAt || null,
-          embedding: null,
-        })
-        .select("id")
-        .single();
-
-      if (insertErr) {
-        console.error(`Failed to insert crawled job "${job.title}":`, insertErr.message);
-        continue;
-      }
-
-      inserted++;
-      if (insertedJob?.id) newJobIds.push(insertedJob.id);
-    }
-
-    // Run matching for new jobs
-    for (const jobId of newJobIds) {
-      const { data: matches, error: matchErr } = await admin.rpc("match_new_job", {
-        p_crawled_job_id: jobId,
-        p_similarity_threshold: 0.30,
-        p_limit: 200,
-      });
-
-      if (matchErr) {
-        console.error(`Match error for job ${jobId}:`, matchErr.message);
-        continue;
-      }
-
-      if (matches && Array.isArray(matches)) {
-        for (const m of matches) {
-          const { error: alertErr } = await admin.from("job_alerts").upsert(
-            {
-              user_id: m.user_id,
-              preference_id: m.preference_id,
-              crawled_job_id: jobId,
-              similarity: m.similarity,
-              distance_km: m.distance_km,
-            },
-            { onConflict: "user_id,crawled_job_id" },
-          );
-
-          if (!alertErr) matched++;
-        }
-      }
-    }
-
-    // Execute data retention cleanup (delete jobs older than 2 months)
-    try {
-      await admin.rpc("cleanup_old_data");
-    } catch (cleanupErr: any) {
-      console.error("[Data Retention Cleanup Error]:", cleanupErr?.message || cleanupErr);
-    }
-
-    // Run 48h check to compile and send email notifications
-    try {
-      await checkAndSendJobAlerts();
-    } catch (notificationErr: any) {
-      console.error("[Notification Trigger Error]:", notificationErr?.message || notificationErr);
-    }
-
-    return {
-      jobsFetched: jobs.length,
-      jobsInserted: inserted,
-      alertsCreated: matched,
-    };
+    return crawlAndMatchJobsInternal(admin, data.role, data.location, data.sources as ("ba" | "arbeitnow" | "company")[]);
   });
+
+
+
 
 /**
  * Internal logic for checking unnotified alerts and sending emails to users.
@@ -700,7 +709,7 @@ export async function checkAndSendJobAlertsInternal(admin: any): Promise<{ runsE
     const emailHtml = renderJobAlertsEmail(userName, mappedAlerts);
     const sendResult = await sendEmail({
       to: email,
-      subject: `New Job Alerts — ${userAlerts.length} Matches Found!`,
+      subject: `New Job Alerts, ${userAlerts.length} Matches Found!`,
       html: emailHtml,
     });
 

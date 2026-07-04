@@ -81,7 +81,7 @@ import audiLogo from "@/assets/logo/Audi.svg";
 import netzschLogo from "@/assets/logo/Netzsch.png";
 
 const dashboardSearchSchema = z.object({
-  tab: z.enum(["tracker", "alerts"]).catch("tracker"),
+  tab: z.enum(["tracker", "alerts"]).optional(),
 });
 
 export const Route = createFileRoute("/")({
@@ -93,6 +93,13 @@ export const Route = createFileRoute("/")({
 function IndexRoute() {
   const { user, ready } = useAuth();
   const { tab } = Route.useSearch();
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (ready && user && !tab) {
+      navigate({ to: "/", search: { tab: "tracker" }, replace: true });
+    }
+  }, [ready, user, tab, navigate]);
 
   if (!ready) {
     return (
@@ -105,7 +112,7 @@ function IndexRoute() {
   // If authenticated, render internal workstation dashboard; otherwise show marketing landing page
   if (!user) return <PublicLandingPage />;
 
-  return <DashboardPage defaultTab={tab} />;
+  return <DashboardPage defaultTab={tab || "tracker"} />;
 }
 
 /* -------------------------------------------------------------------------- */

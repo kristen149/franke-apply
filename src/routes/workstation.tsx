@@ -32,6 +32,8 @@ import {
   TrendingUp,
   Bug,
   Code,
+  ThumbsUp,
+  ThumbsDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -255,6 +257,7 @@ function WorkstationPage() {
   const [loadingCourses, setLoadingCourses] = useState(false);
   const [salary, setSalary] = useState<SalaryResult | null>(null);
   const [estimatingSalary, setEstimatingSalary] = useState(false);
+  const [salaryFeedback, setSalaryFeedback] = useState<"match" | "lower" | null>(null);
   const [activeTab, setActiveTab] = useState<"coverletter" | "translator">("coverletter");
   const [editingContact, setEditingContact] = useState(false);
   const [contactDraft, setContactDraft] = useState({ name: "", email: "", phone: "" });
@@ -312,6 +315,7 @@ function WorkstationPage() {
     setJd(job?.description ?? "");
     setLetter("");
     setEditingContact(false);
+    setSalaryFeedback(job?.salaryFeedback ?? null);
 
     if (job?.id) {
       // 1. Restore ATS result and courses for this job if previously cached
@@ -1088,6 +1092,50 @@ function WorkstationPage() {
                               ? t("ws.salary.confidenceMedium")
                               : t("ws.salary.confidenceLow")}
                         </span>
+                      </div>
+
+                      {/* Salary Feedback Survey */}
+                      <div className="mt-5 border-t border-border/50 pt-5">
+                        {!salaryFeedback ? (
+                          <div className="space-y-3">
+                            <p className="text-xs text-center text-muted-foreground">
+                              Does this estimate match your expectations?
+                            </p>
+                            <div className="flex items-center justify-center gap-3">
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  setSalaryFeedback("match");
+                                  if (job) updateJob(job.id, { salaryFeedback: "match" });
+                                  toast.success("Thank you for your feedback!");
+                                }}
+                                className="h-8 px-3.5 text-xs text-foreground/80 hover:text-foreground gap-1.5 shadow-xs"
+                              >
+                                <ThumbsUp className="h-3.5 w-3.5" />
+                                Match or Higher
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                onClick={() => {
+                                  setSalaryFeedback("lower");
+                                  if (job) updateJob(job.id, { salaryFeedback: "lower" });
+                                  toast.success("Thank you for your feedback!");
+                                }}
+                                className="h-8 px-3.5 text-xs text-foreground/80 hover:text-foreground gap-1.5 shadow-xs"
+                              >
+                                <ThumbsDown className="h-3.5 w-3.5" />
+                                Lower
+                              </Button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground p-3 rounded-lg bg-surface border border-border/50 shadow-xs">
+                            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                            Thank you for your feedback!
+                          </div>
+                        )}
                       </div>
                     </>
                   ) : null}
