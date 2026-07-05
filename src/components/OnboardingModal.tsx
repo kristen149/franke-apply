@@ -42,7 +42,7 @@ const STEPS: StepDef[] = [
     accentLight: "#EFF6FF",
     title: "Your Application Board",
     description:
-      "Every job you're pursuing lives on a Kanban board. Move cards between columns as your application progresses.",
+      "Every job you're pursuing lives on a Kanban board, accessible from the navigation bar. Move cards between columns as your application progresses.",
     points: [
       "5 columns: Wishlist · Applied · Interviewing · Offers · Rejected",
       "Click any card to view its full details, links, and notes",
@@ -135,110 +135,112 @@ export function OnboardingModal({ onDone }: { onDone: () => void }) {
   const Icon = current.icon;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Backdrop */}
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onDone} />
-
-      {/* Card */}
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/50 backdrop-blur-sm">
       <div
-        className="relative flex w-full max-w-xl flex-col gap-6 rounded-2xl bg-white p-10 shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-        style={{ borderTop: `3px solid ${current.accent}` }}
+        className="flex min-h-full items-center justify-center p-3 sm:p-4"
+        onClick={onDone}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <span
-            className="text-[11px] font-semibold uppercase tracking-widest"
-            style={{ color: current.accent }}
-          >
-            Step {step + 1} of {STEPS.length}
-          </span>
-          <button
-            onClick={onDone}
-            className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
-            aria-label="Close onboarding"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        {/* Content fades between steps */}
+        {/* Card */}
         <div
-          className="flex flex-col gap-5"
-          style={{
-            opacity: fading ? 0 : 1,
-            transform: fading ? "translateY(6px)" : "translateY(0)",
-            transition: "opacity 0.16s ease, transform 0.16s ease",
-          }}
+          className="relative my-auto flex w-full max-w-md md:max-w-lg flex-col gap-4 sm:gap-6 rounded-2xl bg-white p-5 sm:p-8 md:p-10 shadow-2xl"
+          onClick={(e) => e.stopPropagation()}
+          style={{ borderTop: `3px solid ${current.accent}` }}
         >
-          {/* Icon badge */}
-          <div
-            className="flex h-16 w-16 items-center justify-center rounded-2xl"
-            style={{ background: current.accentLight }}
-          >
-            <Icon className="h-8 w-8" style={{ color: current.accent }} />
-          </div>
-
-          {/* Title + description */}
-          <div className="flex flex-col gap-2">
-            <h2 className="text-xl font-semibold leading-snug text-gray-900">{current.title}</h2>
-            <p className="text-sm leading-relaxed text-gray-500">{current.description}</p>
-          </div>
-
-          {/* Bullet points */}
-          <ul className="flex flex-col gap-2.5">
-            {current.points.map((point, i) => (
-              <li key={i} className="flex items-start gap-3">
-                <span
-                  className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full"
-                  style={{ background: current.accent }}
-                />
-                <span className="text-sm leading-snug text-gray-600">{point}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        {/* Footer */}
-        <div className="flex items-center justify-between pt-1">
-          {/* Pill progress indicators */}
-          <div className="flex items-center gap-1.5">
-            {STEPS.map((_, i) => (
-              <button
-                key={i}
-                onClick={() => go(i)}
-                aria-label={`Go to step ${i + 1}`}
-                className="h-1.5 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1"
-                style={{
-                  width: i === step ? "20px" : "6px",
-                  background: i <= step ? current.accent : "#E5E7EB",
-                }}
-              />
-            ))}
-          </div>
-
-          {/* Nav buttons */}
-          <div className="flex items-center gap-2">
-            {step > 0 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 w-8 rounded-lg p-0 text-gray-500"
-                onClick={() => go(step - 1)}
-                aria-label="Previous step"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </Button>
-            )}
-            <Button
-              size="sm"
-              className="gap-1 rounded-lg px-4 text-white hover:opacity-90 transition-opacity"
-              style={{ background: current.accent }}
-              onClick={() => (isLast ? onDone() : go(step + 1))}
+          {/* Header */}
+          <div className="flex items-center justify-between">
+            <span
+              className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-widest"
+              style={{ color: current.accent }}
             >
-              {isLast ? "Get started" : "Next"}
-              {!isLast && <ChevronRight className="h-4 w-4" />}
-            </Button>
+              Step {step + 1} of {STEPS.length}
+            </span>
+            <button
+              onClick={onDone}
+              className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600"
+              aria-label="Close onboarding"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Content fades between steps */}
+          <div
+            className="flex flex-col gap-4 sm:gap-5"
+            style={{
+              opacity: fading ? 0 : 1,
+              transform: fading ? "translateY(6px)" : "translateY(0)",
+              transition: "opacity 0.16s ease, transform 0.16s ease",
+            }}
+          >
+            {/* Icon badge */}
+            <div
+              className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl"
+              style={{ background: current.accentLight }}
+            >
+              <Icon className="h-7 w-7 sm:h-8 sm:w-8" style={{ color: current.accent }} />
+            </div>
+
+            {/* Title + description */}
+            <div className="flex flex-col gap-1.5 sm:gap-2">
+              <h2 className="text-lg sm:text-xl font-semibold leading-snug text-gray-900">{current.title}</h2>
+              <p className="text-xs sm:text-sm leading-relaxed text-gray-500">{current.description}</p>
+            </div>
+
+            {/* Bullet points */}
+            <ul className="flex flex-col gap-2 sm:gap-2.5">
+              {current.points.map((point, i) => (
+                <li key={i} className="flex items-start gap-2.5 sm:gap-3">
+                  <span
+                    className="mt-[4px] sm:mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full"
+                    style={{ background: current.accent }}
+                  />
+                  <span className="text-xs sm:text-sm leading-snug text-gray-600">{point}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Footer */}
+          <div className="flex items-center justify-between pt-1 sm:pt-2">
+            {/* Pill progress indicators */}
+            <div className="flex items-center gap-1 sm:gap-1.5">
+              {STEPS.map((_, i) => (
+                <button
+                  key={i}
+                  onClick={() => go(i)}
+                  aria-label={`Go to step ${i + 1}`}
+                  className="h-1 sm:h-1.5 rounded-full transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1"
+                  style={{
+                    width: i === step ? "16px" : "5px",
+                    background: i <= step ? current.accent : "#E5E7EB",
+                  }}
+                />
+              ))}
+            </div>
+
+            {/* Nav buttons */}
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              {step > 0 && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg p-0 text-gray-500"
+                  onClick={() => go(step - 1)}
+                  aria-label="Previous step"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+              )}
+              <Button
+                size="sm"
+                className="gap-1 rounded-lg px-3 sm:px-4 h-8 sm:h-9 text-xs sm:text-sm text-white hover:opacity-90 transition-opacity"
+                style={{ background: current.accent }}
+                onClick={() => (isLast ? onDone() : go(step + 1))}
+              >
+                {isLast ? "Get started" : "Next"}
+                {!isLast && <ChevronRight className="h-4 w-4" />}
+              </Button>
+            </div>
           </div>
         </div>
       </div>

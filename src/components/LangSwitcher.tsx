@@ -13,9 +13,10 @@ export function LangSwitcher() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-2 rounded-full">
-          <Globe className="h-4 w-4" />
-          {lang === "EN" ? "English" : "Deutsch"}
+        <Button variant="outline" size="sm" className="gap-1 rounded-full px-2 sm:px-3">
+          <Globe className="h-3.5 w-3.5 shrink-0" />
+          <span className="hidden sm:inline">{lang === "EN" ? "English" : "Deutsch"}</span>
+          <span className="sm:hidden">{lang}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

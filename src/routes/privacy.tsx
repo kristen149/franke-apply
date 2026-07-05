@@ -61,17 +61,22 @@ function PrivacyPage() {
 
           <section>
             <h2 className="text-lg font-semibold text-foreground">2. What data we collect</h2>
-            <ul className="list-disc space-y-1 pl-6">
+            <p className="mb-3">
+              We process personal data in accordance with the principle of data minimization. You have the right to choose whether or not to upload your CV/résumé to the system. Uploading or inputting your CV is entirely optional.
+            </p>
+            <ul className="list-disc space-y-2 pl-6">
               <li>
                 <strong>Account data</strong>: email address, full name.
               </li>
               <li>
                 <strong>Profile data</strong>: phone number, postal address (used solely to generate
-                your applications).
+                your applications if you choose to input them).
               </li>
               <li>
-                <strong>Application data</strong>: jobs you add, uploaded résumés and cover letters,
-                ATS scores.
+                <strong>Application data</strong>: jobs you add, ATS scores. Uploaded résumés and cover letters are only saved if you explicitly choose to save them in your profile (e.g. for CV translation or auto-fill).
+              </li>
+              <li>
+                <strong>ATS Checking Data (Ephemeral)</strong>: For ATS score checking, the system does <strong>not</strong> save or store your uploaded résumé or cover letter. This data is held temporarily in memory for the duration of the analysis. When you navigate away from the page, switch to another tab, or close the browser tab, the résumé and cover letter will immediately disappear and are not retained on our servers.
               </li>
               <li>
                 <strong>Technical data</strong>: minimal session storage required to keep you signed
@@ -103,10 +108,13 @@ function PrivacyPage() {
             <h2 className="text-lg font-semibold text-foreground">
               4. Data isolation &amp; security
             </h2>
-            <ul className="list-disc space-y-1 pl-6">
+            <ul className="list-disc space-y-2 pl-6">
               <li>
-                Your résumés, cover letters and contact details are stored in a private bucket and
-                protected by row-level security, only you can access them.
+                Your saved résumés, cover letters and contact details are stored in a private database / bucket
+                protected by row-level security, meaning only you can access them.
+              </li>
+              <li>
+                Documents uploaded specifically for ATS score analysis are processed ephemerally in memory and are never saved or stored in any database or file bucket. They disappear completely when you navigate away, switch tabs, or close the page.
               </li>
               <li>We do not aggregate user-uploaded documents into any shared dataset.</li>
               <li>Communication with our servers is encrypted in transit (TLS).</li>
@@ -184,8 +192,7 @@ function PrivacyPage() {
                 <strong>Hosting &amp; database</strong> infrastructure providers (EU region).
               </li>
               <li>
-                <strong>AI inference</strong> providers used to generate cover letters and ATS
-                analyses.
+                <strong>AI inference</strong>: We utilize Google Gemini and open-source models from Mistral AI for AI-generated features, such as cover letter generation/optimization, CV translation, and ATS score checking. <strong>These AI features are completely optional</strong> and are only used if you explicitly agree to use them by initiating an AI action (e.g., clicking "Generate Cover Letter", "Translate CV", or "Analyze Your CV"). Your uploaded documents are only processed by these models for the duration of the request and are not used to train the AI models.
               </li>
               <li>
                 <strong>Authorities</strong> where required by law.

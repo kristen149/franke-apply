@@ -112,8 +112,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           </Link>
         </div>
 
-        <div className="flex-1 overflow-y-auto flex flex-col overflow-x-hidden">
-          <nav className="space-y-1 px-3 py-2">
+        <div className="flex-1 min-h-0 overflow-y-auto flex flex-col overflow-x-hidden">
+          <nav className={`px-3 ${isMobile ? "space-y-0.5 py-1.5" : "space-y-1 py-2"}`}>
             {nav.map(({ to, icon: Icon, label }) => {
               const active = pathname === to || (to !== "/" && pathname.startsWith(to));
               const tourAttr = to === "/community" ? { "data-tour": "community-nav" } : {};
@@ -123,7 +123,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   to={to}
                   onClick={onNavigate}
                   {...tourAttr}
-                  className={`flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors ${isMobile ? "px-3 gap-3" : "px-0 justify-center group-hover:justify-start group-hover:px-3 gap-0 group-hover:gap-3"} ${
+                  className={`flex items-center rounded-lg text-sm font-medium transition-colors ${isMobile ? "py-2 px-3 gap-2.5" : "py-2.5 px-0 justify-center group-hover:justify-start group-hover:px-3 gap-0 group-hover:gap-3"} ${
                     active
                       ? "bg-primary-soft text-primary"
                       : "text-foreground/70 hover:bg-secondary hover:text-foreground"
@@ -138,7 +138,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           {isFree && (
             <div
-              className={`mt-auto rounded-xl shrink-0 transition-all duration-300 ${isMobile ? "mx-3 mb-3 p-3 border border-border bg-primary-soft/50" : "mx-0 mb-4 p-0 group-hover:p-3 group-hover:mx-3 group-hover:mb-3 border border-transparent group-hover:border-border bg-transparent group-hover:bg-primary-soft/50"}`}
+              className={`mt-auto rounded-xl shrink-0 transition-all duration-300 ${isMobile ? "mx-3 mb-2 p-2.5 border border-border bg-primary-soft/50" : "mx-0 mb-4 p-0 group-hover:p-3 group-hover:mx-3 group-hover:mb-3 border border-transparent group-hover:border-border bg-transparent group-hover:bg-primary-soft/50"}`}
             >
               <div
                 className={`flex items-center text-xs font-medium text-foreground/80 ${isMobile ? "mb-1 gap-1.5" : "justify-center group-hover:justify-start group-hover:mb-1 group-hover:gap-1.5"}`}
@@ -174,7 +174,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
 
         <div
-          className={`shrink-0 border-t overflow-hidden transition-all duration-300 ${isMobile ? "p-3" : "p-0 py-2 group-hover:p-3"}`}
+          className={`shrink-0 border-t overflow-hidden transition-all duration-300 ${isMobile ? "p-2.5" : "p-0 py-2 group-hover:p-3"}`}
         >
           <div
             className={`flex items-center rounded-lg ${isMobile ? "gap-3 p-2" : "justify-center group-hover:justify-start gap-0 group-hover:gap-3 px-0 group-hover:px-2 py-2 group-hover:py-2"}`}
@@ -220,16 +220,16 @@ export function AppShell({ children }: { children: ReactNode }) {
         </aside>
 
         <div data-tour="scroll-container" className="flex min-w-0 flex-1 flex-col overflow-y-auto">
-          <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-4 md:px-6">
-            <div className="flex items-center gap-2 md:hidden">
+          <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between gap-1.5 border-b border-border bg-card px-2.5 sm:px-4 md:px-6">
+            <div className="flex items-center gap-1.5 md:hidden">
               <MobileMenu>
                 <SidebarContent isMobile={true} />
               </MobileMenu>
               <Link to="/" aria-label="Dashboard">
-                <Logo className="h-6 w-auto" />
+                <Logo className="h-5 sm:h-6 w-auto" />
               </Link>
             </div>
-            <div className="ml-auto flex items-center gap-3">
+            <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
               <Popover
                 onOpenChange={(open) => {
                   if (open) markNotificationsRead();
@@ -288,7 +288,7 @@ function MobileMenu({ children }: { children: ReactNode }) {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Open menu">
+        <Button data-tour="sidebar-trigger" variant="ghost" size="icon" aria-label="Open menu">
           <Menu className="h-5 w-5" />
         </Button>
       </SheetTrigger>

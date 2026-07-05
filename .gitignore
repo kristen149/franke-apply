@@ -21,7 +21,9 @@ dist-ssr
 .dev.vars
 
 # Environment variables
-
+*.env
+*.env.development
+*.env.production
 
 # Editor directories and files
 .vscode/*

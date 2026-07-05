@@ -58,12 +58,20 @@ function TermsPage() {
           </section>
 
           <section>
-            <h2 className="text-lg font-semibold text-foreground">2. The service</h2>
+            <h2 className="text-lg font-semibold text-foreground">2. The service &amp; AI features</h2>
             <p>
-              frankeApply provides tools to track job applications and generate cover letters with
-              AI assistance. We do not guarantee uninterrupted or error-free operation and we do not
-              guarantee any employment outcome. Outputs from AI features may be inaccurate; you are
-              responsible for reviewing them before use.
+              frankeApply provides tools to track job applications, translate/optimize résumés, and generate cover letters. 
+              We use advanced artificial intelligence, including Google Gemini and open-source models from Mistral AI, to power our AI-assisted features. 
+              <strong>Use of these AI features is completely voluntary</strong>; they will only process your documents and descriptions if you explicitly agree to use them by invoking the feature (such as clicking "Generate Cover Letter", "Translate CV", or "Analyze Your CV").
+            </p>
+            <p className="mt-2">
+              Uploading or inputting a CV/résumé is entirely optional, and you have the sole right to decide whether to save your CV on the platform.
+            </p>
+            <p className="mt-2">
+              For ATS score checking features, frankeApply does <strong>not</strong> save or store your uploaded résumé or cover letter on the system database or server files. The content is processed ephemerally in memory to calculate your score. Once you navigate away from the page, switch tabs, or close the session, the uploaded files will automatically disappear from memory and cannot be recovered.
+            </p>
+            <p className="mt-2">
+              We do not guarantee uninterrupted or error-free operation, nor do we guarantee any employment outcome. Outputs from AI features may contain inaccuracies; you are solely responsible for reviewing and verifying them before use.
             </p>
           </section>
 

@@ -324,56 +324,60 @@ export function JobSearchDialog({
   return (
     <Dialog open={open} onOpenChange={close}>
       <DialogContent className="flex max-h-[92vh] w-[768px] max-w-[92vw] flex-col gap-0 overflow-hidden p-0">
-        <DialogHeader className="shrink-0 border-b border-border px-6 py-5">
-          <DialogTitle className="flex items-center gap-2 text-xl">
+        <DialogHeader className="shrink-0 border-b border-border px-4 py-4 sm:px-6 sm:py-5">
+          <DialogTitle className="flex items-center gap-2 text-lg sm:text-xl">
             <Globe className="h-5 w-5 text-primary" />
             {t("search.title")}
           </DialogTitle>
-          <DialogDescription>{t("search.desc")}</DialogDescription>
+          <DialogDescription className="text-xs sm:text-sm">{t("search.desc")}</DialogDescription>
         </DialogHeader>
 
-        <div className="shrink-0 space-y-4 px-6 py-5">
-          <div className="grid gap-4 md:grid-cols-[1fr_220px]">
+        <div className="shrink-0 space-y-4 px-4 py-4 sm:px-6 sm:py-5">
+          <div className="grid gap-3 sm:gap-4 md:grid-cols-[1fr_220px]">
             <div className="space-y-1.5">
-              <Label htmlFor="js-role">{t("search.roleLabel")}</Label>
+              <Label htmlFor="js-role" className="text-xs sm:text-sm">{t("search.roleLabel")}</Label>
               <Input
                 id="js-role"
                 placeholder={t("search.rolePlaceholder")}
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                className="h-9 text-xs sm:text-sm"
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="js-loc">{t("search.locationLabel")}</Label>
+              <Label htmlFor="js-loc" className="text-xs sm:text-sm">{t("search.locationLabel")}</Label>
               <Input
                 id="js-loc"
                 placeholder={t("search.locationPlaceholder")}
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+                className="h-9 text-xs sm:text-sm"
               />
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4">
-            <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              {t("search.sources")}
-            </span>
-            {(Object.keys(SOURCE_META) as SourceKey[]).map((key) => {
-              const { Icon } = SOURCE_META[key];
-              return (
-                <label key={key} className="flex cursor-pointer items-center gap-2 text-sm">
-                  <Checkbox
-                    checked={sources[key]}
-                    onCheckedChange={(v) => setSources((s) => ({ ...s, [key]: !!v }))}
-                  />
-                  <Icon className="h-3.5 w-3.5 text-muted-foreground" />
-                  {getSourceLabel(key)}
-                </label>
-              );
-            })}
-            <Button onClick={handleSearch} disabled={loading} className="ml-auto gap-1.5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <span className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                {t("search.sources")}
+              </span>
+              {(Object.keys(SOURCE_META) as SourceKey[]).map((key) => {
+                const { Icon } = SOURCE_META[key];
+                return (
+                  <label key={key} className="flex cursor-pointer items-center gap-2 text-xs sm:text-sm">
+                    <Checkbox
+                      checked={sources[key]}
+                      onCheckedChange={(v) => setSources((s) => ({ ...s, [key]: !!v }))}
+                    />
+                    <Icon className="h-3.5 w-3.5 text-muted-foreground" />
+                    {getSourceLabel(key)}
+                  </label>
+                );
+              })}
+            </div>
+            <Button onClick={handleSearch} disabled={loading} className="w-full sm:w-auto ml-auto sm:ml-0 gap-1.5 justify-center h-9 text-xs sm:text-sm">
               {loading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
@@ -385,16 +389,16 @@ export function JobSearchDialog({
         </div>
 
         {results !== null && (
-          <div className="border-t border-border">
+          <div className="border-t border-border flex flex-col flex-1 min-h-[150px] overflow-hidden">
             {/* Results bar */}
-            <div className="flex items-center justify-between border-b border-border/50 bg-muted/20 px-6 py-2.5">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-medium text-foreground">
+            <div className="flex flex-col sm:flex-row gap-2 sm:items-center sm:justify-between border-b border-border/50 bg-muted/20 px-4 py-2.5 sm:px-6">
+              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-1.5 text-xs">
+                <span className="font-semibold text-foreground">
                   {visibleResults!.length}{" "}
                   {visibleResults!.length === 1 ? t("search.suggestion") : t("search.suggestions")}
                 </span>
                 {(accepted.size > 0 || dismissed.size > 0) && (
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-muted-foreground">
                     · {accepted.size} {t("search.added")}, {dismissed.size} {t("search.dismissed")}
                   </span>
                 )}
@@ -405,7 +409,7 @@ export function JobSearchDialog({
                   variant="outline"
                   size="sm"
                   onClick={handleAddAll}
-                  className="h-7 gap-1.5 text-xs"
+                  className="h-7 gap-1.5 text-xs w-full sm:w-auto justify-center"
                 >
                   <Plus className="h-3 w-3" />
                   {t("search.addAll")}
@@ -414,26 +418,25 @@ export function JobSearchDialog({
             </div>
 
             {/* Job cards */}
-            <ScrollArea className="h-[300px] w-full [&>[data-radix-scroll-area-viewport]>div]:!block">
-              <div className="space-y-2 p-4 pr-5 w-full">
+            <ScrollArea className="h-[280px] sm:h-[350px] max-h-[45vh] w-full [&>[data-radix-scroll-area-viewport]>div]:!block">
+              <div className="space-y-2.5 p-3 sm:p-4 pr-4 sm:pr-5 w-full">
                 {visibleResults!.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center py-16">
+                  <div className="flex flex-col items-center justify-center py-12">
                     <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-muted">
                       <Sparkles className="h-4 w-4 text-muted-foreground" />
                     </div>
-                    <p className="text-sm text-muted-foreground">{t("search.noResults")}</p>
+                    <p className="text-xs sm:text-sm text-muted-foreground">{t("search.noResults")}</p>
                   </div>
                 ) : (
                   visibleResults!.map((job) => {
                     const isAccepted = accepted.has(job.url);
                     const isDismissed = dismissed.has(job.url);
                     const SourceIcon = SOURCE_META[job.source].Icon;
-                    const initial = (job.company || "?").trim().charAt(0).toUpperCase();
                     return (
                       <div
                         key={job.url}
                         className={[
-                          "flex w-full gap-3 rounded-xl border p-3.5 transition-all duration-150 overflow-hidden",
+                          "flex flex-col sm:flex-row w-full gap-3 rounded-xl border p-3 sm:p-3.5 transition-all duration-150 overflow-hidden",
                           isDismissed ? "opacity-30" : "",
                           isAccepted
                             ? "border-primary/30 bg-primary/5"
@@ -442,34 +445,29 @@ export function JobSearchDialog({
                           .filter(Boolean)
                           .join(" ")}
                       >
-                        {/* Company avatar
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-sm font-bold text-muted-foreground">
-                        {initial}
-                      </div> */}
-
                         {/* Content */}
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-start gap-2 min-w-0">
-                            <div className="min-w-0 flex-1">
-                              <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-foreground">
-                                {job.title}
-                              </p>
-                              <p className="mt-0.5 text-xs text-muted-foreground line-clamp-2">
-                                {[job.company, job.location].filter(Boolean).join(" · ")}
-                                {job.postedAt && (
-                                  <span className="ml-1.5 text-[10px] text-muted-foreground/60">
-                                    · {relativeDate(job.postedAt)}
-                                  </span>
-                                )}
-                              </p>
-                            </div>
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
                             <Badge
                               variant="outline"
-                              className="shrink-0 gap-1 border-border/60 py-0 text-[10px] font-normal text-muted-foreground whitespace-nowrap mt-1"
+                              className="shrink-0 gap-1 border-border/60 py-0.5 text-[10px] font-normal text-muted-foreground whitespace-nowrap"
                             >
                               <SourceIcon className="h-2.5 w-2.5" />
                               {getSourceLabel(job.source)}
                             </Badge>
+                            {job.postedAt && (
+                              <span className="text-[10px] text-muted-foreground/60 font-medium">
+                                {relativeDate(job.postedAt)}
+                              </span>
+                            )}
+                          </div>
+                          <div>
+                            <p className="text-[13px] sm:text-sm font-semibold leading-snug text-foreground">
+                              {job.title}
+                            </p>
+                            <p className="mt-0.5 text-xs text-muted-foreground">
+                              {[job.company, job.location].filter(Boolean).join(" · ")}
+                            </p>
                           </div>
                           {job.description && (
                             <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
@@ -488,7 +486,7 @@ export function JobSearchDialog({
                         </div>
 
                         {/* Actions */}
-                        <div className="flex w-[100px] shrink-0 flex-col items-end justify-between gap-1.5">
+                        <div className="flex sm:w-[100px] sm:shrink-0 flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-1.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/40">
                           {isAccepted ? (
                             <span className="flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary whitespace-nowrap">
                               <Check className="h-3 w-3" />
@@ -500,7 +498,7 @@ export function JobSearchDialog({
                                 size="sm"
                                 onClick={() => handleAccept(job)}
                                 disabled={isDismissed || accepting.has(job.url)}
-                                className="h-7 gap-1 px-3 text-xs whitespace-nowrap"
+                                className="h-7 gap-1 px-3 text-xs whitespace-nowrap w-full sm:w-auto justify-center"
                               >
                                 {accepting.has(job.url) ? (
                                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -512,7 +510,7 @@ export function JobSearchDialog({
                               {!isDismissed && (
                                 <button
                                   onClick={() => handleDismiss(job)}
-                                  className="text-xs text-muted-foreground/70 hover:text-muted-foreground whitespace-nowrap"
+                                  className="text-xs text-muted-foreground/70 hover:text-muted-foreground whitespace-nowrap px-2"
                                 >
                                   {t("search.skipBtn")}
                                 </button>
@@ -529,7 +527,7 @@ export function JobSearchDialog({
           </div>
         )}
 
-        <DialogFooter className="shrink-0 border-t border-border px-6 py-3 ">
+        <DialogFooter className="shrink-0 border-t border-border px-4 py-3 sm:px-6">
           <Button variant="ghost" onClick={() => close(false)}>
             {t("search.done")}
           </Button>

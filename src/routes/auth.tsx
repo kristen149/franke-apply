@@ -237,18 +237,22 @@ function AuthPage() {
       {/* Right Form Container Panel */}
       <div className="flex flex-col justify-between lg:col-span-7 bg-card/40 h-full overflow-y-auto lg:overflow-hidden">
         {/* Top Header Navbar */}
-        <div className="flex items-center justify-between p-4 sm:p-5 border-b border-border/50 bg-card/80 backdrop-blur-md shrink-0">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between p-4 sm:p-5 border-b border-border/50 bg-card/80 backdrop-blur-md shrink-0 gap-4">
+          <div className="flex-1 lg:hidden">
             <Link
               to="/"
-              className="lg:hidden flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground mr-2"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-all hover:translate-x-[-2px]"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              {lang === "DE" ? "Startseite" : "Home"}
+              <ArrowLeft className="h-4 w-4" />
+              <span className="hidden sm:inline">{lang === "DE" ? "Startseite" : "Home"}</span>
             </Link>
-            <Logo className="h-8 w-auto" />
           </div>
-          <LangSwitcher />
+          <div className="flex-none lg:flex-1 flex justify-center lg:justify-start">
+            <Logo className="h-7 sm:h-8 w-auto" />
+          </div>
+          <div className="flex-1 flex justify-end">
+            <LangSwitcher />
+          </div>
         </div>
 
         {/* Form Main Area */}

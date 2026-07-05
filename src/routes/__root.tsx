@@ -17,6 +17,7 @@ import { ThreadsProvider } from "@/lib/threads";
 import { FeedbackProvider } from "@/lib/feedback";
 import { Toaster } from "@/components/ui/sonner";
 import { TourProvider } from "@/components/TourProvider";
+import { CookieConsentBanner } from "@/components/CookieConsentBanner";
 
 function NotFoundComponent() {
   return (
@@ -157,6 +158,7 @@ function RootComponent() {
                 <TourProvider>
                   <Outlet />
                   <Toaster />
+                  <CookieConsentBanner />
                 </TourProvider>
               </FeedbackProvider>
             </ThreadsProvider>

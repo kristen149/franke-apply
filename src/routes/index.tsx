@@ -206,9 +206,9 @@ function PublicLandingPage() {
     <div className="min-h-screen bg-background text-foreground selection:bg-primary/20">
       {/* Navigation Header */}
       <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 md:px-8">
-          <Link to="/" className="flex items-center gap-2">
-            <Logo className="h-7 w-auto" />
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-2.5 sm:px-4 md:px-8">
+          <Link to="/" className="flex items-center gap-1.5">
+            <Logo className="h-6 sm:h-7 w-auto" />
           </Link>
 
           <nav className="hidden items-center gap-8 text-sm font-medium md:flex">
@@ -261,12 +261,12 @@ function PublicLandingPage() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3">
             <LangSwitcher />
             <Link to="/auth">
               <Button
                 size="sm"
-                className="bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm"
+                className="bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm px-2.5 sm:px-3"
               >
                 {t("landing.nav.signin")}
               </Button>
@@ -282,11 +282,11 @@ function PublicLandingPage() {
         <div className="pointer-events-none absolute top-1/3 -right-20 h-80 w-80 rounded-full bg-amber-500/10 blur-[100px]" />
 
         <div className="mx-auto max-w-7xl px-4 text-center md:px-8">
-          <div className="mx-auto flex max-w-fit items-center gap-2 rounded-full border bg-card/60 px-4 py-1.5 text-xs font-medium backdrop-blur shadow-sm">
+          {/*<div className="mx-auto flex max-w-fit items-center gap-2 rounded-full border bg-card/60 px-4 py-1.5 text-xs font-medium backdrop-blur shadow-sm">
             <span className="flex h-2 w-2 rounded-full bg-primary animate-pulse" />
             <span className="text-muted-foreground">{t("landing.hero.badge")}</span>
             <span className="text-muted-foreground/40">•</span>
-          </div>
+          </div>*/}
 
           <h1 className="mx-auto mt-6 max-w-4xl text-4xl font-extrabold tracking-tight md:text-6xl lg:text-7xl">
             {t("landing.hero.title1")}
@@ -587,18 +587,20 @@ function PublicLandingPage() {
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-4 pt-1">
-                      <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                        Sources:
-                      </span>
-                      <label className="flex items-center gap-1.5 text-xs cursor-pointer">
-                        <Checkbox checked disabled />
-                        <Globe className="h-3.5 w-3.5 text-muted-foreground" />
-                        Company Portals
-                      </label>
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between pt-1">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                          Sources:
+                        </span>
+                        <label className="flex items-center gap-1.5 text-xs cursor-pointer">
+                          <Checkbox checked disabled />
+                          <Globe className="h-3.5 w-3.5 text-muted-foreground" />
+                          Company Portals
+                        </label>
+                      </div>
                       <Button
                         size="sm"
-                        className="ml-auto h-7 gap-1.5 text-xs bg-primary text-primary-foreground"
+                        className="w-full sm:w-auto h-7 gap-1.5 text-xs bg-primary text-primary-foreground justify-center"
                       >
                         <Sparkles className="h-3.5 w-3.5" />
                         Search Jobs
@@ -606,42 +608,43 @@ function PublicLandingPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between border-y border-border/60 bg-muted/20 px-3 py-2 text-xs rounded-lg">
-                    <div className="flex items-center gap-2">
+                  <div className="flex flex-col sm:flex-row gap-2.5 sm:items-center sm:justify-between border-y border-border/60 bg-muted/20 px-3 py-2 text-xs rounded-lg">
+                    <div className="flex items-center justify-center sm:justify-start gap-2">
                       <span className="font-semibold text-foreground">3 suggestions</span>
                       <span className="text-muted-foreground">· 1 added, 0 dismissed</span>
                     </div>
-                    <Button variant="outline" size="sm" className="h-6 gap-1 text-[11px]">
+                    <Button variant="outline" size="sm" className="h-6 gap-1 text-[11px] w-full sm:w-auto justify-center">
                       <Plus className="h-3 w-3" /> Add all to Kanban
                     </Button>
                   </div>
 
-                  <div className="space-y-2.5">
-                    <div className="flex w-full gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3.5 transition-all">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-foreground">
-                              Senior React & Frontend Engineer
-                            </p>
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                              Siemens Healthineers · Erlangen / München ·{" "}
-                              <span className="text-[10px] text-muted-foreground/60">2d ago</span>
-                            </p>
-                          </div>
+                  <div className="space-y-3">
+                    <div className="flex flex-col sm:flex-row w-full gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3.5 transition-all">
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <Badge
                             variant="outline"
-                            className="shrink-0 gap-1 border-border/60 py-0 text-[10px] font-normal text-muted-foreground whitespace-nowrap"
+                            className="gap-1 border-border/60 py-0.5 text-[10px] font-normal text-muted-foreground whitespace-nowrap"
                           >
                             <Landmark className="h-2.5 w-2.5" />
                             Bundesagentur für Arbeit
                           </Badge>
+                          <span className="text-[10px] text-muted-foreground/60 font-medium">2d ago</span>
+                        </div>
+
+                        <div>
+                          <p className="text-[13px] sm:text-sm font-semibold leading-snug text-foreground">
+                            Senior React & Frontend Engineer
+                          </p>
+                          <p className="mt-0.5 text-xs text-muted-foreground font-medium">
+                            Siemens Healthineers · Erlangen / München
+                          </p>
                         </div>
 
                         <div className="mt-2 rounded-lg bg-card/90 border border-primary/20 p-2.5 text-[11px] space-y-1 shadow-xs">
                           <div className="flex items-center justify-between">
                             <span className="font-bold text-primary flex items-center gap-1">
-                              <Sparkles className="h-3 w-3" /> Crawler Extract: HR Recruiter Contact
+                              HR Recruiter Contact
                             </span>
                             <span className="text-[10px] text-emerald-600 font-semibold bg-emerald-50 dark:bg-emerald-950/40 px-1.5 py-0.5 rounded">
                               Auto-Extracted
@@ -655,55 +658,56 @@ function PublicLandingPage() {
                           </p>
                         </div>
 
-                        <a className="mt-2 inline-flex items-center gap-1 text-[11px] text-primary/70 hover:text-primary">
+                        <a className="mt-2 inline-flex items-center gap-1 text-[11px] text-primary/70 hover:text-primary cursor-pointer">
                           View posting on BA Portal <ExternalLink className="h-2.5 w-2.5" />
                         </a>
                       </div>
 
-                      <div className="flex w-[100px] shrink-0 flex-col items-end justify-start gap-1.5">
+                      <div className="flex sm:w-[100px] sm:shrink-0 flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-1.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/40">
                         <span className="flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary whitespace-nowrap">
                           <Check className="h-3 w-3" /> Added
                         </span>
                       </div>
                     </div>
 
-                    <div className="flex w-full gap-3 rounded-xl border border-border bg-card p-3.5 transition-all hover:bg-muted/30">
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <div>
-                            <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-foreground">
-                              Fullstack Web Developer (m/w/d)
-                            </p>
-                            <p className="mt-0.5 text-xs text-muted-foreground">
-                              BMW Group · München HQ ·{" "}
-                              <span className="text-[10px] text-muted-foreground/60">1d ago</span>
-                            </p>
-                          </div>
+                    <div className="flex flex-col sm:flex-row w-full gap-3 rounded-xl border border-border bg-card p-3.5 transition-all hover:bg-muted/30">
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <Badge
                             variant="outline"
-                            className="shrink-0 gap-1 border-border/60 py-0 text-[10px] font-normal text-muted-foreground whitespace-nowrap"
+                            className="gap-1 border-border/60 py-0.5 text-[10px] font-normal text-muted-foreground whitespace-nowrap"
                           >
                             <Globe className="h-2.5 w-2.5" />
                             Company Portal
                           </Badge>
+                          <span className="text-[10px] text-muted-foreground/60 font-medium">1d ago</span>
                         </div>
-                        <p className="mt-1.5 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
+
+                        <div>
+                          <p className="text-[13px] sm:text-sm font-semibold leading-snug text-foreground">
+                            Fullstack Web Developer (m/w/d)
+                          </p>
+                          <p className="mt-0.5 text-xs text-muted-foreground font-medium">
+                            BMW Group · München HQ
+                          </p>
+                        </div>
+                        <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
                           Entwicklung moderner Cloud-Anwendungen mit React, TypeScript und Python.
                           Zusammenarbeit in agilen Teams zur Gestaltung digitaler Services...
                         </p>
-                        <a className="mt-2 inline-flex items-center gap-1 text-[11px] text-primary/70 hover:text-primary">
+                        <a className="mt-2 inline-flex items-center gap-1 text-[11px] text-primary/70 hover:text-primary cursor-pointer">
                           View posting on BMW Careers <ExternalLink className="h-2.5 w-2.5" />
                         </a>
                       </div>
 
-                      <div className="flex w-[100px] shrink-0 flex-col items-end justify-start gap-1.5">
+                      <div className="flex sm:w-[100px] sm:shrink-0 flex-row sm:flex-col items-center sm:items-end justify-between sm:justify-start gap-1.5 pt-2 sm:pt-0 border-t sm:border-t-0 border-border/40">
                         <Button
                           size="sm"
                           className="h-7 gap-1 px-3 text-xs whitespace-nowrap bg-primary text-primary-foreground"
                         >
                           <Plus className="h-3 w-3" /> Add
                         </Button>
-                        <button className="text-xs text-muted-foreground/70 hover:text-muted-foreground whitespace-nowrap mt-1">
+                        <button className="text-xs text-muted-foreground/70 hover:text-muted-foreground whitespace-nowrap">
                           Skip
                         </button>
                       </div>
@@ -925,7 +929,7 @@ function PublicLandingPage() {
                       </p>
                     </div>
                     <span className="inline-flex items-center rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                      Verified Market Signals
+                      Market Signals
                     </span>
                   </div>
 

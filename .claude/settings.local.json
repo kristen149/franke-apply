@@ -15,7 +15,12 @@
       "WebFetch(domain:medium.com)",
       "PowerShell($response = Invoke-RestMethod -Uri \"https://www.arbeitnow.com/api/job-board-api?search=software+engineer&location=Berlin\" -Headers @{ \"User-Agent\" = \"Mozilla/5.0\"; \"Accept\" = \"application/json\" }; $response.data | Select-Object -First 5 | ForEach-Object { [PSCustomObject]@{ url = $_.url; company = $_.company_name; title = $_.title } } | Format-List)",
       "PowerShell($response = Invoke-RestMethod -Uri \"https://remotive.com/api/remote-jobs?search=software+engineer&limit=3\" -Headers @{ \"User-Agent\" = \"Mozilla/5.0\"; \"Accept\" = \"application/json\" }; $response.jobs | ForEach-Object { [PSCustomObject]@{ url = $_.url; company = $_.company_name; title = $_.title } } | Format-List)",
-      "PowerShell(ConvertTo-Json *)"
+      "PowerShell(ConvertTo-Json *)",
+      "Bash(npx tsc *)",
+      "Bash(echo \"TSC_EXIT:$?\")",
+      "Bash(npx eslint *)",
+      "Bash(echo \"LINT_EXIT:$?\")",
+      "Bash(git status *)"
     ]
   }
 }

@@ -28,7 +28,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { type Job, useJobs } from "@/lib/jobs";
+import { type Job, type JobStatus, useJobs } from "@/lib/jobs";
 import { useI18n } from "@/lib/i18n";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
@@ -230,9 +230,28 @@ export function JobDetailDialog({
             <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 font-medium text-muted-foreground">
               <Building2 className="h-3 w-3" /> {job.company}
             </span>
-            <span className="inline-flex items-center rounded-full bg-primary-soft px-2.5 py-1 font-semibold text-primary">
-              {job.status}
-            </span>
+            <Select
+              value={job.status}
+              onValueChange={(newStatus) => {
+                const patch: Partial<Parameters<typeof updateJob>[1]> = { status: newStatus as JobStatus };
+                if (newStatus === "Applied" && !job.appliedAt) {
+                  patch.appliedAt = new Date().toISOString();
+                }
+                updateJob(job.id, patch);
+                toast.success(t("jobdetail.statusUpdated"));
+              }}
+            >
+              <SelectTrigger className="inline-flex h-7 w-auto items-center gap-1 rounded-full border-none bg-primary-soft pl-2.5 pr-1.5 py-1 text-xs font-semibold text-primary hover:bg-primary-soft/80 shadow-none focus:ring-0 focus-visible:ring-0 [&>svg]:h-3 [&>svg]:w-3 cursor-pointer">
+                <SelectValue placeholder={job.status} />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Wishlist">{t("kanban.col.wishlist")}</SelectItem>
+                <SelectItem value="Applied">{t("kanban.col.applied")}</SelectItem>
+                <SelectItem value="Interviewing">{t("kanban.col.interviewing")}</SelectItem>
+                <SelectItem value="Offers">{t("kanban.col.offers")}</SelectItem>
+                <SelectItem value="Rejected">{t("kanban.col.rejected")}</SelectItem>
+              </SelectContent>
+            </Select>
             {job.atsScore != null && (
               <span className="inline-flex items-center rounded-full bg-primary-soft px-2.5 py-1 font-semibold text-primary">
                 {t("kanban.ats")} · {job.atsScore}%

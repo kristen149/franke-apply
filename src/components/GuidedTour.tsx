@@ -25,7 +25,7 @@ const STEPS: TourStep[] = [
   {
     title: "Sidebar Navigation",
     description:
-      "Your main navigation lives on the left. It collapses to icons by default to keep the workspace clean.",
+      "Your main navigation lives in the navigation bar on the left. It collapses to icons by default to keep the workspace clean.",
     action: "Hover over the sidebar now to expand it and see all available pages.",
     target: "sidebar",
     route: "/",
@@ -140,59 +140,75 @@ const STEPS: TourStep[] = [
   },
 ];
 
-const TOOLTIP_W = 340;
+const getTooltipWidth = () => Math.min(340, window.innerWidth - 24);
 
 function getTooltipStyle(
   rect: DOMRect | null,
   position: Position | undefined,
   padding: number,
 ): React.CSSProperties {
+  const tooltipW = getTooltipWidth();
   if (!rect || position === "center" || !position) {
     return {
       position: "fixed",
       top: "50%",
       left: "50%",
       transform: "translate(-50%, -50%)",
-      width: TOOLTIP_W,
+      width: tooltipW,
     };
   }
 
-  const gap = 16;
+  const gap = 12;
   const winW = window.innerWidth;
   const winH = window.innerHeight;
-  const clampX = (x: number) => Math.max(16, Math.min(x, winW - TOOLTIP_W - 16));
-  const clampY = (y: number, h = 240) => Math.max(16, Math.min(y, winH - h - 16));
+  const clampX = (x: number) => Math.max(12, Math.min(x, winW - tooltipW - 12));
+  const clampY = (y: number, h = 240) => Math.max(12, Math.min(y, winH - h - 12));
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
 
-  switch (position) {
+  // On extra small viewports (width < 640px), position below or above rather than side-by-side
+  let actualPosition = position;
+  if (winW < 640 && (position === "left" || position === "right")) {
+    actualPosition = "bottom";
+  }
+
+  switch (actualPosition) {
     case "bottom":
+      // If there is not enough space below the element, dynamically flip to top
+      if (winH - rect.bottom < 260) {
+        return {
+          position: "fixed",
+          bottom: winH - (rect.top - padding - gap),
+          left: clampX(cx - tooltipW / 2),
+          width: tooltipW,
+        };
+      }
       return {
         position: "fixed",
         top: rect.bottom + padding + gap,
-        left: clampX(cx - TOOLTIP_W / 2),
-        width: TOOLTIP_W,
+        left: clampX(cx - tooltipW / 2),
+        width: tooltipW,
       };
     case "top":
       return {
         position: "fixed",
         bottom: winH - (rect.top - padding - gap),
-        left: clampX(cx - TOOLTIP_W / 2),
-        width: TOOLTIP_W,
+        left: clampX(cx - tooltipW / 2),
+        width: tooltipW,
       };
     case "right":
       return {
         position: "fixed",
         top: clampY(cy - 130),
         left: rect.right + padding + gap,
-        width: TOOLTIP_W,
+        width: tooltipW,
       };
     case "left":
       return {
         position: "fixed",
         top: clampY(cy - 130),
         right: winW - (rect.left - padding - gap),
-        width: TOOLTIP_W,
+        width: tooltipW,
       };
   }
 }
@@ -209,7 +225,12 @@ export function GuidedTour({ onDone }: { onDone: () => void }) {
   const padding = current.padding ?? 10;
 
   const findAndSet = useCallback((target: string) => {
-    const el = document.querySelector<HTMLElement>(`[data-tour="${target}"]`);
+    let actualTarget = target;
+    if (target === "sidebar" && window.innerWidth < 768) {
+      actualTarget = "sidebar-trigger";
+    }
+    const candidates = document.querySelectorAll<HTMLElement>(`[data-tour="${actualTarget}"]`);
+    const el = Array.from(candidates).find((c) => c.offsetParent !== null) ?? candidates[0];
     if (!el) return false;
 
     const container = document.querySelector<HTMLElement>('[data-tour="scroll-container"]');

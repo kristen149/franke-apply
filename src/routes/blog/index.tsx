@@ -71,9 +71,9 @@ function BlogIndex() {
       <div>
         {/* Navigation Header */}
         <header className="sticky top-0 z-50 border-b bg-background/80 backdrop-blur-md">
-          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 md:px-8">
-            <Link to="/" className="flex items-center gap-2">
-              <Logo className="h-7 w-auto" />
+          <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-2.5 sm:px-4 md:px-8">
+            <Link to="/" className="flex items-center gap-1.5">
+              <Logo className="h-6 sm:h-7 w-auto" />
             </Link>
 
             <nav className="hidden items-center gap-8 text-sm font-medium md:flex">
@@ -100,12 +100,12 @@ function BlogIndex() {
               </a>
             </nav>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5 sm:gap-3">
               <LangSwitcher />
               <Link to="/auth">
                 <Button
                   size="sm"
-                  className="bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm"
+                  className="bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm px-2.5 sm:px-3"
                 >
                   {t("landing.nav.signin")}
                 </Button>

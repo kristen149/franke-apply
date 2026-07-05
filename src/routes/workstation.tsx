@@ -101,7 +101,19 @@ async function hashInputs(cvData: string, jd: string, lang: string): Promise<str
 
 type AtsCacheEntry = { ats: AtsResult; courses: CourseRec[] };
 
+function isFunctionalCacheAllowed(): boolean {
+  try {
+    const raw = localStorage.getItem("fa.cookie_consent");
+    if (!raw) return true;
+    const parsed = JSON.parse(raw);
+    return parsed.functional !== false;
+  } catch {
+    return true;
+  }
+}
+
 function getAtsCache(hash: string): AtsCacheEntry | null {
+  if (!isFunctionalCacheAllowed()) return null;
   try {
     const raw = localStorage.getItem(ATS_CACHE_PREFIX + hash);
     return raw ? (JSON.parse(raw) as AtsCacheEntry) : null;
@@ -111,6 +123,7 @@ function getAtsCache(hash: string): AtsCacheEntry | null {
 }
 
 function setAtsCache(hash: string, ats: AtsResult, courses: CourseRec[]) {
+  if (!isFunctionalCacheAllowed()) return;
   try {
     localStorage.setItem(ATS_CACHE_PREFIX + hash, JSON.stringify({ ats, courses }));
   } catch {
@@ -127,6 +140,7 @@ function setAtsCache(hash: string, ats: AtsResult, courses: CourseRec[]) {
 }
 
 function getJobAtsCache(jobId: string): AtsCacheEntry | null {
+  if (!isFunctionalCacheAllowed()) return null;
   try {
     const raw = localStorage.getItem(JOB_ATS_CACHE_PREFIX + jobId);
     return raw ? (JSON.parse(raw) as AtsCacheEntry) : null;
@@ -136,6 +150,7 @@ function getJobAtsCache(jobId: string): AtsCacheEntry | null {
 }
 
 function setJobAtsCache(jobId: string, ats: AtsResult, courses: CourseRec[]) {
+  if (!isFunctionalCacheAllowed()) return;
   try {
     localStorage.setItem(JOB_ATS_CACHE_PREFIX + jobId, JSON.stringify({ ats, courses }));
   } catch {
@@ -166,6 +181,7 @@ async function hashSalaryInputs(
 }
 
 function getSalaryCache(hash: string): SalaryResult | null {
+  if (!isFunctionalCacheAllowed()) return null;
   try {
     const raw = localStorage.getItem(SALARY_CACHE_PREFIX + hash);
     return raw ? (JSON.parse(raw) as SalaryResult) : null;
@@ -175,6 +191,7 @@ function getSalaryCache(hash: string): SalaryResult | null {
 }
 
 function setSalaryCache(hash: string, result: SalaryResult) {
+  if (!isFunctionalCacheAllowed()) return;
   try {
     localStorage.setItem(SALARY_CACHE_PREFIX + hash, JSON.stringify(result));
   } catch {

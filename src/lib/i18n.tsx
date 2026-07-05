@@ -50,6 +50,9 @@ const dict = {
     "jobdetail.noDescription": "No description saved for this job yet.",
     "jobdetail.delete": "Remove from board",
     "jobdetail.deleted": "Job removed",
+    "jobdetail.status": "Status",
+    "jobdetail.statusUpdated": "Status updated successfully",
+    "kanban.moveJob": "Move job",
     "jobdetail.addContact": "Add contact person",
     "jobdetail.editContact": "Edit",
     "jobdetail.contactSaved": "Contact person saved",
@@ -468,6 +471,16 @@ const dict = {
       "Upload your resume in English or German. Our AI will extract, translate, format, and instantly output a beautiful, professional PDF.",
     "cv.heroTranslating": "Translating...",
     "cv.heroTranslateBtn": "Translate & Format",
+    "cookies.title": "Cookie Preferences",
+    "cookies.bannerText": "We use cookies and browser storage to optimize your experience. Some are strictly necessary for the site to function, while others help speed up features. You can change your preferences at any time in cookie settings.",
+    "cookies.necessary.title": "Strictly Necessary",
+    "cookies.necessary.desc": "Required for account authentication, language settings, sidebar state, and security. These cannot be disabled.",
+    "cookies.functional.title": "Functional Caching",
+    "cookies.functional.desc": "Allows caching of ATS scores, course recommendations, and salary insights locally to optimize performance.",
+    "cookies.acceptSelected": "Save Selection",
+    "cookies.acceptAll": "Accept All",
+    "cookies.declineAll": "Decline Optional",
+    "cookies.preferences": "Customize",
   },
   DE: {
     "app.tagline": "Landen Sie Ihren nächsten Job in Deutschland",
@@ -516,6 +529,9 @@ const dict = {
     "jobdetail.noDescription": "Für diesen Job ist noch keine Beschreibung gespeichert.",
     "jobdetail.delete": "Vom Board entfernen",
     "jobdetail.deleted": "Job entfernt",
+    "jobdetail.status": "Status",
+    "jobdetail.statusUpdated": "Status erfolgreich aktualisiert",
+    "kanban.moveJob": "Job verschieben",
     "jobdetail.addContact": "Ansprechpartner hinzufügen",
     "jobdetail.editContact": "Bearbeiten",
     "jobdetail.contactSaved": "Ansprechpartner gespeichert",
@@ -945,6 +961,16 @@ const dict = {
       "Laden Sie Ihren Lebenslauf auf Englisch oder Deutsch hoch. Unsere KI extrahiert, übersetzt, formatiert und erstellt sofort ein wunderschönes, professionelles PDF.",
     "cv.heroTranslating": "Übersetzen...",
     "cv.heroTranslateBtn": "Übersetzen & Formatieren",
+    "cookies.title": "Cookie-Einstellungen",
+    "cookies.bannerText": "Wir verwenden Cookies und Browser-Speicher, um Ihr Nutzererlebnis zu optimieren. Einige sind für das Funktionieren der Website zwingend erforderlich, andere beschleunigen Funktionen wie ATS-Checks und Gehaltsschätzungen.",
+    "cookies.necessary.title": "Zwingend erforderlich",
+    "cookies.necessary.desc": "Erforderlich für die Kontoauthentifizierung, die Spracheinstellungen, den Sidebar-Status und die Sicherheit. Diese können nicht deaktiviert werden.",
+    "cookies.functional.title": "Funktionale Zwischenspeicherung",
+    "cookies.functional.desc": "Ermöglicht das lokale Speichern von ATS-Scores, Kursempfehlungen und Gehaltsschätzungen zur Performance-Optimierung.",
+    "cookies.acceptSelected": "Auswahl speichern",
+    "cookies.acceptAll": "Alle akzeptieren",
+    "cookies.declineAll": "Optionale ablehnen",
+    "cookies.preferences": "Anpassen",
   },
 } as const;
 
@@ -954,7 +980,7 @@ const I18nCtx = createContext<{
   lang: Lang;
   setLang: (l: Lang) => void;
   t: (k: Key, vars?: Record<string, string | number>) => string;
-}>({ lang: "EN", setLang: () => {}, t: (k) => k });
+}>({ lang: "EN", setLang: () => { }, t: (k) => k });
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("EN");
