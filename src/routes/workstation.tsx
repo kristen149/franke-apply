@@ -250,6 +250,7 @@ function WorkstationPage() {
     });
   }, [user?.id, user?.plan]);
 
+  const isFree = user?.plan === "free";
   // Base limit is 3; community post grants +1, referrals grant +1 per successful invite.
   const freeLimit = ATS_FREE_LIMIT + (hasCommunityPost ? 1 : 0) + refBonus;
 
@@ -276,7 +277,6 @@ function WorkstationPage() {
   const [debugData, setDebugData] = useState<AtsDebugResult | null>(null);
   const [debugLoading, setDebugLoading] = useState(false);
   const [showDebugModal, setShowDebugModal] = useState(false);
-  const isFree = user?.plan === "free";
 
   const openContactEdit = () => {
     setContactDraft({
